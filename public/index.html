@@ -218,7 +218,7 @@
     <div class="hint" style="margin:0 0 8px">Toca <b>Enviar por WhatsApp</b>: se abre el chat con el mensaje listo; revísalo y dale enviar. Mejor entre 8am y 7pm.</div>
     <div id="hoySend"></div></section>
   <section class="card"><h2>Mañana</h2><div id="hoyManana"></div>
-    <div class="hint">Toca 📲 para guardar la cita en el calendario de tu teléfono con alerta 1 hora antes.</div></section>
+    <div class="hint">Toca 📅 Google Calendar o 🍎 Calendario iPhone para guardar la cita en tu teléfono.</div></section>
 </main>
 
 <!-- LEADS -->
@@ -599,6 +599,17 @@
   function phoneDigits(p) { return String(p || '').replace(/\D/g, ''); }
   function waLink(p) { var d = phoneDigits(p); if (d.length === 10) d = '1' + d; return d ? 'https://wa.me/' + d : ''; }
 
+  /* Coordenadas: acepta "18.39, -67.15", "18.39 -67.15" o un link de Google Maps. Devuelve "lat,lng" o null */
+  function parseCoords(t) {
+    t = String(t || '').trim(); if (!t) return '';
+    var m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
+    if (!m) return null;
+    var la = +m[1], lo = +m[2];
+    if (!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180)) return null;
+    return la.toFixed(6) + ',' + lo.toFixed(6);
+  }
+  function navLink(coords) { return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(coords); }
+
   /* ---------------- Hoja de formulario genérica ---------------- */
   var formCfg = null, formVals = null;
   function openForm(cfg) {
@@ -612,6 +623,10 @@
         html += '<div class="seg">' + f.options.map(function (o) { return '<button type="button" data-seg="' + f.id + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
       } else if (f.type === 'select') {
         html += '<select data-in="' + f.id + '">' + f.options.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      } else if (f.type === 'geo') {
+        html += '<div style="display:flex;gap:6px"><input type="text" data-in="' + f.id + '" placeholder="18.3972, -67.1543 o link de Google Maps" autocomplete="off" style="flex:1" />' +
+          '<button type="button" class="btn-small" data-geo="' + f.id + '" style="white-space:nowrap">📍 Aquí</button></div>' +
+          '<div class="hint">Toca “📍 Aquí” estando frente a la casa, o pega las coordenadas o un link de Google Maps.</div>';
       } else if (f.type === 'pin') {
         html += '<input type="tel" class="pin" maxlength="4" inputmode="numeric" data-in="' + f.id + '" placeholder="••••" autocomplete="off" />';
       } else if (f.type === 'textarea') {
@@ -639,6 +654,21 @@
     });
   }
   $('fBody').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-geo]');
+    if (g) {
+      var gid = g.getAttribute('data-geo');
+      if (!navigator.geolocation) { toast('Este teléfono no da la ubicación.', true); return; }
+      g.textContent = '⏳';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var v = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+        if (formVals) { formVals[gid] = v; var el = $('fBody').querySelector('[data-in="' + gid + '"]'); if (el) el.value = v; }
+        g.textContent = '📍 Aquí'; toast('Ubicación puesta ✓ (±' + Math.round(pos.coords.accuracy) + ' m)');
+      }, function (err) {
+        g.textContent = '📍 Aquí';
+        toast(err && err.code === 1 ? 'Permite la ubicación para esta página en los ajustes del teléfono.' : 'No se pudo sacar la ubicación. Trata otra vez.', true);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      return;
+    }
     var b = e.target.closest('[data-seg]'); if (!b) return;
     formVals[b.getAttribute('data-seg')] = b.getAttribute('data-v'); syncSeg(); syncVis();
   });
@@ -683,13 +713,15 @@
         { id: 'nombre', label: 'Nombre', type: 'text', value: lead.nombre, placeholder: 'Nombre y apellidos' },
         { id: 'telefono', label: 'Número de teléfono', type: 'tel', value: lead.telefono, placeholder: '787-000-0000', inputmode: 'tel' },
         { id: 'pueblo', label: 'Pueblo', type: 'text', value: lead.pueblo, placeholder: 'Pueblo' },
+        { id: 'coords', label: 'Coordenadas de la casa (para el GPS)', type: 'geo', value: lead.coords ? lead.coords.replace(',', ', ') : '' },
         { id: 'fuente', label: 'Fuente', type: 'select', options: FUENTES.map(function (f) { return [f, f]; }), value: lead.fuente || 'D2D' },
         { id: 'estado', label: 'Estado / seguimiento', type: 'select', options: ESTADOS, value: lead.estado || 'nuevo' },
         { id: 'nota', label: 'Notas', type: 'textarea', value: lead.nota, placeholder: 'Interés, mejor hora para llamar, tipo de techo, factura de LUMA…' }
       ].concat(uidField(lead.uid || ME)),
       onSave: function (v) {
         if (!v.nombre && !v.telefono) return 'Pon al menos un nombre o un teléfono.';
-        var rec = Object.assign({}, lead, { nombre: v.nombre, telefono: v.telefono, pueblo: v.pueblo, fuente: v.fuente, estado: v.estado, nota: v.nota });
+        var co = parseCoords(v.coords); if (co === null) return 'No entiendo las coordenadas. Ejemplo: 18.3972, -67.1543';
+        var rec = Object.assign({}, lead, { nombre: v.nombre, telefono: v.telefono, pueblo: v.pueblo, coords: co, fuente: v.fuente, estado: v.estado, nota: v.nota });
         rec.uid = (isLeader() && v.uid) || lead.uid || ME;
         if (isNew) { rec.id = 'l_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
         else if (rec.uid !== lead.uid) { del('leads', lead); }
@@ -733,6 +765,7 @@
         '<div class="lead-actions">' +
         (canEdit(l) ? '<select data-lest="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">' + ESTADOS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === l.estado ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '<span class="tag">' + esc(lbl(ESTADOS, l.estado)) + '</span>') +
         (wa ? '<a class="btn-small" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        (l.coords ? '<a class="btn-small" href="' + navLink(l.coords) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : '') +
         (canEdit(l) ? '<button class="btn-small" data-lcal="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">📅 Agendar</button>' : '') +
         '</div></div>';
     }).join('') : '<div class="hint">No hay leads' + ($('qLead').value || $('fSrc').value || $('fEst').value ? ' con esos filtros.' : ' todavía. Toca “Añadir lead”.') + '</div>';
@@ -752,7 +785,7 @@
       if (await confirmBox('Eliminar lead', '¿Eliminar a ' + (l.nombre || 'este lead') + '? No se puede deshacer.')) { del('leads', l); toast('Lead eliminado'); }
     } else if (ca) {
       var lead = findRec('leads', uid, ca); if (!lead) return;
-      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, pueblo: lead.pueblo || '', leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
+      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, pueblo: lead.pueblo || '', coords: lead.coords || '', leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
     }
   });
   $('leadList').addEventListener('change', function (e) {
@@ -794,16 +827,19 @@
         { id: 'epc', label: 'EPC (costo total de la venta, $)', type: 'number', value: base.epc, placeholder: '0', inputmode: 'decimal', showIf: function (v) { return v.tipo === 'venta'; } },
         { id: 'aprob', label: 'Aprobación', type: 'seg', options: [['', 'Pendiente'], ['aprobado', 'Aprobado'], ['declinado', 'Declinado']], value: base.aprob || '', showIf: function (v) { return v.tipo !== 'visita'; } },
         { id: 'instal', label: 'Fecha de instalación (si ya la sabes)', type: 'date', value: base.instal || '', showIf: function (v) { return v.tipo === 'venta' && v.producto !== 'ecoflow'; } },
-        { id: 'dir', label: 'Dirección (para Google Maps)', type: 'text', value: base.dir || '', placeholder: 'Calle, barrio, pueblo', showIf: function (v) { return v.tipo !== 'venta'; } },
+        { id: 'dir', label: 'Dirección', type: 'text', value: base.dir || '', placeholder: 'Calle, barrio, pueblo', showIf: function (v) { return v.tipo !== 'venta'; } },
+        { id: 'coords', label: 'Coordenadas de la casa (para el GPS)', type: 'geo', value: String(base.coords || (lk && lk.coords) || '').replace(',', ', '), showIf: function (v) { return v.tipo !== 'venta'; } },
         { id: 'nota', label: 'Nota', type: 'textarea', value: base.nota, placeholder: 'Detalles de la cita…' }
       ].concat(uidField(base.uid || ME)),
       onSave: function (v) {
         if (!v.fecha) return 'Escoge la fecha.';
         if (!v.persona && !v.nota) return 'Pon el nombre del cliente o una nota.';
+        var co = v.tipo !== 'venta' ? parseCoords(v.coords) : (base.coords || '');
+        if (co === null) return 'No entiendo las coordenadas. Ejemplo: 18.3972, -67.1543';
         var epc = v.tipo === 'venta' ? parseFloat(String(v.epc).replace(/[^\d.]/g, '')) || 0 : 0;
         if (v.tipo === 'venta' && v.estado !== 'cancelada' && v.aprob !== 'declinado' && !epc) return 'Una venta necesita el EPC (costo total).';
         if (v.tipo === 'venta' && (isNew || base.tipo !== 'venta') && (!v.fuente || !String(v.pueblo || '').trim())) return 'Pon la fuente y el pueblo de la venta.';
-        var rec = Object.assign({}, base, { tipo: v.tipo, fecha: v.fecha, hora: v.hora, persona: v.persona, telefono: v.telefono, estado: v.estado, epc: epc, producto: v.tipo === 'venta' ? (v.producto || 'sistema') : '', aprob: v.tipo === 'visita' ? '' : (v.aprob || ''), nota: v.nota, fuente: v.tipo === 'venta' ? (v.fuente || base.fuente || '') : (base.fuente || ''), pueblo: v.tipo === 'venta' ? normTown(v.pueblo) : (base.pueblo || ''), dir: v.tipo !== 'venta' ? (v.dir || '') : (base.dir || ''), instal: v.tipo === 'venta' && v.producto !== 'ecoflow' ? (v.instal || '') : '' });
+        var rec = Object.assign({}, base, { tipo: v.tipo, fecha: v.fecha, hora: v.hora, persona: v.persona, telefono: v.telefono, estado: v.estado, epc: epc, producto: v.tipo === 'venta' ? (v.producto || 'sistema') : '', aprob: v.tipo === 'visita' ? '' : (v.aprob || ''), nota: v.nota, fuente: v.tipo === 'venta' ? (v.fuente || base.fuente || '') : (base.fuente || ''), pueblo: v.tipo === 'venta' ? normTown(v.pueblo) : (base.pueblo || ''), dir: v.tipo !== 'venta' ? (v.dir || '') : (base.dir || ''), coords: co || '', instal: v.tipo === 'venta' && v.producto !== 'ecoflow' ? (v.instal || '') : '' });
         rec.uid = (isLeader() && v.uid) || base.uid || ME;
         delete rec.leadUid;
         if (isNew) { rec.id = 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
@@ -1420,7 +1456,9 @@
   }
   function waText(tel, text) { var w = waLink(tel); return w ? w + '?text=' + encodeURIComponent(text) : ''; }
   function mapsLink(e) {
-    var lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, q = e.dir || e.pueblo || (lead && lead.pueblo) || '';
+    var lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = e.coords || (lead && lead.coords);
+    if (co) return navLink(co);
+    var q = e.dir || e.pueblo || (lead && lead.pueblo) || '';
     if (!q) return '';
     if (!/puerto rico|\bpr\b/i.test(q)) q += ', Puerto Rico';
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
@@ -1431,10 +1469,26 @@
     var h = (m ? '<a class="btn-small" href="' + m + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : '') +
       (tel ? '<a class="btn-small" href="tel:' + esc(phoneDigits(tel)) + '">📞 Llamar</a>' : '') +
       (wa ? '<a class="btn-small" href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : '') +
-      (cita ? '<button class="btn-small" data-ics="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">📲 A mi calendario</button>' : '');
+      (cita ? '<a class="btn-small" href="' + gcalLink(e) + '" target="_blank" rel="noopener">📅 Google Calendar</a><button class="btn-small" data-ics="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">🍎 Calendario iPhone</button>' : '');
     return h ? '<div class="hoy-acts">' + h + '</div>' : '';
   }
-  /* Archivo .ics: el teléfono lo abre en su calendario con alerta 1 hora antes */
+  function evTimes(e) {
+    var p = e.fecha.split('-');
+    if (!e.hora) return null;
+    var h = e.hora.split(':'), st = new Date(+p[0], +p[1] - 1, +p[2], +h[0], +h[1]);
+    return [st, new Date(st.getTime() + 3600000)];
+  }
+  function evDetails(e) {
+    var tel = evPhone(e), lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = e.coords || (lead && lead.coords);
+    return (tel ? 'Tel: ' + tel + '\n' : '') + (co ? 'GPS: ' + navLink(co) + '\n' : '') + String(e.nota || '').slice(0, 300);
+  }
+  /* Google Calendar: funciona en iPhone, Android y PC. La alerta usa la notificación por defecto de tu calendario. */
+  function gcalLink(e) {
+    var t = evTimes(e), dates = t ? icsUtc(t[0]) + '/' + icsUtc(t[1]) : e.fecha.replace(/-/g, '') + '/' + addDays(e.fecha, 1).replace(/-/g, '');
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(lbl(TIPOS, e.tipo) + ' · ' + (e.persona || 'Cliente')) +
+      '&dates=' + dates + '&details=' + encodeURIComponent(evDetails(e)) + '&location=' + encodeURIComponent(e.dir || e.pueblo || '');
+  }
+  /* Archivo .ics (calendario de Apple): con alerta 1 hora antes */
   function icsEsc(t) { return String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
   function icsUtc(d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
   function downloadIcs(e) {
@@ -1449,12 +1503,14 @@
     var tel = evPhone(e), loc = e.dir || e.pueblo || '';
     L.push('SUMMARY:' + icsEsc(lbl(TIPOS, e.tipo) + ' · ' + (e.persona || 'Cliente')));
     if (loc) L.push('LOCATION:' + icsEsc(loc));
-    L.push('DESCRIPTION:' + icsEsc((tel ? 'Tel: ' + tel + '\n' : '') + String(e.nota || '').slice(0, 300)));
+    L.push('DESCRIPTION:' + icsEsc(evDetails(e)));
     if (e.hora) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('En 1 hora: ' + (e.persona || 'cita')), 'TRIGGER:-PT1H', 'END:VALARM');
     L.push('END:VEVENT', 'END:VCALENDAR');
     var ics = L.join('\r\n'), ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (ios) { window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics); return; }
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'cita_' + e.fecha + '.ics';
+    var url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    /* En iPhone/iPad, abrir el archivo directo (sin "descargar") muestra "Añadir al calendario" en Safari */
+    if (ios) { window.location.href = url; setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return; }
+    var a = document.createElement('a'); a.href = url; a.download = 'cita_' + e.fecha + '.ics';
     document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   document.addEventListener('click', function (ev) {

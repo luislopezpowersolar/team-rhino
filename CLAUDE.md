@@ -18,8 +18,8 @@ firebase deploy
 Nunca correr `firebase init` (sobrescribe la configuración).
 
 ## Datos (`ROOT` = `leadsapp` o `prueba`)
-- `leads/{uid}/{id}`: nombre, telefono, pueblo, fuente, estado (nuevo, nocontesta, contactado, cita, orientado, pensando, vendido, perdido), nota, ts, estTs (cuándo cambió el estado; de ahí cuenta el seguimiento 1-3-7-14), seg ({1,3,7,14}: cuándo se envió cada seguimiento)
-- `events/{uid}/{id}`: tipo (orientacion, visita, venta), fecha `YYYY-MM-DD`, hora, persona, telefono, estado (agendada, realizada, cancelada), aprob (''/aprobado/declinado), producto (sistema, placa, bateria, ecoflow), epc, fuente, pueblo, leadId, dir (dirección, para Google Maps), instal (fecha de instalación), rec ({d1, h2, firma, inst}: recordatorios y referidos ya enviados)
+- `leads/{uid}/{id}`: nombre, telefono, pueblo, coords ("lat,lng", para el GPS), fuente, estado (nuevo, nocontesta, contactado, cita, orientado, pensando, vendido, perdido), nota, ts, estTs (cuándo cambió el estado; de ahí cuenta el seguimiento 1-3-7-14), seg ({1,3,7,14}: cuándo se envió cada seguimiento)
+- `events/{uid}/{id}`: tipo (orientacion, visita, venta), fecha `YYYY-MM-DD`, hora, persona, telefono, estado (agendada, realizada, cancelada), aprob (''/aprobado/declinado), producto (sistema, placa, bateria, ecoflow), epc, fuente, pueblo, leadId, dir (dirección), coords ("lat,lng"; si falta usa la del lead), instal (fecha de instalación), rec ({d1, h2, firma, inst}: recordatorios y referidos ya enviados)
 - `goals/{uid | team:uid}/{YYYY-MM}`: metaMes ($ comisión), metaEpc, ventasObj (texto), principal, accion
 - `config/levels/{uid}`: novata | experto
 - `people/{id}`: name, titulo (gerente, sublider, prosp_sublider, prosp_lider, consultor), parent, teamName, adminOf, email, tel (sale en el mensaje de referidos)
