@@ -1988,7 +1988,7 @@ async function showCatastro(latlng) {
     const bt = document.getElementById("btnCatCRIM");
     if (bt) bt.addEventListener("click", async () => {
       if (numTxt) { try { await navigator.clipboard.writeText(numTxt); toast("Número de catastro copiado. Pégalo en la búsqueda del CRIM."); } catch (e) {} }
-      window.open("https://catastro.crimpr.net/cdprpc/", "_blank");
+      window.open("https://catastro.crimpr.net/cdprpc/?center=" + latlng.lng.toFixed(6) + "," + latlng.lat.toFixed(6) + ",4326&level=19" + (numTxt ? "&find=" + encodeURIComponent(numTxt) : ""), "_blank");
     });
   }, 50);
 }
