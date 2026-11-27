@@ -1921,7 +1921,7 @@ map.on("dblclick", (e) => {
 });
 
 /* ---------------- Catastro (parcelas del CRIM vía Junta de Planificación) ---------------- */
-const CATASTRO_URL = "https://sigejp.pr.gov/server/rest/services/crim/crim_parcelas/MapServer";
+const CATASTRO_URL = "https://sigejp.pr.gov/server/rest/services/crim/crim_feb_2025/MapServer";
 const CATASTRO_MINZOOM = 16;
 const CatastroLayer = L.TileLayer.extend({
   getTileUrl: function (c) {
@@ -1965,7 +1965,8 @@ function catPick(attrs, pats) {
 async function showCatastro(latlng) {
   let d;
   try { d = await catastroQuery(latlng); } catch (e) { toast("No se pudo consultar el catastro ahora.", true); return; }
-  const r = d && d.results && d.results[0];
+  const res = (d && d.results) || [];
+  const r = res.find(x => /parcel|catastro|predio|finca/i.test(x.layerName || "")) || res.find(x => x.geometry && x.geometry.rings) || res[0];
   if (!r) { toast("No encontré un terreno en ese punto."); return; }
   const a = r.attributes || {};
   const num = catPick(a, [/^catastro$/i, /num.*catastro|catastro.*num/i, /^(nuevo_)?num/i, /parcel/i, /catastro/i]);
