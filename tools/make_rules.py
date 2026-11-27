@@ -20,7 +20,9 @@ def build(R):
         "people": {"$pid": {".write":
             f"{boss} || ({member} && $pid == {me} && {same('titulo')} && {same('adminOf')} && {same('email')} && {same('removed')}) || "
             f"({member} && $pid != {me} && (data.child('parent').val() == {me} || newData.child('parent').val() == {me}) && newData.child('titulo').val() != 'gerente' && {same('adminOf')} && {same('email')})"}},
-        "leads": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}},
+        "leads": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})",
+            "$lid": {".write": f"{member} && !data.exists() && newData.child('fuente').val() == 'D2D' && newData.child('puertaId').exists() && newData.child('uid').val() == $uid"}}},
+        "d2d": {".write": member},
         "events": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}},
         "goals": {".write": member},
         "config": {"levels": {"$uid": {".write": f"{boss} || ({member} && $uid != {me} && {over('$uid')})"}}},

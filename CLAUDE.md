@@ -43,7 +43,15 @@ Nunca correr `firebase init` (sobrescribe la configuración).
 4. Email diario 7:30am a cada consultor (GitHub Actions + Gmail).
 5. Zoho: fuera por ahora.
 
-Presupuesto: $0. Mapa D2D (estrategiapuertapuerta.netlify.app) queda fuera de este proyecto.
+Presupuesto: $0.
+
+## Mapa D2D (`public/d2d/index.html`)
+- Vive en el mismo Firebase, datos en `ROOT/d2d/` (duos, areas, rutas, parking, parkingHistory, checkins, historialDias, puertas, pizarra, diaInicio). Usa el mismo login de Google y el mismo `access`.
+- Puerta con contestó = sí e interés = Interesado → crea lead en `ROOT/leads/{asignado}` con fuente D2D, `puertaId`, lat/lng y link de Google Maps en la nota. Asignado por defecto = quien usa el mapa; se puede escoger otro consultor. Si el teléfono ya existe en el calendario, se enlaza en vez de duplicar.
+- El pin toma el color/ícono del estado del lead en el calendario (cita, orientado, vendido, perdido).
+- Admin: botón "Importar mapa viejo" (JSON exportado de `power-solar-moca-d2d`); las puertas interesadas viejas se asignan a Luis.
+- La página de promotores (`promotores.html`) NO se sube todavía.
+- Link viejo: estrategiapuertapuerta.netlify.app, sigue en uso hasta el lanzamiento.
 
 ## Cómo trabajar
 - Hacer cambios primero para la versión de prueba y pedirle a Luis que pruebe en `?prueba`.

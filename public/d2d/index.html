@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Mapa de Rutas D2D — Power Solar</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+  :root{
+    --navy:#1B2A4A; --navy-dark:#13203A; --orange:#F2994A; --orange-dark:#D9752C;
+    --ice:#EEF2F8; --white:#FFFFFF; --muted:#6B7A99; --line:#DCE3EE; --red:#C24E4E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; height:100vh; height:100dvh; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; color:var(--navy); background:var(--ice); touch-action:pan-x pan-y; overscroll-behavior:none; }
+  h1,h2,h3 { font-family: Georgia, 'Cambria', serif; margin:0; }
+  #app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+
+  /* ---------- Top bar ---------- */
+  #topbar {
+    background:var(--navy); color:var(--white); display:flex; align-items:center;
+    gap:12px; padding:10px 14px; flex-wrap:wrap; z-index:1200; position:relative;
+  }
+  #topbar .brand { display:flex; flex-direction:column; margin-right:auto; }
+  #topbar .brand .eyebrow { font-size:10px; letter-spacing:1.5px; color:var(--orange); font-weight:700; }
+  #topbar .brand h1 { font-size:18px; }
+  .seg { display:flex; background:var(--navy-dark); border-radius:8px; padding:3px; gap:2px; }
+  .seg button {
+    border:none; background:transparent; color:var(--white); opacity:.75; font-size:12.5px;
+    padding:7px 10px; border-radius:6px; cursor:pointer; font-weight:600; white-space:nowrap;
+  }
+  .seg button.active { background:var(--orange); color:var(--navy-dark); opacity:1; }
+  #panelToggle {
+    display:none; border:1px solid rgba(255,255,255,.3); background:transparent; color:var(--white);
+    border-radius:8px; padding:7px 12px; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+
+  #searchBar {
+    background:var(--white); border-bottom:1px solid var(--line); display:flex; gap:8px;
+    padding:8px 14px; align-items:center; z-index:1100;
+  }
+  #searchBar input {
+    flex:1; padding:9px 10px; border:1px solid var(--line); border-radius:7px; font-size:13px;
+    font-family:inherit; color:var(--navy);
+  }
+  #searchBar .btn { padding:9px 14px; white-space:nowrap; }
+
+  /* ---------- View tabs (Mapa / Añadir Lead) ---------- */
+  #viewTabs {
+    background:var(--navy-dark); display:flex; gap:4px; padding:0 14px;
+  }
+  #viewTabs button {
+    border:none; background:transparent; color:var(--white); opacity:.65; font-size:13px;
+    font-weight:700; padding:10px 14px; cursor:pointer; border-bottom:3px solid transparent;
+  }
+  #viewTabs button.active { opacity:1; border-bottom-color:var(--orange); }
+  #mapaView { flex:1; display:flex; flex-direction:column; min-height:0; }
+  #leadsView { flex:1; display:none; flex-direction:column; min-height:0; }
+  #leadsBar {
+    background:var(--ice); border-bottom:1px solid var(--line); padding:8px 14px; font-size:11.5px;
+    color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  #leadsBar a { color:var(--navy); font-weight:700; text-decoration:none; white-space:nowrap; }
+  #leadsIframe { flex:1; width:100%; border:none; }
+
+  /* ---------- Mis Leads (tabla imprimible) ---------- */
+  #misLeadsView { flex:1; display:none; flex-direction:column; min-height:0; background:var(--white); }
+  #misLeadsBar {
+    display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;
+    padding:12px 16px; border-bottom:1px solid var(--line); background:var(--ice);
+  }
+  #misLeadsTableWrap { flex:1; overflow:auto; padding:12px 16px; }
+  #misLeadsTable { width:100%; border-collapse:collapse; font-size:13px; }
+  #misLeadsTable th {
+    text-align:left; background:var(--navy); color:var(--white); padding:8px 10px; font-size:11.5px;
+    text-transform:uppercase; letter-spacing:.3px; position:sticky; top:0;
+  }
+  #misLeadsTable td { padding:8px 10px; border-bottom:1px solid var(--line); color:var(--navy-dark); }
+  #misLeadsTable tr:nth-child(even) td { background:var(--ice); }
+  .print-only { display:none; }
+  @media print {
+    body * { visibility: hidden; }
+    #misLeadsView, #misLeadsView * { visibility: visible; }
+    #misLeadsView { position:absolute; top:0; left:0; width:100%; display:block !important; }
+    .no-print { display:none !important; }
+    .print-only { display:block !important; margin-bottom:14px; }
+    #misLeadsTableWrap { overflow:visible; padding:0; }
+    #misLeadsTable th { position:static; background:#1B2A4A !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #misLeadsTable tr:nth-child(even) td { background:#EEF2F8 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  #body { flex:1; display:flex; min-height:0; }
+  #sidebar {
+    width:310px; flex:none; background:var(--white); border-right:1px solid var(--line);
+    overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:16px;
+  }
+  #mapwrap { flex:1; position:relative; }
+  #map { position:absolute; inset:0; touch-action:none; }
+
+  .card { background:var(--ice); border-radius:10px; padding:12px; }
+  .card h3 { font-size:13px; color:var(--navy); margin-bottom:8px; }
+  .card .hint { font-size:11px; color:var(--muted); margin-top:6px; line-height:1.4; }
+  label { font-size:11px; color:var(--muted); display:block; margin-top:8px; margin-bottom:3px; font-weight:600; }
+  input[type=text], input[type=time], input[type=number], select {
+    width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; font-size:13px;
+    font-family:inherit; background:var(--white); color:var(--navy);
+  }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .btn {
+    border:none; border-radius:7px; padding:9px 12px; font-size:12.5px; font-weight:700;
+    cursor:pointer; font-family:inherit;
+  }
+  .btn-primary { background:var(--orange); color:var(--navy-dark); }
+  .btn-primary:hover { background:var(--orange-dark); }
+  .btn-outline { background:var(--white); border:1px solid var(--line); color:var(--navy); }
+  .btn-outline:hover { border-color:var(--orange); }
+  .btn-danger { background:var(--white); border:1px solid var(--red); color:var(--red); }
+  .btn-block { width:100%; margin-top:8px; }
+
+  .result-box { background:var(--navy); color:var(--white); border-radius:8px; padding:10px; margin-top:10px; }
+  .result-box .big { font-size:20px; font-weight:700; color:var(--orange); }
+  .result-box .lbl { font-size:10.5px; color:#B9C4DA; text-transform:uppercase; letter-spacing:.5px; }
+  .result-line { display:flex; justify-content:space-between; font-size:12px; margin-top:4px; color:#DCE3EE; }
+
+  .duo-item { display:flex; align-items:center; gap:8px; padding:7px 8px; background:var(--white); border-radius:7px; margin-top:6px; border:1px solid var(--line); }
+  .checkin-item, .day-item { display:flex; align-items:center; gap:8px; padding:7px 8px; background:var(--white); border-radius:7px; margin-top:6px; border:1px solid var(--line); }
+  .estado-badge { font-size:9.5px; font-weight:700; padding:2px 7px; border-radius:9px; color:white; white-space:nowrap; cursor:pointer; border:none; }
+  .door-stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:2px; }
+  .door-stat { background:var(--ice); border-radius:8px; padding:8px 4px; text-align:center; }
+  .door-stat .num { font-size:18px; font-weight:800; color:var(--navy); line-height:1.1; }
+  .door-stat .lbl { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; margin-top:2px; }
+  .pizarra-swatch { width:26px; height:26px; border-radius:50%; display:inline-block; margin:3px; cursor:pointer; border:3px solid transparent; vertical-align:middle; }
+  .pizarra-swatch.active { border-color:var(--navy); box-shadow:0 0 0 2px var(--white), 0 0 0 3px var(--navy); }
+  .armed-pizarra { background:var(--navy) !important; color:var(--white) !important; }
+  .route-item { display:flex; flex-direction:column; gap:8px; padding:12px 12px; background:var(--white); border-radius:9px; margin-top:8px; border:1px solid var(--line); }
+  .route-item .route-top { display:flex; align-items:center; gap:8px; }
+  .route-item .route-top .name { flex:1; font-size:13.5px; font-weight:700; color:var(--navy); }
+  .route-item .route-bottom { display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; }
+  .route-item .route-bottom .sub { flex:1 1 100%; font-size:11.5px; color:var(--muted); line-height:1.5; white-space:normal; }
+  .route-item .route-bottom .actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+  .duo-dot { width:12px; height:12px; border-radius:50%; flex:none; }
+  .route-swatch { width:14px; height:14px; border-radius:3px; flex:none; }
+  .duo-meta, .route-meta { flex:1; min-width:0; }
+  .duo-meta .name, .route-meta .name { font-size:12.5px; font-weight:700; }
+  .duo-meta .sub, .route-meta .sub { font-size:10.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .icon-btn { border:none; background:transparent; color:var(--muted); cursor:pointer; font-size:14px; padding:2px 4px; }
+  .icon-btn:hover { color:var(--red); }
+  .eye-btn { border:none; background:transparent; color:var(--navy); cursor:pointer; font-size:14px; padding:2px 4px; opacity:1; }
+  .eye-btn.off { opacity:.3; }
+
+  #fab-add {
+    position:absolute; right:16px; bottom:calc(20px + env(safe-area-inset-bottom)); background:var(--orange); color:var(--navy-dark);
+    border:none; border-radius:30px; padding:13px 18px; font-weight:800; font-size:13.5px;
+    box-shadow:0 4px 14px rgba(0,0,0,.25); cursor:pointer; z-index:900; display:flex; align-items:center; gap:6px;
+  }
+  #fab-add.armed { background:var(--navy); color:var(--white); }
+  #btnMyLocation {
+    position:absolute; left:16px; bottom:calc(20px + env(safe-area-inset-bottom)); background:var(--white); color:var(--navy);
+    border:1px solid var(--line); border-radius:30px; padding:13px 16px; font-weight:800; font-size:13px;
+    box-shadow:0 4px 14px rgba(0,0,0,.2); cursor:pointer; z-index:900;
+  }
+  #btnMyLocation.armed { background:#1E88E5; color:var(--white); border-color:#1E88E5; }
+  #btnPizarraToggleFloat {
+    position:absolute; top:96px; left:10px; z-index:850; display:none;
+    background:var(--white); color:var(--navy); border:1px solid var(--line); border-radius:8px;
+    padding:9px 12px; font-weight:800; font-size:12.5px; box-shadow:0 3px 10px rgba(0,0,0,.2); cursor:pointer;
+  }
+  #btnPizarraToggleFloat.armed-pizarra { background:var(--navy); color:var(--white); border-color:var(--navy); }
+
+  #routeBar {
+    position:absolute; top:12px; left:50%; transform:translateX(-50%); background:var(--navy);
+    color:var(--white); padding:10px 14px; border-radius:14px; font-size:12.5px; font-weight:600;
+    box-shadow:0 3px 12px rgba(0,0,0,.25); z-index:900; display:none; align-items:center; gap:10px; flex-wrap:wrap;
+    max-width:92%; transition:all .15s ease;
+  }
+  #routeBar select { width:auto; min-width:130px; padding:6px 8px; font-size:12px; }
+  #routeBar .btn { padding:7px 10px; font-size:11.5px; }
+  #routeBar .rb-label { font-size:11.5px; opacity:.85; }
+  #routeBar .rb-hint { font-size:10.5px; opacity:.7; width:100%; }
+  #routeBar.compact {
+    top:12px; left:auto; right:12px; transform:none; max-width:none; width:auto;
+    padding:6px 8px; gap:6px; border-radius:24px; flex-wrap:nowrap;
+  }
+  #routeBar.compact .rb-label,
+  #routeBar.compact .rb-hint,
+  #routeBar.compact #btnFinishRoute { display:none; }
+  #routeBar.compact select { min-width:84px; font-size:10.5px; padding:5px 6px; }
+  #routeBar.compact .btn { padding:5px 8px; font-size:10px; }
+
+  #hintBanner {
+    position:absolute; top:12px; left:50%; transform:translateX(-50%); background:var(--navy);
+    color:var(--white); padding:8px 16px; border-radius:20px; font-size:12.5px; font-weight:600;
+    box-shadow:0 3px 10px rgba(0,0,0,.2); z-index:900; display:none; white-space:nowrap;
+  }
+  #toast {
+    position:absolute; bottom:20px; left:50%; transform:translateX(-50%); background:var(--navy-dark);
+    color:var(--white); padding:10px 16px; border-radius:10px; font-size:12.5px; font-weight:600;
+    box-shadow:0 3px 12px rgba(0,0,0,.3); z-index:1300; display:none; max-width:88%; text-align:center;
+  }
+  #toast.error { background:var(--red); }
+  #tileWarning {
+    position:absolute; top:60px; left:50%; transform:translateX(-50%); background:var(--red);
+    color:var(--white); padding:8px 14px; border-radius:10px; font-size:11.5px; font-weight:600;
+    box-shadow:0 3px 10px rgba(0,0,0,.25); z-index:900; display:none; max-width:90%; text-align:center; line-height:1.4;
+  }
+
+  .leaflet-popup-content-wrapper { border-radius:10px; }
+  .popup-card { font-family:inherit; min-width:180px; }
+  .popup-card h4 { font-size:14px; margin:0 0 4px; color:var(--navy); }
+  .popup-card .role { font-size:11px; color:var(--muted); margin-bottom:6px; }
+  .popup-card .field { font-size:12px; margin-top:3px; }
+  .popup-card .field b { color:var(--navy); }
+  .popup-actions { display:flex; gap:6px; margin-top:8px; }
+  .popup-actions button { flex:1; font-size:11px; padding:6px; }
+
+  /* Generic modal (replaces native prompt/confirm/alert, which are blocked in this sandbox) */
+  #gmOverlay {
+    position:fixed; inset:0; background:rgba(19,32,58,.55); display:none; align-items:center;
+    justify-content:center; z-index:2000; padding:16px;
+  }
+  #gmOverlay.open { display:flex; }
+  #gmBox { background:var(--white); border-radius:12px; padding:18px; width:100%; max-width:380px; max-height:90vh; overflow-y:auto; }
+  #gmBox h3 { font-size:16px; margin-bottom:4px; }
+  #gmBox p { font-size:13px; color:var(--muted); margin:6px 0 0; line-height:1.4; }
+  #gmFields label { margin-top:10px; }
+  .modal-actions { display:flex; gap:8px; margin-top:16px; }
+  .modal-actions .btn { flex:1; }
+
+  @media (max-width: 900px) {
+    #panelToggle { display:inline-block; }
+    #body { position:relative; }
+    #sidebar {
+      position:absolute; left:0; right:0; bottom:0; top:auto; width:auto; max-height:78%;
+      border-right:none; border-top:1px solid var(--line); border-radius:14px 14px 0 0;
+      transform:translateY(105%); transition:transform .25s ease; box-shadow:0 -6px 18px rgba(0,0,0,.18);
+      z-index:1100; padding-bottom:calc(14px + env(safe-area-inset-bottom));
+    }
+    #sidebar.open { transform:translateY(0); }
+    #mapwrap { flex:1; }
+    #topbar .brand h1 { font-size:16px; }
+    #routeBar { flex-direction:column; align-items:stretch; }
+    #routeBar.compact { flex-direction:row; align-items:center; }
+  }
+</style>
+</head>
+<body>
+<div id="authGate" style="position:fixed;inset:0;background:#1B2A4A;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:18px;padding:22px;max-width:380px;width:100%;font-family:inherit;">
+    <h3 style="margin:0 0 6px;font-size:20px;">Estrategia D2D</h3>
+    <div id="authMsg" style="color:#6B7A99;font-size:14px;margin-bottom:12px;">Conectando…</div>
+    <button id="authGoogle" hidden style="display:block;width:100%;padding:14px;border-radius:12px;border:1.5px solid #DCE3EE;background:#fff;font-weight:800;font-size:15px;cursor:pointer;">Entrar con Google</button>
+    <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #DCE3EE;background:#fff;color:#6B7A99;cursor:pointer;">Usar otra cuenta</button>
+  </div>
+</div>
+<div id="testBanner" hidden style="background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:5px;font-size:12px;position:relative;z-index:1000;">VERSIÓN DE PRUEBA · los datos de aquí no son los reales</div>
+<div id="app">
+
+  <div id="topbar">
+    <div class="brand">
+      <span class="eyebrow">JUICE BY GANG · POWER SOLAR</span>
+      <h1>Mapa de Rutas D2D</h1>
+    </div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="ver" class="active">Ver</button>
+      <button data-mode="ruta">+ Ruta</button>
+      <button data-mode="area">+ Área</button>
+      <button data-mode="parking">🚗 Parking</button>
+      <button data-mode="puerta">🚪 Puerta</button>
+    </div>
+    <div class="seg" id="layerSeg">
+      <button data-layer="calles" class="active">Calles</button>
+      <button data-layer="satelite">Satélite</button>
+      <button data-layer="hibrido">Híbrido</button>
+    </div>
+    <button id="panelToggle">☰ Panel</button>
+  </div>
+
+  <div id="viewTabs">
+    <button data-view="mapa" class="active">🗺️ Mapa</button>
+    <button data-view="leads">📝 Añadir Lead</button>
+    <button data-view="misleads">📋 Mis Leads</button>
+  </div>
+
+  <div id="mapaView">
+
+  <div id="searchBar">
+    <input type="text" id="coordInput" placeholder="Pega coordenadas, ej. 18.4738, -66.9353" />
+    <button class="btn btn-primary" id="btnGoCoord">Ir</button>
+    <button class="btn btn-outline" id="btnClearCoord" style="display:none;">✕</button>
+  </div>
+
+  <div id="body">
+    <aside id="sidebar">
+
+      <div class="card">
+        <h3>🖊️ Modo Pizarra</h3>
+        <div class="hint">Para líderes: planea el área, circula zonas y deja notas antes de que llegue el equipo. Se sincroniza en vivo con todos.</div>
+        <label>Centrar en área</label>
+        <select id="pizarraAreaSelect"></select>
+        <button class="btn btn-outline btn-block" id="btnPizarraCenter">🎯 Centrar aquí</button>
+        <label style="margin-top:10px;">Color</label>
+        <div id="pizarraColors"></div>
+        <div class="row2" style="margin-top:10px;">
+          <button class="btn btn-primary" id="btnPizarraDibujo">🖊️ Dibujar</button>
+          <button class="btn btn-primary" id="btnPizarraNota">📝 Nota</button>
+        </div>
+        <div id="pizarraList"></div>
+        <button class="btn btn-outline btn-block" id="btnPizarraClear" style="color:var(--red); border-color:var(--red); margin-top:8px;">🧹 Limpiar pizarra</button>
+      </div>
+
+      <div class="card">
+        <h3>⏱ Calculadora de salida</h3>
+        <label>Área de referencia</label>
+        <select id="calcArea"></select>
+        <div class="row2">
+          <div>
+            <label>Salida de oficina</label>
+            <input type="time" id="calcSalidaOficina" value="09:50">
+          </div>
+          <div>
+            <label>Regreso obligatorio</label>
+            <input type="time" id="calcRegreso" value="18:00">
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label>Velocidad prom. (mph)</label>
+            <input type="number" id="calcVel" value="31" min="5" max="70">
+          </div>
+          <div>
+            <label>Colchón (min)</label>
+            <input type="number" id="calcBuffer" value="10" min="0" max="60">
+          </div>
+        </div>
+        <div class="result-box" id="calcResult"></div>
+        <button class="btn btn-outline btn-block" id="btnOsrm">📡 Calcular con ruta real</button>
+        <div class="hint" id="osrmHint">Estimado por distancia en línea recta × factor de carretera. El botón de arriba intenta obtener el tiempo real por carretera (depende de un servicio externo — puede fallar).</div>
+      </div>
+
+      <div class="card">
+        <h3>🚪 Conteo de puertas</h3>
+        <div id="doorStats" class="hint">Sin puertas registradas todavía.</div>
+        <div class="hint" style="margin-top:8px;">Usa el botón "🚪 Puerta" arriba del mapa — toca cada casa que visites, se queda en ese modo para que sigas tocando sin repetir el paso.</div>
+      </div>
+
+      <div class="card">
+        <h3>👥 Duos del día</h3>
+        <div id="duoList"></div>
+        <button class="btn btn-primary btn-block" id="btnAddDuo">+ Agregar duo</button>
+      </div>
+
+      <div class="card">
+        <h3>🧭 Rutas trazadas</h3>
+        <label>Velocidad de caminata (mph)</label>
+        <input type="number" id="walkVel" value="2.2" min="0.5" max="5" step="0.1">
+        <div id="routeList"></div>
+        <div class="hint">Usa "+ Ruta" arriba del mapa para trazar el tramo a caminar de cada duo, calle por calle.</div>
+      </div>
+
+      <div class="card">
+        <h3>🚗 Parking del vehículo</h3>
+        <div id="parkingStatus" class="hint">Sin definir todavía.</div>
+        <button class="btn btn-primary btn-block" id="btnMoveParking">📍 Definir / mover punto</button>
+        <div id="parkingHistoryBox"></div>
+      </div>
+
+      <div class="card">
+        <h3>📍 Check-ins de campo</h3>
+        <button class="btn btn-primary btn-block" id="btnCheckin">Marcar mi ubicación ahora</button>
+        <div id="checkinList"></div>
+        <div class="hint">Cada duo lo toca al empezar o terminar una calle — queda la hora y el lugar, sin rastreo continuo.</div>
+      </div>
+
+      <div class="card">
+        <h3>📋 Resumen del día</h3>
+        <button class="btn btn-outline btn-block" id="btnWhatsApp">📋 Ver resumen del día</button>
+        <div class="hint">Puertas tocadas, calles caminadas por cada duo, distancia total y parking — listo para copiar o mandar por WhatsApp.</div>
+      </div>
+
+      <div class="card">
+        <h3>📅 Historial de días</h3>
+        <button class="btn btn-outline btn-block" id="btnCloseDay">Cerrar día y archivar rutas</button>
+        <div id="historialList"></div>
+        <div class="hint">Guarda las rutas de hoy con fecha y limpia el mapa para mañana. Los duos, áreas y el parking no se borran.</div>
+      </div>
+
+      <div class="card">
+        <h3>🔎 Filtrar por duo</h3>
+        <select id="filterDuo"><option value="all">Todos</option></select>
+      </div>
+
+      <button class="btn btn-outline btn-block" id="btnImportOld" hidden style="margin-bottom:8px;">⬆ Importar mapa viejo (.json) y pasar leads al calendario</button>
+      <input type="file" id="fileImportOld" accept=".json,application/json" hidden>
+      <button class="btn btn-outline btn-block" id="btnReset" style="color:var(--red); border-color:var(--red);">Borrar todos los datos compartidos</button>
+
+    </aside>
+
+    <main id="mapwrap">
+      <div id="map"></div>
+      <div id="hintBanner"></div>
+      <div id="tileWarning"></div>
+      <div id="toast"></div>
+      <div id="routeBar">
+        <span class="rb-label">Trazando ruta para</span>
+        <select id="routeDuoSelect"></select>
+        <button class="btn btn-outline" id="btnFreehandToggle">✏️ Modo libre</button>
+        <button class="btn btn-outline" id="btnUndoPoint">↩ Deshacer punto</button>
+        <button class="btn btn-primary" id="btnFinishRoute">✓ Terminar</button>
+        <button class="btn btn-danger" id="btnCancelRoute">✕ Cancelar</button>
+        <span class="rb-hint" id="routeSubHint">Toca puntos en el mapa siguiendo la calle</span>
+      </div>
+      <button id="fab-add">+ Ruta</button>
+      <button id="btnMyLocation">📍 Mi ubicación</button>
+      <button id="btnPizarraToggleFloat">✏️ Dibujar</button>
+    </main>
+  </div>
+  </div>
+
+  <div id="leadsView">
+    <div id="leadsBar">
+      <span>Formulario de leads (Zoho) — si no carga aquí abajo, ábrelo directo:</span>
+      <a href="https://landing.powersolarpr.com/moca/" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
+    </div>
+    <iframe id="leadsIframe" title="Formulario de Leads Power Solar - Moca"></iframe>
+  </div>
+
+  <div id="misLeadsView">
+    <div id="misLeadsBar" class="no-print">
+      <div>
+        <h3 style="font-family:inherit; font-size:14px; margin:0;">📋 Mis leads (interesados)</h3>
+        <span id="misLeadsCount" class="hint" style="margin:0;"></span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); margin:0;">
+          <input type="checkbox" id="misLeadsSoloHoy" checked style="width:auto;"> Solo hoy
+        </label>
+        <button class="btn btn-primary" id="btnPrintLeads">🖨️ Imprimir</button>
+      </div>
+    </div>
+    <div id="misLeadsPrintHeader" class="print-only">
+      <h2>Power Solar — Leads del día</h2>
+      <p id="misLeadsPrintDate"></p>
+    </div>
+    <div id="misLeadsTableWrap">
+      <table id="misLeadsTable">
+        <thead>
+          <tr><th>Nombre</th><th>Teléfono</th><th>Duo</th><th>Nota</th><th>Hora</th></tr>
+        </thead>
+        <tbody id="misLeadsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="gmOverlay">
+  <div id="gmBox">
+    <h3 id="gmTitle">Título</h3>
+    <div id="gmFields"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" id="gmCancel">Cancelar</button>
+      <button class="btn btn-primary" id="gmConfirm">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.__ROOT = (/--/.test(location.hostname) || /[?&]prueba/.test(location.search)) ? 'prueba' : 'leadsapp';
+  window.__ADMIN_EMAIL = 'luislopezpowersolar@gmail.com';
+</script>
+<script type="module">
+/* Firebase: mismo proyecto que Team Rhino (calendario) + login con Google */
+(async () => {
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
+    const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    const app = initializeApp({
+      apiKey: "AIzaSyB819Stb9q2QrCqRb0L3u29iOd9d4k3n2s",
+      authDomain: "team-rhino-e3495.firebaseapp.com",
+      databaseURL: "https://team-rhino-e3495-default-rtdb.firebaseio.com",
+      projectId: "team-rhino-e3495",
+      storageBucket: "team-rhino-e3495.firebasestorage.app",
+      messagingSenderId: "167519979638",
+      appId: "1:167519979638:web:eba570c6733c665a393757",
+    });
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    window.__fb = {
+      db: getDatabase(app), ref, set,
+      onValue: (r, ok, bad) => onValue(r, ok, bad || (() => {})),
+      onAuth: (cb) => onAuthStateChanged(auth, cb),
+      signIn: () => signInWithPopup(auth, provider).catch((e) => {
+        if (e && /popup-blocked|operation-not-supported|cancelled-popup/.test(e.code || "")) return signInWithRedirect(auth, provider);
+        throw e;
+      }),
+      signOut: () => signOut(auth),
+    };
+    window.__fbReady = true;
+  } catch (e) {
+    console.error("Firebase no disponible:", e);
+    window.__fbReady = false;
+  }
+  window.dispatchEvent(new Event("fb-settled"));
+})();
+</script>
+
+<script>
+/* ---------------- Team Rhino: raíz de datos, usuario y calendario ---------------- */
+const ROOT = window.__ROOT;
+const D2D = ROOT + "/d2d/";
+let ME = null, MYEMAIL = "", PEOPLE = {}, CAL_LEADS = {}, ADMINS = {};
+function ekey(e) { return String(e || "").toLowerCase().replace(/\./g, ","); }
+function isAdmin() { return MYEMAIL === window.__ADMIN_EMAIL || !!ADMINS[ekey(MYEMAIL)]; }
+function personName(id) { return (PEOPLE[id] && PEOPLE[id].name) || id; }
+function gate(msg, btn, out) {
+  const g = document.getElementById("authGate");
+  document.getElementById("authMsg").textContent = msg;
+  document.getElementById("authGoogle").hidden = !btn;
+  document.getElementById("authOut").hidden = !out;
+  g.style.display = "flex";
+}
+function ungate() { document.getElementById("authGate").style.display = "none"; }
+document.getElementById("authGoogle").addEventListener("click", () => { window.__fb && window.__fb.signIn().catch(e => toast("No se pudo entrar: " + (e && e.code || e), true)); });
+document.getElementById("authOut").addEventListener("click", () => { window.__fb && window.__fb.signOut(); });
+if (ROOT === "prueba") document.getElementById("testBanner").hidden = false;
+/* enlace de vuelta al calendario */
+(function () { const a = document.createElement("a"); a.href = "../" + (ROOT === "prueba" ? "?prueba" : ""); a.textContent = "📅 Calendario"; a.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:1200;background:#1B2A4A;color:#fff;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)"; document.body.appendChild(a); })();
+
+/* Consultores para asignar leads */
+function consultorOptions() {
+  const ids = Object.keys(PEOPLE).filter(id => PEOPLE[id] && PEOPLE[id].name && !PEOPLE[id].removed);
+  ids.sort((a, b) => personName(a).localeCompare(personName(b)));
+  if (ME && ids.indexOf(ME) < 0) ids.unshift(ME);
+  return ids.map(id => ({ value: id, label: personName(id) + (id === ME ? " (yo)" : "") }));
+}
+function nearestAreaName(lat, lng) {
+  let best = null, bd = 1e9;
+  (areas || []).forEach(a => { const d = distKm(lat, lng, a.lat, a.lng); if (d < bd) { bd = d; best = a; } });
+  return best && bd < 12 ? best.nombre : "";
+}
+function phone10(t) { const d = String(t || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; }
+function findLeadByPhone(tel) {
+  const k = phone10(tel); if (!k) return null;
+  for (const uid of Object.keys(CAL_LEADS)) { const m = CAL_LEADS[uid] || {}; for (const id of Object.keys(m)) { const l = m[id]; if (l && phone10(l.telefono) === k) return l; } }
+  return null;
+}
+function calLeadOf(p) { return p.leadId && p.leadUid && CAL_LEADS[p.leadUid] ? CAL_LEADS[p.leadUid][p.leadId] : null; }
+const CAL_ESTADO = {
+  nuevo: { label: "Nuevo", color: "#3A9D6E", glyph: "✅" },
+  contactado: { label: "Contactado", color: "#3A9D6E", glyph: "📞" },
+  cita: { label: "Cita agendada", color: "#3B7DD8", glyph: "📅" },
+  orientado: { label: "Orientación dada", color: "#5A3E9E", glyph: "🗣" },
+  vendido: { label: "Vendido", color: "#1B2A4A", glyph: "💰" },
+  perdido: { label: "Perdido", color: "#9AA5B8", glyph: "✖" },
+};
+/* Puerta interesada -> lead en el calendario (crea, enlaza por teléfono o actualiza) */
+async function syncPuertaLead(p, quiet) {
+  if (!ME || !window.__fb || p.contesto !== "si" || p.interes !== "interesado") return false;
+  const { db, ref, set } = window.__fb;
+  const cur = calLeadOf(p);
+  if (cur) {
+    const upd = Object.assign({}, cur, { nombre: p.nombre || cur.nombre, telefono: p.telefono || cur.telefono, pueblo: p.pueblo || cur.pueblo, puertaId: p.id, u: Date.now() });
+    try { await set(ref(db, ROOT + "/leads/" + p.leadUid + "/" + p.leadId), upd); } catch (e) {}
+    return false;
+  }
+  const m = findLeadByPhone(p.telefono);
+  if (m) {
+    p.leadUid = m.uid; p.leadId = m.id;
+    try { await set(ref(db, ROOT + "/leads/" + m.uid + "/" + m.id), Object.assign({}, m, { puertaId: p.id, lat: p.lat, lng: p.lng, u: Date.now() })); } catch (e) {}
+    if (!quiet) toast("Enlazado con el lead que ya estaba en el calendario de " + personName(m.uid) + " ✓");
+    return true;
+  }
+  const uid = p.asignado || ME;
+  const id = "l_d2d_" + String(p.id).replace(/[^A-Za-z0-9_]/g, "");
+  const lead = { id, uid, nombre: p.nombre || "Sin nombre", telefono: p.telefono || "", pueblo: p.pueblo || "", fuente: "D2D", estado: "nuevo",
+    nota: (p.nota ? p.nota + "\n" : "") + "Mapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6),
+    ts: Date.parse(p.timestamp) || Date.now(), u: Date.now(), puertaId: p.id, lat: p.lat, lng: p.lng };
+  try {
+    await set(ref(db, ROOT + "/leads/" + uid + "/" + id), lead);
+    p.leadUid = uid; p.leadId = id;
+    if (!quiet) toast("Lead enviado al calendario de " + personName(uid) + " ✓");
+    return true;
+  } catch (e) { if (!quiet) toast("No se pudo enviar el lead al calendario.", true); return false; }
+}
+
+/* ---------------- Constants ---------------- */
+const OFFICE = { lat: 18.3600459, lng: -67.0442742, nombre: "Oficina Power Solar (Moca)" };
+const DEFAULT_AREAS = [
+  { id: "quebradillas", nombre: "Quebradillas", lat: 18.4738005, lng: -66.9353386 },
+  { id: "camuy", nombre: "Camuy", lat: 18.484294, lng: -66.8479448 },
+];
+const DUO_COLORS = ["#F2994A","#5A3E9E","#3A9D6E","#C24E4E","#028090","#D9752C","#1B2A4A","#B85042"];
+const ESTADO_RUTA = {
+  pendiente: { label: "Pendiente", color: "#9AA5B8" },
+  en_progreso: { label: "En progreso", color: "#F2994A" },
+  completada: { label: "Completada", color: "#3A9D6E" },
+};
+const ESTADO_ORDER = ["pendiente", "en_progreso", "completada"];
+
+let duos = [];
+let areas = [];
+let rutas = []; // {id, duoId, nombre, points:[[lat,lng],...], snapped}
+let parking = null; // {lat, lng, nota, movidoPor, updatedAt}
+let parkingHistory = []; // last N moves
+let checkins = []; // {id, lat, lng, nombre, duoId, nota, timestamp}
+let historialDias = []; // {id, fecha, rutas:[...], parking, totalKm}
+let puertas = []; // {id, lat, lng, contesto, interes, duoId, nota, timestamp}
+let pizarraItems = []; // {id, type:'trazo'|'nota', color, points|lat/lng, texto, hora, timestamp}
+let pizarraColor = "#C24E4E";
+let diaInicio = null; // marca desde cuándo cuenta el conteo de puertas "de hoy" (no borra pines del mapa)
+let pizarraDrawing = false;
+let pizarraNavPaused = false;
+let lastCalc = null;
+let mode = "ver";
+let tracing = { active:false, duoId:null, points:[], tempPolyline:null, tempMarkers:[] };
+let areaMarkersLayer = null;
+let routesLayer = null;
+let puertasLayer = null;
+let pizarraLayer = null;
+let parkingMarker = null;
+let hiddenDuoIds = new Set();
+let tileWarned = new Set();
+
+/* ---------------- Firebase realtime sync (con fallback si Firebase no carga en este entorno) ---------------- */
+async function fbSave(path, value) {
+  if (!window.__fbReady || !window.__fb) {
+    console.warn("Firebase no disponible — cambio no guardado en la nube:", path);
+    return;
+  }
+  try {
+    await window.__fb.set(window.__fb.ref(window.__fb.db, D2D + path), value === undefined ? null : value);
+  } catch (e) {
+    console.error("Firebase save error:", path, e);
+    toast("No se pudo guardar en la nube — revisa tu conexión.", true);
+  }
+}
+
+let appStarted = false;
+function initRealtimeSync() {
+  if (appStarted) return;
+  appStarted = true;
+
+  if (!window.__fbReady || !window.__fb) {
+    // Fallback local: la app funciona igual, pero sin guardado en la nube en este entorno
+    areas = DEFAULT_AREAS.slice();
+    renderAreas(); renderDuoList(); renderRoutes(); renderRouteList();
+    renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList();
+    runCalculator();
+    toast("No se pudo conectar a la base de datos en la nube desde aquí. El mapa funciona, pero los cambios no se guardan en este entorno — pruébalo desde el link de Netlify.", true);
+    return;
+  }
+
+  const { db, ref, onValue } = window.__fb;
+  let listening = false;
+  window.__fb.onAuth((user) => {
+    if (!user) { ME = null; gate("Entra con tu cuenta de Google. Solo pueden entrar las personas autorizadas.", true, false); return; }
+    MYEMAIL = String(user.email || "").toLowerCase();
+    onValue(ref(db, ROOT + "/access/" + ekey(MYEMAIL)), (snap) => {
+      let pid = snap.val();
+      if (!pid && MYEMAIL === window.__ADMIN_EMAIL) pid = "luis";
+      if (!pid) { ME = null; gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true); return; }
+      ME = pid; ungate();
+      if (!listening) { listening = true; startListeners(); }
+    }, () => gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true));
+  });
+  function startListeners() {
+    onValue(ref(db, D2D + "duos"), (snap) => { duos = toArr(snap.val()); renderDuoList(); renderRoutes(); renderRouteList(); });
+    onValue(ref(db, D2D + "areas"), (snap) => { areas = toArr(snap.val()); if (areas.length === 0) areas = DEFAULT_AREAS.slice(); renderAreas(); runCalculator(); });
+    onValue(ref(db, D2D + "rutas"), (snap) => { rutas = toArr(snap.val()); renderRoutes(); renderRouteList(); });
+    onValue(ref(db, D2D + "parking"), (snap) => { parking = snap.val() || null; renderParking(); });
+    onValue(ref(db, D2D + "parkingHistory"), (snap) => { parkingHistory = toArr(snap.val()); renderParking(); });
+    onValue(ref(db, D2D + "checkins"), (snap) => { checkins = toArr(snap.val()); renderCheckins(); });
+    onValue(ref(db, D2D + "historialDias"), (snap) => { historialDias = toArr(snap.val()); renderHistorial(); });
+    onValue(ref(db, D2D + "puertas"), (snap) => { puertas = toArr(snap.val()); renderPuertas(); });
+    onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
+    onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); });
+    onValue(ref(db, ROOT + "/people"), (snap) => { PEOPLE = snap.val() || {}; });
+    onValue(ref(db, ROOT + "/admins"), (snap) => { ADMINS = snap.val() || {}; document.getElementById("btnImportOld").hidden = !isAdmin(); });
+    onValue(ref(db, ROOT + "/leads"), (snap) => { CAL_LEADS = snap.val() || {}; renderPuertas(); });
+  }
+}
+function toArr(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val.filter(Boolean);
+  if (typeof val === "object") return Object.values(val);
+  return [];
+}
+async function saveDuos() { await fbSave("duos", duos); }
+async function saveAreas() { await fbSave("areas", areas); }
+async function saveRutas() { await fbSave("rutas", rutas); }
+async function saveParking() { await fbSave("parking", parking); }
+async function saveParkingHistory() { await fbSave("parkingHistory", parkingHistory); }
+async function saveCheckins() { await fbSave("checkins", checkins); }
+async function saveHistorialDias() { await fbSave("historialDias", historialDias); }
+async function savePuertas() { await fbSave("puertas", puertas); }
+async function savePizarra() { await fbSave("pizarra", pizarraItems); }
+async function saveDiaInicio() { await fbSave("diaInicio", diaInicio); }
+
+/* ---------------- Map setup ---------------- */
+const map = L.map("map", { zoomControl: true }).setView([OFFICE.lat, OFFICE.lng], 12);
+
+const calles = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
+const satelite = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "USGS National Map" });
+const hibrido = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryTopo/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "USGS National Map" });
+
+calles.addTo(map);
+areaMarkersLayer = L.layerGroup().addTo(map);
+routesLayer = L.layerGroup().addTo(map);
+puertasLayer = L.layerGroup().addTo(map);
+pizarraLayer = L.layerGroup().addTo(map);
+
+function showTileWarning(layerName) {
+  if (tileWarned.has(layerName)) return;
+  tileWarned.add(layerName);
+  const warn = document.getElementById("tileWarning");
+  warn.textContent = `No se pudieron cargar las imágenes de "${layerName}". Es probable que tu red, WiFi o un bloqueador de anuncios esté impidiendo el acceso a ese proveedor de mapas. Prueba con datos móviles o desactiva el bloqueador para este sitio.`;
+  warn.style.display = "block";
+  setTimeout(() => { warn.style.display = "none"; }, 8000);
+}
+satelite.on("tileerror", () => showTileWarning("Satélite"));
+hibrido.on("tileerror", () => showTileWarning("Híbrido"));
+
+function toast(msg, isError) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = isError ? "error" : "";
+  t.style.display = "block";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.style.display = "none"; }, 4500);
+}
+
+function setLayer(name) {
+  [calles, satelite, hibrido].forEach(l => map.removeLayer(l));
+  if (name === "calles") calles.addTo(map);
+  if (name === "satelite") satelite.addTo(map);
+  if (name === "hibrido") hibrido.addTo(map);
+}
+
+/* ---------------- Custom icons ---------------- */
+function officeIcon() {
+  return L.divIcon({
+    className: "", html: `<div style="width:34px;height:34px;background:#1B2A4A;border:3px solid #F2994A;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);">
+      <span style="transform:rotate(45deg);color:#F2994A;font-size:15px;font-weight:900;">PS</span></div>`,
+    iconSize: [34,34], iconAnchor: [17,32], popupAnchor: [0,-30]
+  });
+}
+function areaIcon(color) {
+  return L.divIcon({
+    className: "", html: `<div style="width:16px;height:16px;background:${color};border:3px solid white;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.35);"></div>`,
+    iconSize: [16,16], iconAnchor: [8,8]
+  });
+}
+function vertexIcon(color) {
+  return L.divIcon({
+    className: "", html: `<div style="width:10px;height:10px;background:${color};border:2px solid white;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.4);"></div>`,
+    iconSize: [10,10], iconAnchor: [5,5]
+  });
+}
+function parkingIcon() {
+  return L.divIcon({
+    className: "", html: `<div style="width:36px;height:36px;background:#F2994A;border:3px solid #1B2A4A;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);">
+      <span style="transform:rotate(45deg);font-size:16px;">🚗</span></div>`,
+    iconSize: [36,36], iconAnchor: [18,34], popupAnchor: [0,-32]
+  });
+}
+function checkinIcon(color) {
+  return L.divIcon({
+    className: "", html: `<div style="width:22px;height:22px;background:${color};border:3px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;box-shadow:0 2px 5px rgba(0,0,0,.4);">📍</div>`,
+    iconSize: [22,22], iconAnchor: [11,11], popupAnchor: [0,-11]
+  });
+}
+function meIcon() {
+  return L.divIcon({
+    className: "", html: `<div style="width:20px;height:20px;background:#1E88E5;border:3px solid white;border-radius:50%;box-shadow:0 0 0 3px rgba(30,136,229,.35), 0 2px 6px rgba(0,0,0,.3);"></div>`,
+    iconSize: [20,20], iconAnchor: [10,10]
+  });
+}
+function searchIcon() {
+  return L.divIcon({
+    className: "", html: `<div style="width:32px;height:32px;background:#5A3E9E;border:3px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);">
+      <span style="transform:rotate(45deg);font-size:14px;">🔍</span></div>`,
+    iconSize: [32,32], iconAnchor: [16,30], popupAnchor: [0,-28]
+  });
+}
+const PUERTA_COLOR = {
+  no_contesto: "#9AA5B8",
+  interesado: "#3A9D6E",
+  no_interesado: "#C24E4E",
+  ya_tiene: "#F2994A",
+  ya_tiene_ps: "#1B2A4A",
+  luma_lover: "#00A99D",
+  na: "#9AA5B8",
+};
+const PUERTA_LABEL = {
+  interesado: "Interesado",
+  no_interesado: "No interesado",
+  ya_tiene: "Ya tiene sistema (otra empresa)",
+  ya_tiene_ps: "Ya tiene Power Solar",
+  luma_lover: "LUMA Lover",
+  na: "N/A",
+};
+function puertaColorFor(p) {
+  const cl = calLeadOf(p); if (cl && CAL_ESTADO[cl.estado]) return CAL_ESTADO[cl.estado].color;
+  if (p.contesto !== "si") return PUERTA_COLOR.no_contesto;
+  return PUERTA_COLOR[p.interes] || PUERTA_COLOR.na;
+}
+function puertaGlyphFor(p) {
+  const cl = calLeadOf(p); if (cl && CAL_ESTADO[cl.estado]) return CAL_ESTADO[cl.estado].glyph;
+  if (p.contesto !== "si") return "🚪";
+  switch (p.interes) {
+    case "interesado": return "✅";
+    case "no_interesado": return "❌";
+    case "ya_tiene": return "☀️";
+    case "luma_lover": return "⚡";
+    default: return "🚪";
+  }
+}
+function puertaIcon(p) {
+  const color = puertaColorFor(p);
+  if (p.contesto === "si" && p.interes === "ya_tiene_ps") {
+    // Badge de marca Power Solar, distinto a un emoji genérico, para identificar clientes propios
+    return L.divIcon({
+      className: "", html: `<div style="width:24px;height:24px;background:${color};border:3px solid #F2994A;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#F2994A;font-size:9.5px;font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,.4);">PS</div>`,
+      iconSize: [24,24], iconAnchor: [12,12], popupAnchor: [0,-12]
+    });
+  }
+  const glyph = puertaGlyphFor(p);
+  return L.divIcon({
+    className: "", html: `<div style="width:24px;height:24px;background:white;border:3px solid ${color};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 5px rgba(0,0,0,.4);">${glyph}</div>`,
+    iconSize: [24,24], iconAnchor: [12,12], popupAnchor: [0,-12]
+  });
+}
+const PIZARRA_COLORS = ["#C24E4E", "#1B2A4A", "#3A9D6E", "#F2994A", "#5A3E9E", "#028090"];
+function pizarraNotaIcon(color) {
+  return L.divIcon({
+    className: "", html: `<div style="background:${color};border:2px solid white;border-radius:8px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.4);">📝</div>`,
+    iconSize: [26,26], iconAnchor: [13,24], popupAnchor: [0,-22]
+  });
+}
+
+/* ---------------- Search by pasted coordinates ---------------- */
+let searchMarker = null;
+function parseCoords(text) {
+  const matches = text.match(/-?\d+\.?\d*/g);
+  if (!matches || matches.length < 2) return null;
+  for (let i = 0; i < matches.length - 1; i++) {
+    const lat = parseFloat(matches[i]);
+    const lng = parseFloat(matches[i + 1]);
+    if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      return { lat, lng };
+    }
+  }
+  return null;
+}
+function goToCoord() {
+  const text = document.getElementById("coordInput").value;
+  const parsed = parseCoords(text);
+  if (!parsed) {
+    toast("No se reconocieron coordenadas válidas. Prueba con el formato: 18.4738, -66.9353", true);
+    return;
+  }
+  if (searchMarker) map.removeLayer(searchMarker);
+  searchMarker = L.marker([parsed.lat, parsed.lng], { icon: searchIcon(), zIndexOffset: 1200 }).addTo(map);
+  searchMarker.bindPopup(`<div class="popup-card"><h4>📍 Ubicación buscada</h4><div class="field">${parsed.lat.toFixed(6)}, ${parsed.lng.toFixed(6)}</div></div>`).openPopup();
+  map.setView([parsed.lat, parsed.lng], 17);
+  document.getElementById("btnClearCoord").style.display = "inline-block";
+}
+document.getElementById("btnGoCoord").addEventListener("click", goToCoord);
+document.getElementById("coordInput").addEventListener("keydown", (e) => { if (e.key === "Enter") goToCoord(); });
+document.getElementById("btnClearCoord").addEventListener("click", () => {
+  if (searchMarker) { map.removeLayer(searchMarker); searchMarker = null; }
+  document.getElementById("coordInput").value = "";
+  document.getElementById("btnClearCoord").style.display = "none";
+});
+
+/* ---------------- Live "my location" (not saved, just live GPS dot) ---------------- */
+let myLocationWatchId = null;
+let meMarker = null;
+let meAccuracyCircle = null;
+
+function toggleMyLocation() {
+  const btn = document.getElementById("btnMyLocation");
+  if (myLocationWatchId !== null) {
+    navigator.geolocation.clearWatch(myLocationWatchId);
+    myLocationWatchId = null;
+    if (meMarker) { map.removeLayer(meMarker); meMarker = null; }
+    if (meAccuracyCircle) { map.removeLayer(meAccuracyCircle); meAccuracyCircle = null; }
+    btn.classList.remove("armed");
+    btn.textContent = "📍 Mi ubicación";
+    toast("Ubicación en vivo desactivada");
+    return;
+  }
+  if (!navigator.geolocation) { toast("Tu navegador no soporta geolocalización.", true); return; }
+  btn.classList.add("armed");
+  btn.textContent = "⏹ Detener";
+  let first = true;
+  myLocationWatchId = navigator.geolocation.watchPosition((pos) => {
+    const { latitude, longitude, accuracy } = pos.coords;
+    if (!meMarker) {
+      meMarker = L.marker([latitude, longitude], { icon: meIcon(), zIndexOffset: 1100 }).addTo(map);
+      meMarker.bindPopup(`<div class="popup-card"><h4>Tu ubicación</h4><div class="role">Toca el punto para volver a centrar el mapa aquí</div></div>`);
+      meMarker.on("click", () => map.setView(meMarker.getLatLng(), map.getZoom()));
+    } else {
+      meMarker.setLatLng([latitude, longitude]);
+    }
+    if (!meAccuracyCircle) {
+      meAccuracyCircle = L.circle([latitude, longitude], { radius: accuracy, color: "#1E88E5", fillColor: "#1E88E5", fillOpacity: 0.12, weight: 1 }).addTo(map);
+    } else {
+      meAccuracyCircle.setLatLng([latitude, longitude]);
+      meAccuracyCircle.setRadius(accuracy);
+    }
+    if (first) { map.setView([latitude, longitude], 17); first = false; }
+  }, () => {
+    toast("No se pudo obtener tu ubicación en vivo. Revisa que el permiso de ubicación esté activado para este sitio.", true);
+    btn.classList.remove("armed");
+    btn.textContent = "📍 Mi ubicación";
+    myLocationWatchId = null;
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+}
+document.getElementById("btnMyLocation").addEventListener("click", toggleMyLocation);
+
+L.marker([OFFICE.lat, OFFICE.lng], { icon: officeIcon(), zIndexOffset: 1000 })
+  .addTo(map)
+  .bindPopup(`<div class="popup-card"><h4>${OFFICE.nombre}</h4><div class="role">Punto de salida y regreso fijo</div></div>`);
+
+/* ---------------- Generic modal (replaces prompt/confirm/alert) ---------------- */
+function openModal({ title, message = "", fields = [], confirmText = "Guardar", cancelText = "Cancelar", danger = false, hideCancel = false }) {
+  return new Promise((resolve) => {
+    const overlay = document.getElementById("gmOverlay");
+    const fieldsBox = document.getElementById("gmFields");
+    document.getElementById("gmTitle").textContent = title;
+    fieldsBox.innerHTML = "";
+    if (message) {
+      const p = document.createElement("p");
+      p.textContent = message;
+      fieldsBox.appendChild(p);
+    }
+    fields.forEach(f => {
+      const label = document.createElement("label");
+      label.textContent = f.label;
+      fieldsBox.appendChild(label);
+      let input;
+      if (f.type === "select") {
+        input = document.createElement("select");
+        (f.options || []).forEach(o => {
+          const opt = document.createElement("option");
+          opt.value = o.value; opt.textContent = o.label;
+          if (o.value === f.value) opt.selected = true;
+          input.appendChild(opt);
+        });
+      } else if (f.type === "checkbox") {
+        input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = f.value !== false;
+        input.style.cssText = "width:auto;margin-top:4px;transform:scale(1.2);";
+      } else if (f.type === "textarea") {
+        input = document.createElement("textarea");
+        input.value = f.value || "";
+        input.rows = f.rows || 6;
+        input.style.cssText = "width:100%;font-family:inherit;font-size:12.5px;";
+        if (f.readOnly) input.readOnly = true;
+      } else {
+        input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = f.placeholder || "";
+        input.value = f.value || "";
+        if (f.readOnly) { input.readOnly = true; input.style.background = "var(--ice)"; input.style.color = "var(--muted)"; }
+      }
+      input.id = "gm_" + f.id;
+      fieldsBox.appendChild(input);
+    });
+
+    const confirmBtn = document.getElementById("gmConfirm");
+    const cancelBtn = document.getElementById("gmCancel");
+    confirmBtn.textContent = confirmText;
+    confirmBtn.className = "btn " + (danger ? "btn-danger" : "btn-primary");
+    cancelBtn.style.display = hideCancel ? "none" : "block";
+    cancelBtn.textContent = cancelText;
+
+    overlay.classList.add("open");
+    // focus first field for faster typing
+    setTimeout(() => { const first = fieldsBox.querySelector("input,select"); if (first) first.focus(); }, 50);
+
+    function cleanup() {
+      confirmBtn.removeEventListener("click", onConfirm);
+      cancelBtn.removeEventListener("click", onCancel);
+      overlay.removeEventListener("click", onOverlay);
+      overlay.classList.remove("open");
+    }
+    function onConfirm() {
+      const result = {};
+      fields.forEach(f => {
+        const el = document.getElementById("gm_" + f.id);
+        result[f.id] = (el.type === "checkbox") ? el.checked : el.value;
+      });
+      cleanup();
+      resolve(fields.length ? result : true);
+    }
+    function onCancel() { cleanup(); resolve(fields.length ? null : false); }
+    function onOverlay(e) { if (e.target === overlay) onCancel(); }
+
+    confirmBtn.addEventListener("click", onConfirm);
+    cancelBtn.addEventListener("click", onCancel);
+    overlay.addEventListener("click", onOverlay);
+  });
+}
+
+/* ---------------- Text/summary modal (WhatsApp + historial) ---------------- */
+function showTextModal(title, text, opts = {}) {
+  const overlay = document.getElementById("gmOverlay");
+  document.getElementById("gmTitle").textContent = title;
+  const fieldsBox = document.getElementById("gmFields");
+  const waButtons = opts.whatsapp
+    ? `<div style="display:flex; gap:8px; margin-top:10px;">
+         <button class="btn btn-outline" id="tmCopyBtn" style="flex:1;">📋 Copiar</button>
+         <button class="btn btn-primary" id="tmOpenBtn" style="flex:1;">🟢 Abrir WhatsApp</button>
+       </div>`
+    : "";
+  fieldsBox.innerHTML = `<textarea id="tmText" rows="10" ${opts.editable ? "" : "readonly"} style="width:100%;font-family:inherit;font-size:12.5px;">${text}</textarea>${waButtons}`;
+
+  const confirmBtn = document.getElementById("gmConfirm");
+  const cancelBtn = document.getElementById("gmCancel");
+  confirmBtn.style.display = "none";
+  cancelBtn.style.display = "block";
+  cancelBtn.textContent = "Cerrar";
+  cancelBtn.className = "btn btn-outline";
+
+  overlay.classList.add("open");
+
+  function cleanup() {
+    overlay.classList.remove("open");
+    confirmBtn.style.display = "block";
+    cancelBtn.textContent = "Cancelar";
+    cancelBtn.removeEventListener("click", onClose);
+    overlay.removeEventListener("click", onOverlay);
+  }
+  function onClose() { cleanup(); }
+  function onOverlay(e) { if (e.target === overlay) cleanup(); }
+  cancelBtn.addEventListener("click", onClose);
+  overlay.addEventListener("click", onOverlay);
+
+  if (opts.whatsapp) {
+    document.getElementById("tmCopyBtn").addEventListener("click", async () => {
+      const val = document.getElementById("tmText").value;
+      try { await navigator.clipboard.writeText(val); toast("Copiado ✓"); }
+      catch (e) { toast("No se pudo copiar automático — selecciona el texto manualmente.", true); }
+    });
+    document.getElementById("tmOpenBtn").addEventListener("click", () => {
+      const val = document.getElementById("tmText").value;
+      window.open("https://wa.me/?text=" + encodeURIComponent(val), "_blank");
+    });
+  }
+}
+
+/* ---------------- Distance helpers ---------------- */
+function distKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLon = (lon2-lon1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function routeDistanceKm(points) {
+  let d = 0;
+  for (let i=1; i<points.length; i++) d += distKm(points[i-1][0], points[i-1][1], points[i][0], points[i][1]);
+  return d;
+}
+
+/* ---------------- Render: areas ---------------- */
+function renderAreas() {
+  areaMarkersLayer.clearLayers();
+  areas.forEach(a => {
+    L.marker([a.lat, a.lng], { icon: areaIcon("#1B2A4A") })
+      .addTo(areaMarkersLayer)
+      .bindPopup(`<div class="popup-card"><h4>${a.nombre}</h4><div class="role">Área de trabajo D2D</div><div class="field">${a.lat.toFixed(6)}, ${a.lng.toFixed(6)}</div></div>`);
+  });
+  const calcSel = document.getElementById("calcArea");
+  calcSel.innerHTML = areas.map(a => `<option value="${a.id}">${a.nombre}</option>`).join("");
+  const pizarraSel = document.getElementById("pizarraAreaSelect");
+  pizarraSel.innerHTML = areas.map(a => `<option value="${a.id}">${a.nombre}</option>`).join("");
+}
+
+/* ---------------- Render: parking ---------------- */
+function fmtTime(iso) {
+  try {
+    return new Date(iso).toLocaleString("es-PR", { dateStyle: "short", timeStyle: "short" });
+  } catch(e) { return iso; }
+}
+function renderParking() {
+  if (parkingMarker) { map.removeLayer(parkingMarker); parkingMarker = null; }
+  const statusBox = document.getElementById("parkingStatus");
+  if (!parking) {
+    statusBox.textContent = "Sin definir todavía.";
+  } else {
+    statusBox.innerHTML = `<b style="color:var(--navy)">Punto actual</b><br>${parking.nota ? parking.nota + "<br>" : ""}Actualizado: ${fmtTime(parking.updatedAt)}${parking.movidoPor ? " · por " + parking.movidoPor : ""}`;
+    parkingMarker = L.marker([parking.lat, parking.lng], { icon: parkingIcon(), zIndexOffset: 900 }).addTo(map);
+    parkingMarker.bindPopup(`<div class="popup-card">
+      <h4>🚗 Vehículo / punto de encuentro</h4>
+      ${parking.nota ? `<div class="field">${parking.nota}</div>` : ""}
+      <div class="field"><b>Coordenadas:</b> ${parking.lat.toFixed(6)}, ${parking.lng.toFixed(6)}</div>
+      <div class="field"><b>Actualizado:</b> ${fmtTime(parking.updatedAt)}</div>
+      ${parking.movidoPor ? `<div class="field"><b>Por:</b> ${parking.movidoPor}</div>` : ""}
+      <div class="popup-actions"><button data-move-parking="1">Mover punto</button></div>
+    </div>`);
+    parkingMarker.on("popupopen", () => {
+      const mv = document.querySelector(`[data-move-parking="1"]`);
+      if (mv) mv.addEventListener("click", () => setMode("parking"));
+    });
+  }
+  const histBox = document.getElementById("parkingHistoryBox");
+  if (parkingHistory.length === 0) {
+    histBox.innerHTML = "";
+  } else {
+    histBox.innerHTML = `<div class="hint" style="margin-top:10px;"><b>Historial reciente</b></div>` +
+      parkingHistory.slice(0, 5).map(h => `<div class="hint" style="margin-top:4px;">${fmtTime(h.updatedAt)}${h.movidoPor ? " · " + h.movidoPor : ""}${h.nota ? " — " + h.nota : ""}</div>`).join("");
+  }
+}
+
+/* ---------------- Render: puertas (conteo) ---------------- */
+function buildPuertaSummary(p) {
+  const duo = duoById(p.duoId);
+  const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
+  const lines = [`🚪 Puerta — ${fmtTime(p.timestamp)}`];
+  if (p.nombre) lines.push(`Nombre: ${p.nombre}`);
+  if (p.telefono) lines.push(`Teléfono: ${p.telefono}`);
+  lines.push(`Contestaron: ${p.contesto === "si" ? "Sí" : "No"}`);
+  lines.push(`Interés: ${interesTxt}`);
+  if (duo) lines.push(`Duo: ${duo.nombre}`);
+  if (p.nota) lines.push(`Nota: ${p.nota}`);
+  lines.push(`Coordenadas: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`);
+  return lines.join("\n");
+}
+function puertasHoyList() {
+  if (!diaInicio) return puertas;
+  return puertas.filter(p => p.timestamp >= diaInicio);
+}
+const LUNCH_HOURS = 1;
+function computeFieldHours(list) {
+  if (!list || list.length === 0) return null;
+  const times = list.map(p => new Date(p.timestamp).getTime()).filter(t => !isNaN(t));
+  if (times.length === 0) return null;
+  const min = Math.min(...times);
+  const max = Math.max(...times);
+  const horasBruto = (max - min) / (1000 * 60 * 60);
+  const horas = horasBruto > LUNCH_HOURS ? horasBruto - LUNCH_HOURS : horasBruto;
+  return { inicioIso: new Date(min).toISOString(), finIso: new Date(max).toISOString(), horasBruto, horas };
+}
+function fmtHoras(horas) {
+  const h = Math.floor(horas);
+  const m = Math.round((horas - h) * 60);
+  return `${h}h ${m}m`;
+}
+async function openPuertaEditModal(id) {
+  const p = puertas.find(x => x.id === id);
+  if (!p) return;
+  const duoOptions = [{ value: "", label: "Sin asignar" }, ...duos.map(d => ({ value: d.id, label: d.nombre }))];
+  const res = await openModal({
+    title: "Editar puerta",
+    fields: [
+      { id: "coords", label: "Coordenadas", value: `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, readOnly: true },
+      { id: "nombre", label: "Nombre y apellidos", value: p.nombre || "" },
+      { id: "telefono", label: "Teléfono", value: p.telefono || "" },
+      { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: p.contesto || "si" },
+      { id: "interes", label: "Interés (si contestaron)", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: p.interes || "na" },
+      { id: "pueblo", label: "Pueblo", value: p.pueblo || nearestAreaName(p.lat, p.lng) },
+      ...(p.leadId ? [] : [{ id: "asignado", label: "Si es lead, va al calendario de", type: "select", options: consultorOptions(), value: p.asignado || ME || "" }]),
+      { id: "duoId", label: "Duo (opcional)", type: "select", options: duoOptions, value: p.duoId || "" },
+      { id: "nota", label: "Nota (opcional)", value: p.nota || "" },
+    ],
+    confirmText: "Guardar cambios",
+  });
+  if (!res) return;
+  p.nombre = res.nombre.trim();
+  p.telefono = res.telefono.trim();
+  p.contesto = res.contesto;
+  p.interes = res.interes;
+  p.duoId = res.duoId;
+  p.nota = res.nota.trim();
+  p.pueblo = (res.pueblo || "").trim();
+  if (res.asignado) p.asignado = res.asignado;
+  await syncPuertaLead(p);
+  await savePuertas();
+  renderPuertas();
+  toast("Puerta actualizada ✓");
+}
+function renderPuertas() {
+  puertasLayer.clearLayers();
+  puertas.forEach(p => {
+    const m = L.marker([p.lat, p.lng], { icon: puertaIcon(p) }).addTo(puertasLayer);
+    const duo = duoById(p.duoId);
+    const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
+    m.bindPopup(`<div class="popup-card">
+      <h4>🚪 ${p.nombre ? p.nombre : "Puerta"}</h4>
+      <div class="role">${fmtTime(p.timestamp)}${duo ? " · " + duo.nombre : ""}</div>
+      ${p.telefono ? `<div class="field"><b>Teléfono:</b> ${p.telefono}</div>` : ""}
+      <div class="field"><b>Contestaron:</b> ${p.contesto === "si" ? "Sí" : "No"}</div>
+      <div class="field"><b>Interés:</b> ${interesTxt}</div>
+      ${calLeadOf(p) ? `<div class="field"><b>Calendario:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado} · ${personName(p.leadUid)}</div>` : ""}
+      ${p.pueblo ? `<div class="field"><b>Pueblo:</b> ${p.pueblo}</div>` : ""}
+      <div class="field"><b>Coordenadas:</b> ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
+      ${p.nota ? `<div class="field"><b>Nota:</b> ${p.nota}</div>` : ""}
+      <div class="popup-actions">
+        <button data-edit-puerta="${p.id}">✎ Editar</button>
+        <button data-wa-puerta="${p.id}">📲 WhatsApp</button>
+        <button data-del-puerta="${p.id}">Eliminar</button>
+      </div>
+    </div>`);
+    m.on("popupopen", () => {
+      const ed = document.querySelector(`[data-edit-puerta="${p.id}"]`);
+      if (ed) ed.addEventListener("click", () => openPuertaEditModal(p.id));
+      const wa = document.querySelector(`[data-wa-puerta="${p.id}"]`);
+      if (wa) wa.addEventListener("click", () => showTextModal("Info de la puerta", buildPuertaSummary(p), { whatsapp: true, editable: true }));
+      const dl = document.querySelector(`[data-del-puerta="${p.id}"]`);
+      if (dl) dl.addEventListener("click", async () => {
+        puertas = puertas.filter(x => x.id !== p.id);
+        await savePuertas();
+        renderPuertas();
+      });
+    });
+  });
+
+  const box = document.getElementById("doorStats");
+  const puertasHoy = puertasHoyList();
+  if (puertasHoy.length === 0) {
+    box.innerHTML = `Sin puertas registradas hoy todavía.${puertas.length > 0 ? ` (${puertas.length} en el mapa de días anteriores)` : ""}`;
+    return;
+  }
+  const total = puertasHoy.length;
+  const contestaron = puertasHoy.filter(p => p.contesto === "si").length;
+  const noContestaron = total - contestaron;
+  const interesados = puertasHoy.filter(p => p.interes === "interesado").length;
+  const noInteresados = puertasHoy.filter(p => p.interes === "no_interesado").length;
+  const yaTienen = puertasHoy.filter(p => p.interes === "ya_tiene").length;
+  const yaTienenPS = puertasHoy.filter(p => p.interes === "ya_tiene_ps").length;
+  const lumaLovers = puertasHoy.filter(p => p.interes === "luma_lover").length;
+  box.innerHTML = `<div class="door-stats-grid">
+    <div class="door-stat"><div class="num">${total}</div><div class="lbl">Puertas</div></div>
+    <div class="door-stat"><div class="num">${contestaron}</div><div class="lbl">Contestaron</div></div>
+    <div class="door-stat"><div class="num">${noContestaron}</div><div class="lbl">No contestó</div></div>
+    <div class="door-stat"><div class="num" style="color:#3A9D6E">${interesados}</div><div class="lbl">✅ Interesados</div></div>
+    <div class="door-stat"><div class="num" style="color:var(--red)">${noInteresados}</div><div class="lbl">❌ No interés</div></div>
+    <div class="door-stat"><div class="num" style="color:#F2994A">${yaTienen}</div><div class="lbl">☀️ Otro sistema</div></div>
+    <div class="door-stat"><div class="num" style="color:#1B2A4A">${yaTienenPS}</div><div class="lbl">🔆 Ya son PS</div></div>
+    <div class="door-stat"><div class="num" style="color:#00A99D">${lumaLovers}</div><div class="lbl">⚡ LUMA Lover</div></div>
+  </div>`;
+  const fh = computeFieldHours(puertasHoy);
+  if (fh && fh.horas > 0) {
+    const ritmo = (interesados / fh.horas).toFixed(1);
+    box.innerHTML += `<div class="result-box" style="margin-top:8px;">
+      <div class="lbl">Horas de campo, neto de almuerzo (${fmtTime(fh.inicioIso)} – ${fmtTime(fh.finIso)})</div>
+      <div class="big">${fmtHoras(fh.horas)}</div>
+      <div class="result-line"><span>Ritmo</span><span>${ritmo} interesados/hora</span></div>
+    </div>`;
+  }
+  if (puertas.length > total) {
+    box.innerHTML += `<div class="hint" style="margin-top:6px;">Este conteo es solo de hoy. ${puertas.length} en total siguen visibles en el mapa como historial.</div>`;
+  }
+}
+
+/* ---------------- Render: pizarra ---------------- */
+function bindPizarraDelete(id) {
+  const btn = document.querySelector(`[data-del-pizarra="${id}"]`);
+  if (btn) btn.addEventListener("click", async () => {
+    pizarraItems = pizarraItems.filter(x => x.id !== id);
+    await savePizarra();
+    renderPizarra(); renderPizarraList();
+  });
+}
+function renderPizarra() {
+  pizarraLayer.clearLayers();
+  pizarraItems.forEach(it => {
+    if (it.type === "trazo") {
+      if (!it.points || it.points.length < 2) return;
+      const line = L.polyline(it.points, { color: it.color, weight: 5, opacity: 0.85, lineCap: "round" }).addTo(pizarraLayer);
+      line.bindPopup(`<div class="popup-card"><h4>🖊️ Trazo de pizarra</h4>${it.texto ? `<div class="field">${it.texto}</div>` : ""}<div class="popup-actions"><button data-del-pizarra="${it.id}">Eliminar</button></div></div>`);
+      line.on("popupopen", () => bindPizarraDelete(it.id));
+    } else if (it.type === "nota") {
+      const m = L.marker([it.lat, it.lng], { icon: pizarraNotaIcon(it.color), zIndexOffset: 950 }).addTo(pizarraLayer);
+      m.bindPopup(`<div class="popup-card"><h4>📝 ${it.texto}</h4>${it.hora ? `<div class="role">${it.hora}</div>` : ""}<div class="popup-actions"><button data-del-pizarra="${it.id}">Eliminar</button></div></div>`);
+      m.on("popupopen", () => bindPizarraDelete(it.id));
+    }
+  });
+}
+function renderPizarraColors() {
+  const box = document.getElementById("pizarraColors");
+  box.innerHTML = PIZARRA_COLORS.map(c => `<span class="pizarra-swatch ${c === pizarraColor ? "active" : ""}" style="background:${c}" data-color="${c}"></span>`).join("");
+}
+function renderPizarraList() {
+  const box = document.getElementById("pizarraList");
+  if (pizarraItems.length === 0) {
+    box.innerHTML = `<div class="hint">Nada en la pizarra todavía.</div>`;
+    return;
+  }
+  box.innerHTML = pizarraItems.map(it => `<div class="checkin-item">
+    <span class="duo-dot" style="background:${it.color}"></span>
+    <div class="duo-meta">
+      <div class="name">${it.type === "nota" ? "📝 " + it.texto : "🖊️ Trazo" + (it.texto ? ": " + it.texto : "")}</div>
+      <div class="sub">${it.hora ? it.hora + " · " : ""}${fmtTime(it.timestamp)}</div>
+    </div>
+    <button class="icon-btn" data-del-pizarra-list="${it.id}">🗑</button>
+  </div>`).join("");
+}
+
+/* ---------------- Render: duos ---------------- */
+function duoById(id) { return duos.find(d => d.id === id); }
+function areaById(id) { return areas.find(a => a.id === id); }
+
+function renderDuoList() {
+  const box = document.getElementById("duoList");
+  if (duos.length === 0) {
+    box.innerHTML = `<div class="hint">Todavía no hay duos. Agrega uno para poder trazar rutas por color.</div>`;
+  } else {
+    box.innerHTML = duos.map(d => `
+      <div class="duo-item">
+        <span class="duo-dot" style="background:${d.color}"></span>
+        <div class="duo-meta">
+          <div class="name">${d.nombre}</div>
+          <div class="sub">${d.miembros || "Sin miembros"}${d.areaId ? " · " + (areaById(d.areaId)?.nombre || "") : ""}</div>
+        </div>
+        <button class="icon-btn" data-edit-duo="${d.id}">✎</button>
+        <button class="icon-btn" data-del-duo="${d.id}">🗑</button>
+      </div>`).join("");
+  }
+  const routeDuoSel = document.getElementById("routeDuoSelect");
+  routeDuoSel.innerHTML = duos.map(d => `<option value="${d.id}">${d.nombre}</option>`).join("");
+  const filterDuo = document.getElementById("filterDuo");
+  filterDuo.innerHTML = `<option value="all">Todos</option>` + duos.map(d => `<option value="${d.id}">${d.nombre}</option>`).join("");
+}
+
+/* ---------------- Render: rutas ---------------- */
+function cycleEstado(r) {
+  const idx = ESTADO_ORDER.indexOf(r.estado || "pendiente");
+  r.estado = ESTADO_ORDER[(idx + 1) % ESTADO_ORDER.length];
+}
+function routeLineStyle(estado, color) {
+  if (estado === "en_progreso") return { color, weight: 6, opacity: 0.95 };
+  if (estado === "completada") return { color, weight: 5, opacity: 0.35 };
+  return { color, weight: 5, opacity: 0.55, dashArray: "9 6" }; // pendiente
+}
+function renderRoutes() {
+  routesLayer.clearLayers();
+  const filterVal = document.getElementById("filterDuo").value;
+  rutas.forEach(r => {
+    if (filterVal !== "all" && r.duoId !== filterVal) return;
+    if (hiddenDuoIds.has(r.duoId)) return;
+    const duo = duoById(r.duoId);
+    const color = duo ? duo.color : "#9AA5B8";
+    if (r.points.length < 2) return;
+    const estado = r.estado || "pendiente";
+    const line = L.polyline(r.points, { ...routeLineStyle(estado, color), lineCap: "round" }).addTo(routesLayer);
+    const km = routeDistanceKm(r.points);
+    const walkVel = parseFloat(document.getElementById("walkVel").value) || 2.2;
+    const min = (toMi(km) / walkVel) * 60;
+    const est = ESTADO_RUTA[estado];
+    line.bindPopup(`<div class="popup-card">
+      <h4>${r.nombre}</h4>
+      <div class="role">${duo ? duo.nombre : "Sin duo"} · ${r.snapped ? "ajustada a calles" : "línea recta"}</div>
+      <button class="estado-badge" style="background:${est.color};margin:4px 0 2px;" data-cycle-estado="${r.id}">${est.label} — tocar para cambiar</button>
+      <div class="field"><b>Distancia:</b> ${toMi(km).toFixed(2)} mi</div>
+      <div class="field"><b>Tiempo caminando (est.):</b> ${Math.round(min)} min</div>
+      <div class="popup-actions">
+        <button data-snap-route="${r.id}">${r.snapped ? "↻ Reajustar" : "🛣 Ajustar a calles"}</button>
+        <button data-rename-route="${r.id}">Renombrar</button>
+        <button data-del-route="${r.id}">Eliminar</button>
+      </div>
+    </div>`);
+    line.on("popupopen", () => {
+      const sn = document.querySelector(`[data-snap-route="${r.id}"]`);
+      const rn = document.querySelector(`[data-rename-route="${r.id}"]`);
+      const dl = document.querySelector(`[data-del-route="${r.id}"]`);
+      const ce = document.querySelector(`[data-cycle-estado="${r.id}"]`);
+      if (ce) ce.addEventListener("click", async () => {
+        cycleEstado(r);
+        await saveRutas();
+        renderRoutes(); renderRouteList();
+      });
+      if (sn) sn.addEventListener("click", async () => {
+        sn.textContent = "Ajustando...";
+        try {
+          r.points = await snapToStreets(r.points);
+          r.snapped = true;
+          await saveRutas();
+          renderRoutes(); renderRouteList();
+          toast("Ruta ajustada a las calles reales ✓");
+        } catch (e) {
+          sn.textContent = "No se pudo — intenta de nuevo";
+          toast("No se pudo ajustar la ruta (revisa tu conexión de red).", true);
+        }
+      });
+      if (rn) rn.addEventListener("click", async () => {
+        const res = await openModal({ title: "Renombrar ruta", fields: [{ id: "nombre", label: "Nombre", value: r.nombre }] });
+        if (res && res.nombre.trim()) { r.nombre = res.nombre.trim(); await saveRutas(); renderRoutes(); renderRouteList(); }
+      });
+      if (dl) dl.addEventListener("click", async () => {
+        const ok = await openModal({ title: "Eliminar ruta", message: "¿Eliminar esta ruta? Esta acción no se puede deshacer.", confirmText: "Eliminar", danger: true });
+        if (ok) { rutas = rutas.filter(x => x.id !== r.id); await saveRutas(); renderRoutes(); renderRouteList(); }
+      });
+    });
+  });
+}
+
+function renderRouteList() {
+  const box = document.getElementById("routeList");
+  if (rutas.length === 0) {
+    box.innerHTML = `<div class="hint">Ninguna ruta trazada todavía.</div>`;
+    return;
+  }
+  const walkVel = parseFloat(document.getElementById("walkVel").value) || 2.2;
+  box.innerHTML = rutas.map(r => {
+    const duo = duoById(r.duoId);
+    const color = duo ? duo.color : "#9AA5B8";
+    const km = routeDistanceKm(r.points);
+    const min = (toMi(km) / walkVel) * 60;
+    const isHidden = hiddenDuoIds.has(r.duoId);
+    const est = ESTADO_RUTA[r.estado || "pendiente"];
+    return `<div class="route-item">
+      <div class="route-top">
+        <span class="route-swatch" style="background:${color}"></span>
+        <div class="name">${r.nombre}</div>
+        <button class="icon-btn" data-del-route-list="${r.id}">🗑</button>
+      </div>
+      <div class="route-bottom">
+        <div class="sub">${duo ? duo.nombre : "Sin duo"} · ${toMi(km).toFixed(2)} mi · ~${Math.round(min)} min ${r.snapped ? "· 🛣 calles" : "· línea recta"}</div>
+        <div class="actions">
+          <button class="estado-badge" style="background:${est.color}" data-cycle-estado-list="${r.id}">${est.label}</button>
+          <button class="eye-btn ${isHidden ? "off" : ""}" data-toggle-duo="${r.duoId}" title="Mostrar/ocultar duo">👁</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+document.getElementById("routeList").addEventListener("click", async (e) => {
+  const toggleId = e.target.getAttribute("data-toggle-duo");
+  const delId = e.target.getAttribute("data-del-route-list");
+  const cycleId = e.target.getAttribute("data-cycle-estado-list");
+  if (cycleId) {
+    const r = rutas.find(x => x.id === cycleId);
+    if (r) { cycleEstado(r); await saveRutas(); renderRoutes(); renderRouteList(); }
+  } else if (toggleId) {
+    if (hiddenDuoIds.has(toggleId)) hiddenDuoIds.delete(toggleId); else hiddenDuoIds.add(toggleId);
+    renderRoutes(); renderRouteList();
+  } else if (delId) {
+    const ok = await openModal({ title: "Eliminar ruta", message: "¿Eliminar esta ruta? Esta acción no se puede deshacer.", confirmText: "Eliminar", danger: true });
+    if (ok) {
+      rutas = rutas.filter(x => x.id !== delId);
+      await saveRutas(); renderRoutes(); renderRouteList();
+    }
+  }
+});
+document.getElementById("walkVel").addEventListener("input", () => { renderRoutes(); renderRouteList(); });
+document.getElementById("filterDuo").addEventListener("change", () => renderRoutes());
+
+/* ---------------- Mode handling ---------------- */
+const hintBanner = document.getElementById("hintBanner");
+const routeBar = document.getElementById("routeBar");
+const fab = document.getElementById("fab-add");
+
+async function setMode(m) {
+  if (m === "ruta" && duos.length === 0) {
+    await openModal({ title: "Agrega un duo primero", message: "Necesitas al menos un duo para poder asignarle una ruta.", hideCancel: true, confirmText: "Entendido" });
+    return;
+  }
+  if (tracing.active && m !== "ruta") cancelTrace();
+  if (pizarraDrawing && m !== "pizarra_dibujo") { clearPizarraTemp(); pizarraDrawing = false; map.dragging.enable(); }
+  mode = m;
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+  hintBanner.style.display = "none";
+  routeBar.style.display = "none";
+  fab.classList.remove("armed"); fab.textContent = "+ Ruta";
+  document.getElementById("btnPizarraDibujo").classList.remove("armed-pizarra");
+  document.getElementById("btnPizarraDibujo").textContent = "🖊️ Dibujar";
+  document.getElementById("btnPizarraNota").classList.remove("armed-pizarra");
+  document.getElementById("btnPizarraToggleFloat").style.display = "none";
+  document.getElementById("btnPizarraToggleFloat").classList.remove("armed-pizarra");
+  document.getElementById("btnPizarraToggleFloat").textContent = "✏️ Dibujar";
+
+  if (m === "area") {
+    hintBanner.textContent = "Toca el mapa para marcar el punto central de la nueva área";
+    hintBanner.style.display = "block";
+  } else if (m === "parking") {
+    hintBanner.textContent = "Toca el mapa donde está el vehículo / punto de encuentro";
+    hintBanner.style.display = "block";
+  } else if (m === "puerta") {
+    hintBanner.textContent = "Toca cada casa que visites — puedes seguir tocando varias seguidas";
+    hintBanner.style.display = "block";
+  } else if (m === "pizarra_dibujo") {
+    pizarraNavPaused = false;
+    document.getElementById("btnPizarraToggleFloat").style.display = "block";
+    updatePizarraDibujoHint();
+  } else if (m === "pizarra_nota") {
+    hintBanner.textContent = "Toca el mapa para poner una nota — puedes seguir tocando varias seguidas";
+    hintBanner.style.display = "block";
+    document.getElementById("btnPizarraNota").classList.add("armed-pizarra");
+  } else if (m === "ruta") {
+    routeBar.style.display = "flex";
+    fab.classList.add("armed"); fab.textContent = "✕ Cancelar";
+    startTrace();
+  }
+}
+document.querySelectorAll("#modeSeg button").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+fab.addEventListener("click", () => setMode(mode === "ruta" ? "ver" : "ruta"));
+
+/* ---------------- Route tracing ---------------- */
+let routeSubMode = "puntos"; // "puntos" | "libre"
+let freehandDrawing = false;
+
+function startTrace() {
+  tracing = { active: true, duoId: document.getElementById("routeDuoSelect").value, points: [], tempPolyline: null, tempMarkers: [] };
+  updateTraceColor();
+  routeSubMode = "puntos";
+  updateSubModeUI();
+}
+function updateSubModeUI() {
+  const btn = document.getElementById("btnFreehandToggle");
+  const hint = document.getElementById("routeSubHint");
+  const undoBtn = document.getElementById("btnUndoPoint");
+  const bar = document.getElementById("routeBar");
+  if (routeSubMode === "libre") {
+    btn.textContent = "📍 Puntos";
+    hint.textContent = "Arrastra el dedo (o el lápiz) sobre la calle para dibujarla — suelta para terminar el tramo";
+    undoBtn.style.display = "none";
+    bar.classList.add("compact");
+  } else {
+    btn.textContent = "✏️ Libre";
+    hint.textContent = "Toca puntos en el mapa siguiendo la calle";
+    undoBtn.style.display = "inline-block";
+    bar.classList.remove("compact");
+  }
+}
+document.getElementById("btnFreehandToggle").addEventListener("click", () => {
+  routeSubMode = routeSubMode === "libre" ? "puntos" : "libre";
+  updateSubModeUI();
+});
+function updateTraceColor() {
+  const duo = duoById(document.getElementById("routeDuoSelect").value);
+  tracing.color = duo ? duo.color : "#1B2A4A";
+}
+document.getElementById("routeDuoSelect").addEventListener("change", () => {
+  tracing.duoId = document.getElementById("routeDuoSelect").value;
+  updateTraceColor();
+  redrawTempLine();
+});
+
+function redrawTempLine() {
+  if (tracing.tempPolyline) { map.removeLayer(tracing.tempPolyline); tracing.tempPolyline = null; }
+  tracing.tempMarkers.forEach(m => map.removeLayer(m));
+  tracing.tempMarkers = [];
+  if (tracing.points.length > 0 && routeSubMode === "puntos") {
+    tracing.points.forEach(p => {
+      const vm = L.marker(p, { icon: vertexIcon(tracing.color) }).addTo(map);
+      tracing.tempMarkers.push(vm);
+    });
+  }
+  if (tracing.points.length > 1) {
+    tracing.tempPolyline = L.polyline(tracing.points, { color: tracing.color, weight: 5, opacity: 0.7, dashArray: routeSubMode === "libre" ? null : "8 6" }).addTo(map);
+  }
+}
+
+function addTracePoint(latlng) {
+  tracing.points.push([latlng.lat, latlng.lng]);
+  redrawTempLine();
+}
+document.getElementById("btnUndoPoint").addEventListener("click", () => {
+  tracing.points.pop();
+  redrawTempLine();
+});
+document.getElementById("btnCancelRoute").addEventListener("click", () => { cancelTrace(); setMode("ver"); });
+function cancelTrace() {
+  if (tracing.tempPolyline) map.removeLayer(tracing.tempPolyline);
+  tracing.tempMarkers.forEach(m => map.removeLayer(m));
+  tracing = { active:false, duoId:null, points:[], tempPolyline:null, tempMarkers:[] };
+  freehandDrawing = false;
+  map.dragging.enable();
+}
+
+/* ---------------- Freehand drawing (finger / stylus) ---------------- */
+const mapContainer = map.getContainer();
+function pointFromEvent(e) {
+  const rect = mapContainer.getBoundingClientRect();
+  const point = L.point(e.clientX - rect.left, e.clientY - rect.top);
+  return map.containerPointToLatLng(point);
+}
+mapContainer.addEventListener("pointerdown", (e) => {
+  if (!e.isPrimary) return; // ignora el segundo dedo (pellizco) para no arruinar el trazo
+  if (freehandDrawing || pizarraDrawing) return; // ya hay un trazo en curso, no reiniciar con otro dedo
+  if (mode === "ruta" && routeSubMode === "libre" && tracing.active) {
+    freehandDrawing = true;
+    map.dragging.disable();
+    tracing.points = [];
+    const latlng = pointFromEvent(e);
+    tracing.points.push([latlng.lat, latlng.lng]);
+    redrawTempLine();
+    try { mapContainer.setPointerCapture(e.pointerId); } catch (err) {}
+  } else if (mode === "pizarra_dibujo" && !pizarraNavPaused) {
+    pizarraDrawing = true;
+    map.dragging.disable();
+    pizarraTempPoints = [];
+    const latlng = pointFromEvent(e);
+    pizarraTempPoints.push([latlng.lat, latlng.lng]);
+    redrawPizarraTemp();
+    try { mapContainer.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+});
+mapContainer.addEventListener("pointermove", (e) => {
+  if (!e.isPrimary) return;
+  if (freehandDrawing) {
+    const latlng = pointFromEvent(e);
+    const last = tracing.points[tracing.points.length - 1];
+    if (last) {
+      const dMeters = distKm(last[0], last[1], latlng.lat, latlng.lng) * 1000;
+      if (dMeters < 3) return; // umbral para no acumular miles de puntos
+    }
+    tracing.points.push([latlng.lat, latlng.lng]);
+    redrawTempLine();
+  } else if (pizarraDrawing) {
+    const latlng = pointFromEvent(e);
+    const last = pizarraTempPoints[pizarraTempPoints.length - 1];
+    if (last) {
+      const dMeters = distKm(last[0], last[1], latlng.lat, latlng.lng) * 1000;
+      if (dMeters < 3) return;
+    }
+    pizarraTempPoints.push([latlng.lat, latlng.lng]);
+    redrawPizarraTemp();
+  }
+});
+async function endFreehand() {
+  if (freehandDrawing) {
+    freehandDrawing = false;
+    map.dragging.enable();
+    if (tracing.points.length >= 2) {
+      await finishTrace(false); // el trazo libre ya sigue la calle visualmente; no forzamos el ajuste automático
+    } else {
+      tracing.points = [];
+      redrawTempLine();
+    }
+  } else if (pizarraDrawing) {
+    await endPizarraDrawing();
+  }
+}
+mapContainer.addEventListener("pointerup", endFreehand);
+mapContainer.addEventListener("pointercancel", endFreehand);
+
+/* ---------------- Pizarra: dibujo libre + notas ---------------- */
+let pizarraTempPoints = [];
+let pizarraTempLine = null;
+let pizarraTempMarkers = [];
+function redrawPizarraTemp() {
+  if (pizarraTempLine) { map.removeLayer(pizarraTempLine); pizarraTempLine = null; }
+  if (pizarraTempPoints.length > 1) {
+    pizarraTempLine = L.polyline(pizarraTempPoints, { color: pizarraColor, weight: 5, opacity: 0.75 }).addTo(map);
+  }
+}
+function clearPizarraTemp() {
+  if (pizarraTempLine) map.removeLayer(pizarraTempLine);
+  pizarraTempLine = null;
+  pizarraTempPoints = [];
+}
+async function endPizarraDrawing() {
+  pizarraDrawing = false;
+  map.dragging.enable();
+  if (pizarraTempPoints.length < 2) { clearPizarraTemp(); return; }
+  const puntos = pizarraTempPoints.slice();
+  clearPizarraTemp();
+  const res = await openModal({
+    title: "Etiqueta del trazo (opcional)",
+    fields: [{ id: "texto", label: "Nota para este trazo, ej. 'Zona norte'" }],
+    cancelText: "Sin nota",
+  });
+  const texto = res && res.texto ? res.texto.trim() : "";
+  pizarraItems.push({ id: "pz_" + Date.now(), type: "trazo", color: pizarraColor, points: puntos, texto, timestamp: new Date().toISOString() });
+  await savePizarra();
+  renderPizarra(); renderPizarraList();
+}
+document.getElementById("pizarraColors").addEventListener("click", (e) => {
+  const c = e.target.getAttribute("data-color");
+  if (c) { pizarraColor = c; renderPizarraColors(); }
+});
+document.getElementById("btnPizarraCenter").addEventListener("click", () => {
+  const area = areaById(document.getElementById("pizarraAreaSelect").value);
+  if (area) map.setView([area.lat, area.lng], 14);
+});
+function updatePizarraDibujoHint() {
+  const btn = document.getElementById("btnPizarraDibujo");
+  const floatBtn = document.getElementById("btnPizarraToggleFloat");
+  if (pizarraNavPaused) {
+    btn.textContent = "🖐 Mover mapa";
+    btn.classList.remove("armed-pizarra");
+    floatBtn.textContent = "🖐 Mover mapa";
+    floatBtn.classList.remove("armed-pizarra");
+    hintBanner.textContent = "Modo mover activado — pellizca o arrastra para navegar. Toca el botón otra vez para volver a dibujar.";
+  } else {
+    btn.textContent = "✏️ Dibujando";
+    btn.classList.add("armed-pizarra");
+    floatBtn.textContent = "✏️ Dibujando";
+    floatBtn.classList.add("armed-pizarra");
+    hintBanner.textContent = "Arrastra el dedo o el lápiz para dibujar — toca el botón para pausar y mover el mapa";
+  }
+  hintBanner.style.display = "block";
+}
+function togglePizarraDrawNav() {
+  if (mode !== "pizarra_dibujo") {
+    setMode("pizarra_dibujo");
+  } else {
+    pizarraNavPaused = !pizarraNavPaused;
+    updatePizarraDibujoHint();
+  }
+}
+document.getElementById("btnPizarraDibujo").addEventListener("click", togglePizarraDrawNav);
+document.getElementById("btnPizarraToggleFloat").addEventListener("click", togglePizarraDrawNav);
+document.getElementById("btnPizarraNota").addEventListener("click", () => setMode(mode === "pizarra_nota" ? "ver" : "pizarra_nota"));
+document.getElementById("btnPizarraClear").addEventListener("click", async () => {
+  const ok = await openModal({ title: "Limpiar pizarra", message: "Esto borra todos los trazos y notas de la pizarra (no afecta rutas, duos ni áreas). ¿Continuar?", confirmText: "Limpiar", danger: true });
+  if (!ok) return;
+  pizarraItems = [];
+  await savePizarra();
+  renderPizarra(); renderPizarraList();
+});
+document.getElementById("pizarraList").addEventListener("click", async (e) => {
+  const id = e.target.getAttribute("data-del-pizarra-list");
+  if (id) {
+    pizarraItems = pizarraItems.filter(x => x.id !== id);
+    await savePizarra();
+    renderPizarra(); renderPizarraList();
+  }
+});
+renderPizarraColors();
+
+/* ---------------- Snap route to real streets (OSRM) ---------------- */
+async function snapToStreets(points) {
+  const coordsStr = points.map(p => `${p[1]},${p[0]}`).join(";");
+  const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("bad response");
+  const json = await res.json();
+  if (!json.routes || !json.routes[0]) throw new Error("no route");
+  return json.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+}
+
+document.getElementById("btnFinishRoute").addEventListener("click", () => finishTrace(true));
+async function finishTrace(defaultSnap) {
+  if (tracing.points.length < 2) {
+    await openModal({ title: "Falta trazar", message: "Marca al menos 2 puntos en el mapa para formar un tramo.", hideCancel: true, confirmText: "Entendido" });
+    return;
+  }
+  const res = await openModal({
+    title: "Nombre de la ruta",
+    fields: [
+      { id: "nombre", label: "Nombre (ej. Calle Los Robles)", value: "Ruta " + (rutas.length + 1) },
+      { id: "snap", label: "Ajustar automáticamente a las calles reales", type: "checkbox", value: defaultSnap },
+    ],
+  });
+  if (!res || !res.nombre.trim()) return;
+
+  let finalPoints = tracing.points.slice();
+  let snapped = false;
+  if (res.snap) {
+    try {
+      finalPoints = await snapToStreets(tracing.points);
+      snapped = true;
+    } catch (e) {
+      snapped = false; // se queda con el trazo original, sin interrumpir al usuario
+    }
+  }
+  rutas.push({ id: "ruta_" + Date.now(), duoId: tracing.duoId, nombre: res.nombre.trim(), points: finalPoints, snapped, estado: "pendiente" });
+  await saveRutas();
+  cancelTrace();
+  renderRoutes(); renderRouteList();
+  setMode("ver");
+  if (res.snap) {
+    if (snapped) toast("Ruta ajustada a las calles reales ✓");
+    else toast("No se pudo ajustar a las calles (revisa tu conexión). Se guardó el trazo tal cual — puedes reintentar con el botón 🛣 en el mapa.", true);
+  }
+}
+
+map.on("click", async (e) => {
+  if (mode === "ruta" && tracing.active && routeSubMode === "puntos") {
+    addTracePoint(e.latlng);
+  } else if (mode === "area") {
+    const res = await openModal({ title: "Nueva área", fields: [
+      { id: "coords", label: "Coordenadas", value: `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`, readOnly: true },
+      { id: "nombre", label: "Nombre del área (ej. Isabela)" },
+    ] });
+    if (res && res.nombre.trim()) {
+      areas.push({ id: "area_" + Date.now(), nombre: res.nombre.trim(), lat: e.latlng.lat, lng: e.latlng.lng });
+      await saveAreas();
+      renderAreas();
+      runCalculator();
+    }
+    setMode("ver");
+  } else if (mode === "parking") {
+    const res = await openModal({
+      title: "Punto de parking / encuentro",
+      fields: [
+        { id: "coords", label: "Coordenadas", value: `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`, readOnly: true },
+        { id: "nota", label: "Nota (ej. Frente a la iglesia, plaza pública...)" },
+        { id: "movidoPor", label: "Tu nombre" },
+      ],
+    });
+    if (res) {
+      const entry = { lat: e.latlng.lat, lng: e.latlng.lng, nota: res.nota.trim(), movidoPor: res.movidoPor.trim(), updatedAt: new Date().toISOString() };
+      parking = entry;
+      parkingHistory.unshift(entry);
+      parkingHistory = parkingHistory.slice(0, 10);
+      await saveParking();
+      await saveParkingHistory();
+      renderParking();
+      toast("Punto de parking actualizado");
+    }
+    setMode("ver");
+  } else if (mode === "puerta") {
+    const duoOptions = [{ value: "", label: "Sin asignar" }, ...duos.map(d => ({ value: d.id, label: d.nombre }))];
+    const res = await openModal({
+      title: "Registrar puerta",
+      fields: [
+        { id: "coords", label: "Coordenadas", value: `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`, readOnly: true },
+        { id: "nombre", label: "Nombre y apellidos" },
+        { id: "telefono", label: "Teléfono" },
+        { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: "si" },
+        { id: "interes", label: "Interés (si contestaron)", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: "na" },
+        { id: "pueblo", label: "Pueblo", value: nearestAreaName(e.latlng.lat, e.latlng.lng) },
+        { id: "asignado", label: "Si es lead, va al calendario de", type: "select", options: consultorOptions(), value: ME || "" },
+        { id: "duoId", label: "Duo (opcional)", type: "select", options: duoOptions, value: "" },
+        { id: "nota", label: "Nota (opcional)" },
+      ],
+    });
+    if (res) {
+      const entry = { id: "puerta_" + Date.now(), lat: e.latlng.lat, lng: e.latlng.lng, nombre: res.nombre.trim(), telefono: res.telefono.trim(), contesto: res.contesto, interes: res.interes, duoId: res.duoId, nota: res.nota.trim(), pueblo: res.pueblo.trim(), asignado: res.asignado || ME, por: ME, timestamp: new Date().toISOString() };
+      puertas.push(entry);
+      await syncPuertaLead(entry);
+      await savePuertas();
+      renderPuertas();
+      toast(`Puerta registrada ✓ (${puertas.length} en total)`);
+    }
+    // se queda en modo "puerta" para seguir tocando casas sin repetir el paso
+  } else if (mode === "pizarra_nota") {
+    const res = await openModal({
+      title: "Nota en la pizarra",
+      fields: [
+        { id: "texto", label: "Texto de la nota" },
+        { id: "hora", label: "Hora (opcional, ej. 9:50 AM)" },
+      ],
+    });
+    if (res && res.texto.trim()) {
+      pizarraItems.push({ id: "pz_" + Date.now(), type: "nota", color: pizarraColor, lat: e.latlng.lat, lng: e.latlng.lng, texto: res.texto.trim(), hora: res.hora.trim(), timestamp: new Date().toISOString() });
+      await savePizarra();
+      renderPizarra(); renderPizarraList();
+      toast("Nota agregada a la pizarra ✓");
+    }
+    // se queda en modo "pizarra_nota" para seguir agregando notas
+  }
+});
+document.getElementById("btnMoveParking").addEventListener("click", () => setMode("parking"));
+map.on("dblclick", (e) => {
+  if (mode === "ruta" && tracing.active && routeSubMode === "puntos") {
+    map.doubleClickZoom.disable();
+    setTimeout(() => map.doubleClickZoom.enable(), 400);
+    finishTrace(true);
+  }
+});
+
+/* ---------------- Layer switch buttons ---------------- */
+document.querySelectorAll("#layerSeg button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#layerSeg button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    setLayer(b.dataset.layer);
+  });
+});
+
+/* ---------------- Panel toggle (mobile) ---------------- */
+document.getElementById("panelToggle").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
+});
+
+/* ---------------- Duo management ---------------- */
+document.getElementById("btnAddDuo").addEventListener("click", async () => {
+  const res = await openModal({
+    title: "Agregar duo",
+    fields: [
+      { id: "nombre", label: "Nombre del duo", value: "Duo " + String.fromCharCode(65 + duos.length) },
+      { id: "miembros", label: "Miembros", placeholder: "Ej. Juan Pérez y Pedro Ruiz" },
+    ],
+  });
+  if (!res || !res.nombre.trim()) return;
+  const color = DUO_COLORS[duos.length % DUO_COLORS.length];
+  duos.push({ id: "duo_" + Date.now(), nombre: res.nombre.trim(), miembros: res.miembros.trim(), color, areaId: "" });
+  await saveDuos();
+  renderDuoList(); renderRoutes(); renderRouteList();
+});
+document.getElementById("duoList").addEventListener("click", async (e) => {
+  const editId = e.target.getAttribute("data-edit-duo");
+  const delId = e.target.getAttribute("data-del-duo");
+  if (editId) {
+    const d = duoById(editId);
+    const areaOptions = [{ value: "", label: "Sin asignar" }, ...areas.map(a => ({ value: a.id, label: a.nombre }))];
+    const res = await openModal({
+      title: "Editar duo",
+      fields: [
+        { id: "nombre", label: "Nombre del duo", value: d.nombre },
+        { id: "miembros", label: "Miembros", value: d.miembros },
+        { id: "areaId", label: "Área asignada", type: "select", options: areaOptions, value: d.areaId || "" },
+      ],
+    });
+    if (!res) return;
+    d.nombre = res.nombre.trim() || d.nombre;
+    d.miembros = res.miembros.trim();
+    d.areaId = res.areaId;
+    await saveDuos();
+    renderDuoList(); renderRoutes(); renderRouteList();
+  } else if (delId) {
+    const ok = await openModal({ title: "Eliminar duo", message: "Las rutas asignadas a este duo también se eliminarán. ¿Continuar?", confirmText: "Eliminar", danger: true });
+    if (ok) {
+      duos = duos.filter(d => d.id !== delId);
+      rutas = rutas.filter(r => r.duoId !== delId);
+      await saveDuos(); await saveRutas();
+      renderDuoList(); renderRoutes(); renderRouteList();
+    }
+  }
+});
+
+/* ---------------- Exit-time calculator ---------------- */
+function minutesToHHMM(totalMin) {
+  let m = Math.round(totalMin) % (24*60);
+  if (m < 0) m += 24*60;
+  const h = Math.floor(m/60), mm = m%60;
+  const ampm = h >= 12 ? "PM" : "AM";
+  let h12 = h % 12; if (h12 === 0) h12 = 12;
+  return `${h12}:${String(mm).padStart(2,"0")} ${ampm}`;
+}
+function hhmmToMinutes(hhmm) { const [h,m] = hhmm.split(":").map(Number); return h*60+m; }
+const ROAD_FACTOR = 1.25;
+const KM_TO_MI = 0.621371;
+function toMi(km) { return km * KM_TO_MI; }
+
+function runCalculator(realMinutesOverride) {
+  const areaId = document.getElementById("calcArea").value;
+  const area = areaById(areaId);
+  if (!area) return;
+  const salidaOficinaMin = hhmmToMinutes(document.getElementById("calcSalidaOficina").value || "09:50");
+  const regresoMin = hhmmToMinutes(document.getElementById("calcRegreso").value || "18:00");
+  const vel = parseFloat(document.getElementById("calcVel").value) || 50;
+  const buffer = parseFloat(document.getElementById("calcBuffer").value) || 10;
+
+  const straightKm = distKm(OFFICE.lat, OFFICE.lng, area.lat, area.lng);
+  const estKm = straightKm * ROAD_FACTOR;
+  const estMi = toMi(estKm);
+  let travelMin = realMinutesOverride != null ? realMinutesOverride : (estMi / vel) * 60;
+
+  const llegadaMin = salidaOficinaMin + travelMin;
+  const salidaAreaMin = regresoMin - travelMin - buffer;
+
+  const box = document.getElementById("calcResult");
+  box.innerHTML = `
+    <div class="lbl">Salida obligatoria del área</div>
+    <div class="big">${minutesToHHMM(salidaAreaMin)}</div>
+    <div class="result-line"><span>Distancia estimada</span><span>${estMi.toFixed(1)} mi</span></div>
+    <div class="result-line"><span>Tiempo de viaje</span><span>${Math.round(travelMin)} min</span></div>
+    <div class="result-line"><span>Llegada estimada al área</span><span>${minutesToHHMM(llegadaMin)}</span></div>
+  `;
+  lastCalc = { areaNombre: area.nombre, salidaAreaMin, llegadaMin, estKm, travelMin };
+}
+["calcArea","calcSalidaOficina","calcRegreso","calcVel","calcBuffer"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => runCalculator());
+  document.getElementById(id).addEventListener("change", () => runCalculator());
+});
+
+document.getElementById("btnOsrm").addEventListener("click", async () => {
+  const areaId = document.getElementById("calcArea").value;
+  const area = areaById(areaId);
+  if (!area) return;
+  const hint = document.getElementById("osrmHint");
+  hint.textContent = "Consultando ruta real...";
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${OFFICE.lng},${OFFICE.lat};${area.lng},${area.lat}?overview=false`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("bad response");
+    const json = await res.json();
+    const durationMin = json.routes[0].duration / 60;
+    runCalculator(durationMin);
+    hint.textContent = `Tiempo real por carretera: ${Math.round(durationMin)} min (fuente: OSRM). Puedes recalcular el estimado cambiando velocidad/colchón arriba.`;
+  } catch(e) {
+    hint.textContent = "No se pudo calcular la ruta real en este momento (servicio externo no disponible). Se mantiene el estimado por distancia.";
+  }
+});
+
+/* ---------------- Check-ins de campo ---------------- */
+function renderCheckins() {
+  const box = document.getElementById("checkinList");
+  if (!window._checkinLayer) window._checkinLayer = L.layerGroup().addTo(map);
+  window._checkinLayer.clearLayers();
+
+  if (checkins.length === 0) {
+    box.innerHTML = `<div class="hint">Ningún check-in todavía.</div>`;
+  } else {
+    box.innerHTML = checkins.slice(0, 8).map(c => {
+      const duo = duoById(c.duoId);
+      return `<div class="checkin-item">
+        <span class="duo-dot" style="background:${duo ? duo.color : "#9AA5B8"}"></span>
+        <div class="duo-meta">
+          <div class="name">${c.nombre}</div>
+          <div class="sub">${fmtTime(c.timestamp)}${duo ? " · " + duo.nombre : ""}${c.nota ? " — " + c.nota : ""}</div>
+        </div>
+        <button class="icon-btn" data-del-checkin="${c.id}">🗑</button>
+      </div>`;
+    }).join("");
+  }
+
+  checkins.forEach(c => {
+    const duo = duoById(c.duoId);
+    const m = L.marker([c.lat, c.lng], { icon: checkinIcon(duo ? duo.color : "#1B2A4A") }).addTo(window._checkinLayer);
+    m.bindPopup(`<div class="popup-card">
+      <h4>📍 ${c.nombre}</h4>
+      <div class="role">${fmtTime(c.timestamp)}${duo ? " · " + duo.nombre : ""}</div>
+      ${c.nota ? `<div class="field">${c.nota}</div>` : ""}
+    </div>`);
+  });
+}
+document.getElementById("checkinList").addEventListener("click", async (e) => {
+  const delId = e.target.getAttribute("data-del-checkin");
+  if (delId) {
+    checkins = checkins.filter(c => c.id !== delId);
+    await saveCheckins();
+    renderCheckins();
+  }
+});
+document.getElementById("btnCheckin").addEventListener("click", () => {
+  if (!navigator.geolocation) { toast("Tu navegador no soporta geolocalización.", true); return; }
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude, longitude } = pos.coords;
+    const duoOptions = [{ value: "", label: "Sin asignar" }, ...duos.map(d => ({ value: d.id, label: d.nombre }))];
+    const res = await openModal({
+      title: "Marcar ubicación",
+      fields: [
+        { id: "nombre", label: "Tu nombre" },
+        { id: "duoId", label: "Duo", type: "select", options: duoOptions },
+        { id: "nota", label: "Nota (opcional)", placeholder: "Ej. Terminé Calle Los Robles" },
+      ],
+    });
+    if (!res || !res.nombre.trim()) return;
+    const entry = { id: "chk_" + Date.now(), lat: latitude, lng: longitude, nombre: res.nombre.trim(), duoId: res.duoId, nota: res.nota.trim(), timestamp: new Date().toISOString() };
+    checkins.unshift(entry);
+    checkins = checkins.slice(0, 30);
+    await saveCheckins();
+    renderCheckins();
+    toast("Ubicación marcada ✓");
+  }, () => {
+    toast("No se pudo obtener tu ubicación. Revisa que el permiso esté activado para este sitio.", true);
+  }, { enableHighAccuracy: true, timeout: 10000 });
+});
+
+/* ---------------- Resumen del día (WhatsApp) ---------------- */
+function buildDailySummary() {
+  const lines = [];
+  const fecha = new Date().toLocaleDateString("es-PR", { dateStyle: "long" });
+  lines.push(`📋 Resumen del día — ${fecha}${lastCalc ? " (" + lastCalc.areaNombre + ")" : ""}`);
+
+  // Rutas caminadas por duo
+  lines.push("");
+  lines.push("🧭 Rutas caminadas:");
+  if (rutas.length === 0) {
+    lines.push("(Ninguna ruta trazada todavía hoy)");
+  } else {
+    const totalMi = toMi(rutas.reduce((sum, r) => sum + routeDistanceKm(r.points), 0));
+    if (duos.length === 0) {
+      lines.push("(Sin duos agregados)");
+    } else {
+      duos.forEach(d => {
+        const rs = rutas.filter(r => r.duoId === d.id);
+        if (rs.length === 0) return;
+        const detalle = rs.map(r => `${r.nombre} (${ESTADO_RUTA[r.estado || "pendiente"].label})`).join(", ");
+        lines.push(`${d.nombre}${d.miembros ? " (" + d.miembros + ")" : ""}: ${detalle}`);
+      });
+    }
+    const sinDuo = rutas.filter(r => !r.duoId);
+    if (sinDuo.length) lines.push(`Sin duo asignado: ${sinDuo.map(r => r.nombre).join(", ")}`);
+    lines.push(`Distancia total caminada: ${totalMi.toFixed(2)} mi`);
+  }
+
+  // Puertas
+  lines.push("");
+  lines.push("🚪 Puertas tocadas hoy:");
+  const puertasHoy = puertasHoyList();
+  if (puertasHoy.length === 0) {
+    lines.push("(Ninguna puerta registrada todavía hoy)");
+  } else {
+    const total = puertasHoy.length;
+    const contestaron = puertasHoy.filter(p => p.contesto === "si").length;
+    const noContestaron = total - contestaron;
+    const interesados = puertasHoy.filter(p => p.interes === "interesado").length;
+    const noInteresados = puertasHoy.filter(p => p.interes === "no_interesado").length;
+    const yaTienen = puertasHoy.filter(p => p.interes === "ya_tiene").length;
+    const yaTienenPS = puertasHoy.filter(p => p.interes === "ya_tiene_ps").length;
+    const lumaLovers = puertasHoy.filter(p => p.interes === "luma_lover").length;
+    lines.push(`Total: ${total} · Contestaron: ${contestaron} · No contestó: ${noContestaron}`);
+    lines.push(`✅ Interesados: ${interesados} · ❌ No interés: ${noInteresados}`);
+    lines.push(`☀️ Otro sistema: ${yaTienen} · 🔆 Ya son PS: ${yaTienenPS} · ⚡ LUMA Lover: ${lumaLovers}`);
+    const fh = computeFieldHours(puertasHoy);
+    if (fh && fh.horas > 0) {
+      const ritmo = (interesados / fh.horas).toFixed(1);
+      lines.push(`⏱ Horas de campo (neto de almuerzo): ${fmtHoras(fh.horas)} (${fmtTime(fh.inicioIso)} – ${fmtTime(fh.finIso)})`);
+      lines.push(`📈 Ritmo: ${ritmo} interesados/hora`);
+    }
+  }
+
+  // Parking
+  if (parking) {
+    lines.push("");
+    lines.push(`🚗 Parking: ${parking.nota || "punto marcado en el mapa"}`);
+  }
+
+  // Check-ins
+  if (checkins.length > 0) {
+    lines.push("");
+    lines.push(`📍 Check-ins de campo (${checkins.length}): última actualización ${fmtTime(checkins[0].timestamp)}${checkins[0].nombre ? " · " + checkins[0].nombre : ""}`);
+  }
+
+  return lines.join("\n");
+}
+document.getElementById("btnWhatsApp").addEventListener("click", () => {
+  showTextModal("Resumen del día", buildDailySummary(), { whatsapp: true, editable: true });
+});
+
+/* ---------------- Historial de días ---------------- */
+function buildDaySummaryText(dia) {
+  const lines = [`📅 ${new Date(dia.fecha).toLocaleDateString("es-PR", { dateStyle: "long" })}`];
+  const porDuo = {};
+  (dia.rutas || []).forEach(r => {
+    const key = r.duoNombre || "Sin duo";
+    if (!porDuo[key]) porDuo[key] = [];
+    porDuo[key].push(`${r.nombre} (${ESTADO_RUTA[r.estado || "pendiente"].label})`);
+  });
+  Object.keys(porDuo).forEach(k => lines.push(`${k}: ${porDuo[k].join(", ")}`));
+  if (dia.parking) lines.push(`🚗 Parking: ${dia.parking.nota || "punto marcado"}`);
+  lines.push(`Distancia total: ${toMi(dia.totalKm || 0).toFixed(2)} mi`);
+  if (dia.puertasStats && dia.puertasStats.total > 0) {
+    const ps = dia.puertasStats;
+    lines.push("");
+    lines.push(`🚪 Puertas: ${ps.total} total · ${ps.contestaron} contestaron · ${ps.noContestaron} no contestó`);
+    lines.push(`✅ Interesados: ${ps.interesados} · ❌ No interés: ${ps.noInteresados}`);
+    lines.push(`☀️ Otro sistema: ${ps.yaTienen || 0} · 🔆 Ya son PS: ${ps.yaTienenPS || 0} · ⚡ LUMA Lover: ${ps.lumaLovers || 0}`);
+    if (ps.horasCampo) {
+      const ritmo = (ps.interesados / ps.horasCampo).toFixed(1);
+      lines.push(`⏱ Horas de campo (neto de almuerzo): ${fmtHoras(ps.horasCampo)} (${fmtTime(ps.horaInicio)} – ${fmtTime(ps.horaFin)})`);
+      lines.push(`📈 Ritmo: ${ritmo} interesados/hora`);
+    }
+  }
+  return lines.join("\n");
+}
+function renderHistorial() {
+  const box = document.getElementById("historialList");
+  if (!historialDias || historialDias.length === 0) {
+    box.innerHTML = `<div class="hint">Ningún día archivado todavía.</div>`;
+    return;
+  }
+  box.innerHTML = historialDias.slice(0, 10).map(d => `
+    <div class="day-item">
+      <div class="duo-meta">
+        <div class="name">${new Date(d.fecha).toLocaleDateString("es-PR", { dateStyle: "medium" })}</div>
+        <div class="sub">${(d.rutas || []).length} ruta(s) · ${toMi(d.totalKm || 0).toFixed(2)} mi</div>
+      </div>
+      <button class="icon-btn" data-view-day="${d.id}" style="color:var(--navy)">👁</button>
+      <button class="icon-btn" data-wa-day="${d.id}" style="color:#3A9D6E">📲</button>
+      <button class="icon-btn" data-del-day="${d.id}">🗑</button>
+    </div>`).join("");
+}
+document.getElementById("historialList").addEventListener("click", async (e) => {
+  const viewId = e.target.getAttribute("data-view-day");
+  const waId = e.target.getAttribute("data-wa-day");
+  const delId = e.target.getAttribute("data-del-day");
+  if (viewId) {
+    const dia = historialDias.find(d => d.id === viewId);
+    if (dia) showTextModal("Resumen del día", buildDaySummaryText(dia), { editable: false });
+  } else if (waId) {
+    const dia = historialDias.find(d => d.id === waId);
+    if (dia) showTextModal("Resumen del día", buildDaySummaryText(dia), { whatsapp: true, editable: true });
+  } else if (delId) {
+    const ok = await openModal({ title: "Eliminar día archivado", message: "¿Eliminar este registro del historial? No se puede deshacer.", confirmText: "Eliminar", danger: true });
+    if (ok) {
+      historialDias = historialDias.filter(d => d.id !== delId);
+      await saveHistorialDias();
+      renderHistorial();
+    }
+  }
+});
+document.getElementById("btnCloseDay").addEventListener("click", async () => {
+  const puertasHoy = puertasHoyList();
+  if (rutas.length === 0 && puertasHoy.length === 0) {
+    toast("No hay rutas ni puertas registradas hoy para archivar.", true);
+    return;
+  }
+  const ok = await openModal({
+    title: "Cerrar día",
+    message: `Esto archiva ${rutas.length} ruta(s) y ${puertasHoy.length} puerta(s) de hoy en el historial. El conteo de puertas y el punto de parking empiezan de cero para mañana — pero ningún pin de puerta se borra del mapa. Los duos y áreas NO se borran.`,
+    confirmText: "Cerrar día",
+  });
+  if (!ok) return;
+
+  const totalKm = rutas.reduce((sum, r) => sum + routeDistanceKm(r.points), 0);
+  const puertasStats = {
+    total: puertasHoy.length,
+    contestaron: puertasHoy.filter(p => p.contesto === "si").length,
+    noContestaron: puertasHoy.filter(p => p.contesto !== "si").length,
+    interesados: puertasHoy.filter(p => p.interes === "interesado").length,
+    noInteresados: puertasHoy.filter(p => p.interes === "no_interesado").length,
+    yaTienen: puertasHoy.filter(p => p.interes === "ya_tiene").length,
+    yaTienenPS: puertasHoy.filter(p => p.interes === "ya_tiene_ps").length,
+    lumaLovers: puertasHoy.filter(p => p.interes === "luma_lover").length,
+  };
+  const fhArchive = computeFieldHours(puertasHoy);
+  if (fhArchive) {
+    puertasStats.horaInicio = fhArchive.inicioIso;
+    puertasStats.horaFin = fhArchive.finIso;
+    puertasStats.horasCampo = fhArchive.horas;
+  }
+  const record = {
+    id: "dia_" + Date.now(),
+    fecha: new Date().toISOString(),
+    rutas: rutas.map(r => ({ ...r, duoNombre: duoById(r.duoId)?.nombre || "Sin duo", duoColor: duoById(r.duoId)?.color || "#9AA5B8" })),
+    parking: parking ? { ...parking } : null,
+    totalKm,
+    puertasStats,
+  };
+  historialDias.unshift(record);
+  historialDias = historialDias.slice(0, 60);
+  await saveHistorialDias();
+
+  rutas = [];
+  await saveRutas();
+
+  parking = null;
+  await saveParking();
+
+  diaInicio = new Date().toISOString();
+  await saveDiaInicio();
+
+  renderRoutes(); renderRouteList(); renderHistorial(); renderParking(); renderPuertas();
+  toast("Día archivado. Rutas, parking y conteo de puertas listos para empezar de cero — los pines de puertas siguen en el mapa.");
+});
+
+/* ---------------- View tabs (Mapa / Añadir Lead / Mis Leads) ---------------- */
+document.querySelectorAll("#viewTabs button").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#viewTabs button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    const view = b.dataset.view;
+    const mapaView = document.getElementById("mapaView");
+    const leadsView = document.getElementById("leadsView");
+    const misLeadsView = document.getElementById("misLeadsView");
+    mapaView.style.display = "none";
+    leadsView.style.display = "none";
+    misLeadsView.style.display = "none";
+    if (view === "leads") {
+      leadsView.style.display = "flex";
+      const iframe = document.getElementById("leadsIframe");
+      if (!iframe.src) iframe.src = "https://landing.powersolarpr.com/moca/";
+    } else if (view === "misleads") {
+      misLeadsView.style.display = "flex";
+      renderMisLeads();
+    } else {
+      mapaView.style.display = "flex";
+      setTimeout(() => map.invalidateSize(), 50);
+    }
+  });
+});
+
+/* ---------------- Mis Leads (tabla imprimible) ---------------- */
+function renderMisLeads() {
+  const soloHoy = document.getElementById("misLeadsSoloHoy").checked;
+  const base = soloHoy ? puertasHoyList() : puertas;
+  const leads = base.filter(p => p.interes === "interesado");
+  document.getElementById("misLeadsCount").textContent = `${leads.length} lead(s) interesado(s)${soloHoy ? " hoy" : " en total"}`;
+  document.getElementById("misLeadsPrintDate").textContent = new Date().toLocaleDateString("es-PR", { dateStyle: "long" });
+  const tbody = document.getElementById("misLeadsBody");
+  if (leads.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">Sin leads interesados${soloHoy ? " hoy" : ""} todavía.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = leads.map(p => {
+    const duo = duoById(p.duoId);
+    return `<tr>
+      <td>${p.nombre || "—"}</td>
+      <td>${p.telefono || "—"}</td>
+      <td>${duo ? duo.nombre : "—"}</td>
+      <td>${p.nota || "—"}</td>
+      <td>${fmtTime(p.timestamp)}</td>
+    </tr>`;
+  }).join("");
+}
+document.getElementById("misLeadsSoloHoy").addEventListener("change", renderMisLeads);
+document.getElementById("btnPrintLeads").addEventListener("click", () => window.print());
+
+/* ---------------- Reset ---------------- */
+const RESET_PIN = "2721";
+document.getElementById("btnReset").addEventListener("click", async () => {
+  const pinRes = await openModal({
+    title: "Código de seguridad requerido",
+    message: "Esto borra TODOS los duos, áreas, rutas, parking, check-ins, puertas registradas, pizarra e historial compartidos del mapa. Esta acción no se puede deshacer. Escribe el PIN de líder para continuar.",
+    fields: [{ id: "pin", label: "PIN de 4 dígitos" }],
+    confirmText: "Verificar",
+    danger: true,
+  });
+  if (!pinRes) return;
+  if (pinRes.pin.trim() !== RESET_PIN) {
+    toast("PIN incorrecto — no se borró nada.", true);
+    return;
+  }
+  const ok = await openModal({ title: "¿Confirmar borrado total?", message: "Última confirmación: se va a borrar todo, sin poder deshacerlo.", confirmText: "Sí, borrar todo", danger: true });
+  if (!ok) return;
+  duos = []; areas = DEFAULT_AREAS.slice(); rutas = []; parking = null; parkingHistory = []; checkins = []; historialDias = []; puertas = []; pizarraItems = []; diaInicio = null;
+  await saveDuos(); await saveAreas(); await saveRutas(); await saveParking(); await saveParkingHistory(); await saveCheckins(); await saveHistorialDias(); await savePuertas(); await savePizarra(); await saveDiaInicio();
+  renderAreas(); renderDuoList(); renderRoutes(); renderRouteList(); renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList(); runCalculator();
+  toast("Todos los datos fueron borrados.");
+});
+
+/* ---------------- Importar mapa viejo (solo admin) ---------------- */
+document.getElementById("btnImportOld").addEventListener("click", () => { const f = document.getElementById("fileImportOld"); f.value = ""; f.click(); });
+document.getElementById("fileImportOld").addEventListener("change", function () {
+  const file = this.files && this.files[0]; if (!file || !isAdmin()) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    let d; try { d = JSON.parse(String(r.result)); } catch (e) { toast("Ese archivo no es válido.", true); return; }
+    const ok = await openModal({ title: "Importar mapa viejo", message: "Esto reemplaza los datos del mapa en " + (ROOT === "prueba" ? "la VERSIÓN DE PRUEBA" : "la versión REAL") + " con los del archivo, y pasa al calendario las puertas marcadas como Interesado (a tu nombre, o enlazadas por teléfono si ya estaban).", confirmText: "Importar" });
+    if (!ok) return;
+    const keys = ["duos", "areas", "rutas", "parking", "parkingHistory", "checkins", "historialDias", "pizarra", "diaInicio"];
+    for (const k of keys) { if (d[k] !== undefined) await fbSave(k, d[k]); }
+    const imp = toArr(d.puertas);
+    let nuevos = 0, enl = 0;
+    for (const p of imp) {
+      if (!p || !p.id) continue;
+      if (!p.pueblo && typeof p.lat === "number") p.pueblo = nearestAreaName(p.lat, p.lng);
+      if (p.contesto === "si" && p.interes === "interesado" && !calLeadOf(p)) {
+        const had = !!findLeadByPhone(p.telefono);
+        p.asignado = p.asignado || "luis";
+        if (await syncPuertaLead(p, true)) { had ? enl++ : nuevos++; }
+      }
+    }
+    puertas = imp;
+    await savePuertas();
+    renderPuertas();
+    toast("Mapa importado ✓ · " + nuevos + " leads nuevos en el calendario · " + enl + " enlazados por teléfono");
+  };
+  r.readAsText(file);
+});
+
+/* ---------------- Init ---------------- */
+(function init() {
+  // El bootstrap de Firebase corre en paralelo (script type=module); esperamos su señal
+  // pero si ya se resolvió antes de llegar aquí (o nunca se pudo cargar), arrancamos igual.
+  if (window.__fbReady !== undefined) {
+    initRealtimeSync();
+  } else {
+    window.addEventListener("fb-settled", () => initRealtimeSync(), { once: true });
+    // Salvavidas: si por lo que sea el evento nunca llega, arrancamos en modo local a los 4s
+    setTimeout(() => initRealtimeSync(), 4000);
+  }
+})();
+</script>
+</body>
+</html>

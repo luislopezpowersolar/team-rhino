@@ -190,6 +190,7 @@
     <button class="chip" id="btnUser">👤 <span id="userLabel">…</span></button>
     <button class="chip" id="btnProfile">⚙ Mi equipo</button>
     <span class="chip ghost" id="syncStatus">…</span>
+    <a class="chip" id="lnkMapa" href="d2d/" style="text-decoration:none">🗺 Mapa D2D</a>
   </div>
 </header>
 
@@ -355,6 +356,7 @@
   window.__ROOT = (/--/.test(location.hostname) || /[?&]prueba/.test(location.search)) ? 'prueba' : 'leadsapp';
   window.__ADMIN_EMAIL = 'luislopezpowersolar@gmail.com';
   if (window.__ROOT === 'prueba') document.addEventListener('DOMContentLoaded', function () {
+    var lm = document.getElementById('lnkMapa'); if (lm) lm.href = 'd2d/?prueba';
     var b = document.createElement('div'); b.textContent = 'VERSIÓN DE PRUEBA · los datos de aquí no son los reales';
     b.style.cssText = 'background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:6px;font-size:12px;position:sticky;top:0;z-index:90';
     document.body.prepend(b);
