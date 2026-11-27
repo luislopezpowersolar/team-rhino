@@ -271,6 +271,7 @@
       <button data-layer="satelite">Satélite</button>
       <button data-layer="hibrido">Híbrido</button>
     </div>
+    <div class="seg"><button id="btnCatastro" title="Linderos y número de catastro (CRIM)">📐 Catastro</button></div>
     <button id="panelToggle">☰ Panel</button>
   </div>
 
@@ -1918,6 +1919,79 @@ map.on("dblclick", (e) => {
     finishTrace(true);
   }
 });
+
+/* ---------------- Catastro (parcelas del CRIM vía Junta de Planificación) ---------------- */
+const CATASTRO_URL = "https://sigejp.pr.gov/server/rest/services/crim/crim_parcelas/MapServer";
+const CATASTRO_MINZOOM = 16;
+const CatastroLayer = L.TileLayer.extend({
+  getTileUrl: function (c) {
+    const n = Math.pow(2, c.z), R = 20037508.342789244, size = 2 * R / n;
+    const xmin = -R + c.x * size, xmax = xmin + size, ymax = R - c.y * size, ymin = ymax - size;
+    return CATASTRO_URL + "/export?bbox=" + [xmin, ymin, xmax, ymax].join(",") + "&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image";
+  }
+});
+const catastroLayer = new CatastroLayer("", { minZoom: CATASTRO_MINZOOM, maxZoom: 20, opacity: 0.9, attribution: "Catastro: CRIM / Junta de Planificación" });
+let catastroOn = false, catastroHi = null, catastroErr = 0;
+catastroLayer.on("tileerror", () => { if (++catastroErr === 4) toast("El catastro no está cargando. Puede que el servidor del gobierno esté caído o lento.", true); });
+function setCatastro(on) {
+  catastroOn = on;
+  document.getElementById("btnCatastro").classList.toggle("active", on);
+  if (on) { catastroLayer.addTo(map); if (map.getZoom() < CATASTRO_MINZOOM) toast("Acerca el mapa para ver los linderos."); else toast("Toca un terreno para ver su número de catastro."); }
+  else { map.removeLayer(catastroLayer); if (catastroHi) { map.removeLayer(catastroHi); catastroHi = null; } }
+}
+document.getElementById("btnCatastro").addEventListener("click", () => setCatastro(!catastroOn));
+function jsonp(url) {
+  return new Promise((ok, bad) => {
+    const cb = "__cat" + Date.now() + Math.floor(Math.random() * 1000), sc = document.createElement("script");
+    const t = setTimeout(() => { cleanup(); bad(new Error("timeout")); }, 12000);
+    function cleanup() { clearTimeout(t); delete window[cb]; sc.remove(); }
+    window[cb] = (d) => { cleanup(); ok(d); };
+    sc.onerror = () => { cleanup(); bad(new Error("red")); };
+    sc.src = url + "&callback=" + cb; document.head.appendChild(sc);
+  });
+}
+async function catastroQuery(latlng) {
+  const b = map.getBounds(), sz = map.getSize();
+  const q = "/identify?geometry=" + latlng.lng + "," + latlng.lat + "&geometryType=esriGeometryPoint&sr=4326&layers=all&tolerance=2&returnGeometry=true" +
+    "&mapExtent=" + [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].join(",") + "&imageDisplay=" + sz.x + "," + sz.y + ",96&f=json";
+  try { const r = await fetch(CATASTRO_URL + q); if (r.ok) return await r.json(); } catch (e) {}
+  return jsonp(CATASTRO_URL + q);
+}
+function catPick(attrs, pats) {
+  const keys = Object.keys(attrs || {});
+  for (const pt of pats) { const k = keys.find(x => pt.test(x)); if (k && attrs[k] !== null && String(attrs[k]).trim() && String(attrs[k]) !== "Null") return { k, v: String(attrs[k]).trim() }; }
+  return null;
+}
+async function showCatastro(latlng) {
+  let d;
+  try { d = await catastroQuery(latlng); } catch (e) { toast("No se pudo consultar el catastro ahora.", true); return; }
+  const r = d && d.results && d.results[0];
+  if (!r) { toast("No encontré un terreno en ese punto."); return; }
+  const a = r.attributes || {};
+  const num = catPick(a, [/^catastro$/i, /num.*catastro|catastro.*num/i, /^(nuevo_)?num/i, /parcel/i, /catastro/i]);
+  const owner = catPick(a, [/due[ñn]o/i, /owner/i, /contribuyente/i, /propietario/i, /^nombre$/i]);
+  const cabida = catPick(a, [/cabida/i, /area|acres|cuerdas/i]);
+  if (catastroHi) { map.removeLayer(catastroHi); catastroHi = null; }
+  if (r.geometry && r.geometry.rings) {
+    catastroHi = L.polygon(r.geometry.rings.map(ring => ring.map(pt => [pt[1], pt[0]])), { color: "#F2994A", weight: 3, fillOpacity: 0.12 }).addTo(map);
+  }
+  const numTxt = num ? num.v : "";
+  const html = `<div class="popup-card"><h4>📐 Terreno</h4>
+    ${numTxt ? `<div class="field"><b>Catastro:</b> ${numTxt}</div>` : ""}
+    ${owner ? `<div class="field"><b>Dueño (CRIM):</b> ${owner.v}</div>` : ""}
+    ${cabida ? `<div class="field"><b>${cabida.k}:</b> ${cabida.v}</div>` : ""}
+    <div class="hint" style="font-size:11px;margin-top:4px;">El catastro puede tener atraso. Úsalo para orientarte.</div>
+    <div class="popup-actions"><button id="btnCatCRIM">Ver dueño en CRIM</button></div></div>`;
+  L.popup().setLatLng(latlng).setContent(html).openOn(map);
+  setTimeout(() => {
+    const bt = document.getElementById("btnCatCRIM");
+    if (bt) bt.addEventListener("click", async () => {
+      if (numTxt) { try { await navigator.clipboard.writeText(numTxt); toast("Número de catastro copiado. Pégalo en la búsqueda del CRIM."); } catch (e) {} }
+      window.open("https://catastro.crimpr.net/cdprpc/", "_blank");
+    });
+  }, 50);
+}
+map.on("click", (e) => { if (catastroOn && mode === "ver") showCatastro(e.latlng); });
 
 /* ---------------- Layer switch buttons ---------------- */
 document.querySelectorAll("#layerSeg button").forEach(b => {
