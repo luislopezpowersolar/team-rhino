@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Team Rhino — Leads y Calendario</title>
+<style>
+  :root{
+    --navy:#1B2A4A; --navy-dark:#13203A; --orange:#F2994A; --orange-dark:#D9752C;
+    --ice:#EEF2F8; --white:#FFFFFF; --muted:#6B7A99; --line:#DCE3EE; --green:#3A9D6E; --red:#C24E4E; --blue:#3B7DD8;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  html, body { margin:0; padding:0; background:var(--ice); color:var(--navy);
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { padding-bottom:calc(40px + env(safe-area-inset-bottom)); }
+  h1, h2, h3 { font-family:Georgia, 'Cambria', serif; margin:0; }
+  a { color:var(--navy); font-weight:700; }
+
+  header { background:var(--navy); color:var(--white); padding:calc(14px + env(safe-area-inset-top)) 16px 14px; }
+  .eyebrow { font-size:10px; letter-spacing:1.5px; color:var(--orange); font-weight:700; }
+  header h1 { font-size:21px; margin:2px 0 10px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .chip { background:var(--navy-dark); color:var(--white); border:1px solid rgba(255,255,255,.18); border-radius:20px;
+    padding:7px 12px; font-size:12.5px; font-weight:600; font-family:inherit; }
+  button.chip { cursor:pointer; }
+  .chip.ghost { border-color:transparent; opacity:.85; }
+
+  #tabs { display:flex; background:var(--navy-dark); position:sticky; top:0; z-index:20; }
+  .tab { flex:1; padding:13px 4px; border:none; background:transparent; color:rgba(255,255,255,.65); font-size:14px;
+    font-weight:700; font-family:inherit; cursor:pointer; border-bottom:3px solid transparent; }
+  .tab.active { color:#fff; border-bottom-color:var(--orange); }
+
+  .card { background:var(--white); border-radius:16px; padding:14px; margin:12px 14px; box-shadow:0 2px 10px rgba(19,32,58,.08); }
+  .card h2 { font-size:17px; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.4; }
+  .badge { background:var(--orange); color:var(--navy-dark); border-radius:12px; padding:2px 9px; font-size:12px; font-weight:800; }
+
+  .btn { border:none; border-radius:12px; padding:13px 14px; font-size:15px; font-weight:800; font-family:inherit; cursor:pointer; }
+  .btn-primary { background:var(--orange); color:var(--navy-dark); box-shadow:0 4px 0 var(--orange-dark); }
+  .btn-primary:active { transform:translateY(3px); box-shadow:0 1px 0 var(--orange-dark); }
+  .btn-outline { background:#fff; border:1.5px solid var(--line); color:var(--navy); }
+  .btn-danger { background:var(--red); color:#fff; }
+  .btn-block { width:100%; }
+  .btn-small { border:1px solid var(--line); background:var(--ice); color:var(--navy); border-radius:10px; padding:8px 11px; font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; }
+  .icon { border:none; background:transparent; font-size:18px; padding:4px 8px; cursor:pointer; }
+
+  input[type=text], input[type=tel], input[type=number], input[type=date], input[type=time], select, textarea {
+    width:100%; padding:12px; border:1px solid var(--line); border-radius:10px; font-size:16px; font-family:inherit; background:#fff; color:var(--navy); }
+  textarea { min-height:80px; resize:vertical; }
+  label { display:block; font-size:12px; font-weight:700; color:var(--muted); margin:12px 0 4px; }
+
+  .seg { display:flex; gap:6px; }
+  .seg button { flex:1; padding:10px 4px; border:1.5px solid var(--line); background:#fff; border-radius:10px; font-size:13px;
+    font-weight:700; font-family:inherit; color:var(--navy); cursor:pointer; }
+  .seg button.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .seg.mini button { padding:8px 4px; font-size:12.5px; }
+
+  .toolbar { display:flex; gap:8px; margin:12px 14px 0; }
+  .toolbar > * { flex:1; }
+  .filters { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 14px 0; }
+  .filters input { grid-column:1 / -1; }
+  .filters select, .filters input { padding:10px; font-size:14px; }
+
+  .pills { display:flex; flex-wrap:wrap; gap:6px; margin:10px 14px 0; }
+  .pill { background:#fff; border:1px solid var(--line); border-radius:14px; padding:4px 10px; font-size:12px; font-weight:700; }
+  .pill b { color:var(--orange-dark); }
+
+  .lead { border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; background:#FBFCFE; }
+  .lead-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
+  .lead-name { font-size:16px; font-weight:800; }
+  .lead-meta { font-size:12.5px; color:var(--muted); margin-top:2px; }
+  .tag { display:inline-block; background:var(--ice); border-radius:8px; padding:2px 8px; font-size:11.5px; font-weight:800; margin-right:4px; }
+  .tag.src { background:#FBEAD9; }
+  .lead-actions { display:flex; gap:6px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+  .lead-actions select { width:auto; flex:1; min-width:120px; padding:8px; font-size:13px; }
+  .note { font-size:13.5px; margin-top:6px; line-height:1.4; white-space:pre-wrap; }
+
+  /* Calendario */
+  .calhead { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .calhead h2 { margin:0; text-transform:capitalize; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+  .dow { text-align:center; font-size:10.5px; font-weight:800; color:var(--muted); padding:4px 0; text-transform:uppercase; }
+  .day { min-height:72px; border:1px solid var(--line); border-radius:9px; background:#fff; padding:3px; font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start; cursor:pointer; font-size:13px; font-weight:700; color:var(--navy); }
+  .day.out { opacity:.35; }
+  .day.today { border-color:var(--orange); border-width:2px; }
+  .day.sel { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .cchip { display:block; width:100%; font-size:9px; font-weight:800; line-height:1.15; border-radius:4px; padding:1px 2px; margin-top:2px;
+    white-space:nowrap; overflow:hidden; text-overflow:clip; text-align:left; letter-spacing:-.2px; }
+  .cchip.c-orientacion { background:#FBEAD9; color:#8A4A12; } .cchip.c-visita { background:#DCE9FB; color:#1F4F96; } .cchip.c-venta { background:#D9F0E4; color:#1D6B45; }
+  .cchip.cx { background:#eee; color:#888; text-decoration:line-through; }
+  .cmore { font-size:9px; font-weight:800; color:var(--muted); margin-top:2px; }
+  .day.sel .cmore { color:#fff; }
+  .tt { display:inline-block; background:var(--ice); border-radius:8px; padding:1px 7px; font-size:10px; font-weight:800; color:var(--muted); margin-left:4px; }
+  .teamtag { color:var(--orange-dark); font-weight:800; font-size:11px; display:block; }
+  .kpi.red b, .kpi.red span { color:var(--red); }
+  .dots { display:flex; gap:2px; margin-top:auto; flex-wrap:wrap; justify-content:center; }
+  .dot { width:7px; height:7px; border-radius:50%; }
+  .t-orientacion { background:var(--orange); } .t-visita { background:var(--blue); } .t-venta { background:var(--green); }
+  .legend { display:flex; gap:12px; font-size:12px; margin-top:8px; color:var(--muted); font-weight:600; flex-wrap:wrap; }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px; }
+  .ev { border-left:5px solid var(--orange); }
+  .ev.t-visita-b { border-left-color:var(--blue); } .ev.t-venta-b { border-left-color:var(--green); }
+  .ev.cancel { opacity:.55; }
+  .ev .when { font-weight:800; font-size:14px; }
+
+  #printOv { position:fixed; inset:0; z-index:300; background:#fff; overflow:auto; padding:14px; color:#000; }
+  #printOv[hidden] { display:none; }
+  #printOv .pbar { display:flex; gap:8px; margin-bottom:12px; position:sticky; top:0; background:#fff; padding-bottom:6px; }
+  #printOv h1 { font-size:20px; margin:0 0 2px; } #printOv .psub { font-size:12px; color:#444; margin-bottom:10px; }
+  #printOv .psum { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:12px; }
+  #printOv .psum div { border:1px solid #999; border-radius:6px; padding:6px 8px; font-size:11px; } #printOv .psum b { display:block; font-size:15px; }
+  #printOv table { width:100%; border-collapse:collapse; font-size:10.5px; } #printOv th, #printOv td { border:1px solid #888; padding:3px 4px; text-align:left; vertical-align:top; }
+  #printOv th { background:#eee; } #printOv tr.pc td { color:#c00; text-decoration:line-through; } #printOv tr.pt td { font-weight:800; background:#f3f3f3; }
+  #printOv .scroll { overflow-x:auto; }
+  @media print { body > *:not(#printOv) { display:none !important; } #printOv { position:static; padding:0; overflow:visible; } #printOv .pbar { display:none; } @page { size:landscape; margin:10mm; } }
+  /* Ventas y metas */
+  .grid8 { display:grid; grid-template-columns:repeat(7,1fr) 1.05fr; gap:3px; }
+  .vday { min-height:62px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:3px 2px; font-family:inherit;
+    display:flex; flex-direction:column; align-items:flex-start; cursor:pointer; font-size:12px; font-weight:800; color:var(--navy); text-align:left; }
+  .vday.out { opacity:.3; } .vday.today { border-color:var(--orange); border-width:2px; } .vday.sel { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .vday small { font-size:9.5px; font-weight:800; line-height:1.25; display:block; }
+  .vday .x { color:#0E7C86; } .vday.sel .x { color:#fff; } .wk small { font-size:9px; color:#0E7C86; display:block; }
+  .vday .v { color:var(--green); } .vday .e { color:var(--orange-dark); } .vday .o { color:var(--blue); }
+  .vday.sel .v, .vday.sel .e, .vday.sel .o { color:#fff; }
+  .wk { min-height:62px; border-radius:8px; background:var(--ice); display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:11px; font-weight:800; text-align:center; }
+  .wk span { font-size:8.5px; color:var(--orange-dark); letter-spacing:.2px; }
+  .wkh { text-align:center; font-size:9px; font-weight:800; color:var(--orange-dark); padding:4px 0; text-transform:uppercase; }
+  .ad { display:flex; gap:8px; margin-top:6px; }
+  .ad span { font-weight:800; font-size:13px; border-radius:8px; padding:3px 9px; background:var(--ice); }
+  .focus div { margin-top:8px; font-size:14px; line-height:1.4; } .focus b { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--muted); }
+
+  /* Resumen */
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .kpi { background:var(--ice); border-radius:12px; padding:12px; }
+  .kpi b { display:block; font-size:22px; font-weight:800; font-family:Georgia, serif; }
+  .kpi span { font-size:10.5px; letter-spacing:.4px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+  .scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:0 -4px; }
+  table { border-collapse:collapse; width:100%; min-width:980px; font-size:13px; }
+  th { text-align:right; font-size:10.5px; text-transform:uppercase; letter-spacing:.3px; color:var(--muted); padding:6px 8px; white-space:nowrap; }
+  td { text-align:right; padding:9px 8px; border-top:1px solid var(--line); white-space:nowrap; }
+  th:first-child, td:first-child { text-align:left; position:sticky; left:0; background:#fff; font-weight:800; }
+  tr.total td { background:var(--ice); font-weight:800; border-top:2px solid var(--navy); }
+  tr.total td:first-child { background:var(--ice); }
+  td select { padding:5px; font-size:12px; width:auto; }
+
+  /* Hojas y modales */
+  .overlay { position:fixed; inset:0; background:rgba(19,32,58,.55); z-index:85; display:none; align-items:flex-end; justify-content:center; }
+  .overlay.open { display:flex; }
+  .sheetbox { background:#fff; width:100%; max-width:520px; max-height:92dvh; overflow-y:auto; border-radius:18px 18px 0 0;
+    padding:16px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .sheetbox h3 { font-size:18px; margin-bottom:4px; }
+  .sheetbox .actions { display:flex; gap:8px; margin-top:16px; }
+  .sheetbox .actions .btn { flex:1; }
+  #login { position:fixed; inset:0; background:var(--navy); z-index:80; display:none; align-items:center; justify-content:center; padding:20px; }
+  #login.open { display:flex; }
+  #loginBox { background:#fff; border-radius:18px; padding:20px; width:100%; max-width:380px; }
+  #loginBox button { display:block; width:100%; margin-top:10px; text-align:left; padding:14px; border:1.5px solid var(--line);
+    background:#fff; border-radius:12px; font-size:16px; font-weight:800; font-family:inherit; color:var(--navy); cursor:pointer; }
+  #loginBox button small { display:block; font-weight:600; color:var(--muted); font-size:12px; }
+
+  #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy-dark);
+    color:#fff; padding:11px 16px; border-radius:12px; font-size:13.5px; font-weight:600; z-index:95; max-width:90%; text-align:center; display:none; }
+  input.pin { -webkit-text-security:disc; text-security:disc; letter-spacing:8px; font-size:22px; text-align:center; }
+  #toast.show { display:block; } #toast.err { background:var(--red); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">TEAM RHINO · POWER SOLAR · MOCA</div>
+  <h1>Leads y Calendario</h1>
+  <div class="chips">
+    <button class="chip" id="btnUser">👤 <span id="userLabel">…</span></button>
+    <button class="chip" id="btnProfile">⚙ Mi equipo</button>
+    <span class="chip ghost" id="syncStatus">…</span>
+  </div>
+</header>
+
+<nav id="tabs">
+  <button class="tab active" data-tab="leads">📋 Leads</button>
+  <button class="tab" data-tab="cal">📅 Citas</button>
+  <button class="tab" data-tab="ven">🎯 Ventas</button>
+  <button class="tab" data-tab="res">📊 Resumen</button>
+</nav>
+
+<!-- LEADS -->
+<main id="vLeads">
+  <div class="toolbar" id="scopeBar" hidden>
+    <div class="seg mini" id="leadScope">
+      <button data-scope="mine" class="on">Mis leads</button>
+      <button data-scope="all">Hoja maestra del equipo</button>
+    </div>
+  </div>
+  <div class="toolbar"><button class="btn btn-primary" id="btnAddLead">＋ Añadir lead</button></div>
+  <div class="filters">
+    <input type="text" id="qLead" placeholder="Buscar nombre, teléfono, pueblo…" />
+    <select id="fSrc"></select>
+    <select id="fEst"></select>
+    <select id="fCons" hidden></select>
+  </div>
+  <div class="pills" id="srcPills"></div>
+  <section class="card">
+    <h2>Leads <span class="badge" id="leadCount">0</span></h2>
+    <div id="leadList"></div>
+    <div class="toolbar" style="margin:12px 0 0" id="csvBar" hidden><button class="btn-small" id="btnCsv">📋 Copiar hoja maestra (CSV)</button></div>
+  </section>
+</main>
+
+<!-- CALENDARIO -->
+<main id="vCal" hidden>
+  <div class="filters" style="grid-template-columns:1fr">
+    <select id="calWho"></select>
+  </div>
+  <section class="card">
+    <div class="calhead">
+      <button class="btn-small" id="calPrev">◀</button>
+      <h2 id="calTitle"></h2>
+      <button class="btn-small" id="calNext">▶</button>
+    </div>
+    <div class="grid" id="calGrid"></div>
+    <div class="legend"><span><i class="t-orientacion"></i>Orientación</span><span><i class="t-visita"></i>Visita</span><span><i class="t-venta"></i>Venta</span><span>Tachado = cancelada</span></div>
+    <div class="hint">En cada día: iniciales del cliente y hora. Toca el día para ver el detalle.</div>
+  </section>
+  <div class="toolbar"><button class="btn btn-primary" id="btnAddEv">＋ Añadir al calendario</button></div>
+  <section class="card">
+    <h2 id="dayTitle">Hoy</h2>
+    <div id="dayList"></div>
+  </section>
+</main>
+
+<!-- VENTAS Y METAS -->
+<main id="vVen" hidden>
+  <div class="filters" style="grid-template-columns:1fr" id="venFilters"><select id="venWho"></select></div>
+  <section class="card">
+    <div class="calhead">
+      <button class="btn-small" id="venPrev">◀</button>
+      <h2 id="venTitle"></h2>
+      <button class="btn-small" id="venNext">▶</button>
+    </div>
+    <div class="kpis" id="venKpis"></div>
+    <div class="hint" id="venProg"></div>
+    <div class="toolbar" style="margin:10px 0 0" id="venGoalBar"><button class="btn-small" id="btnGoals">✎ Editar metas y enfoque del mes</button></div>
+  </section>
+  <section class="card">
+    <h2>Calendario de ventas y metas</h2>
+    <div class="grid8" id="venGrid"></div>
+    <div class="hint">Cada día: <b style="color:var(--green)">V</b> ventas · <b style="color:var(--orange-dark)">$</b> EPC · <b style="color:var(--blue)">O</b> orientaciones. La última columna es el EPC semanal.</div>
+  </section>
+  <div class="toolbar"><button class="btn btn-primary" id="btnAddVen">＋ Añadir venta u orientación</button></div>
+  <section class="card">
+    <h2 id="venDayTitle">Hoy</h2>
+    <div class="kpis" id="venDayKpis"></div>
+    <div id="venDayList" style="margin-top:6px"></div>
+  </section>
+  <section class="card">
+    <h2>Aprobados / Declinados del mes</h2>
+    <div class="ad" id="venAD"></div>
+  </section>
+  <section class="card focus" id="venFocus"></section>
+</main>
+
+<!-- RESUMEN -->
+<main id="vRes" hidden>
+  <div class="filters" id="resFilters">
+    <select id="resPeriod">
+      <option value="mes">Este mes</option>
+      <option value="mespas">Mes pasado</option>
+      <option value="semana">Esta semana</option>
+      <option value="hoy">Hoy</option>
+      <option value="todo">Todo</option>
+    </select>
+    <select id="resWho" hidden></select>
+  </div>
+  <section class="card"><h2 id="kpiTitle">Resumen</h2><div class="kpis" id="kpis"></div>
+    <div class="hint">EPC = costo total de la venta. Comisión = EPC × 5% (novata) o 6% (experto). Cuentan las orientaciones y visitas marcadas como <b>Realizada</b> y las ventas no canceladas.</div></section>
+  <section class="card" id="teamCard" hidden>
+    <h2>Equipo</h2>
+    <div class="scroll"><table id="teamTable"></table></div>
+  </section>
+  <section class="card" id="orgCard" hidden>
+    <h2>Estructura del equipo</h2>
+    <div class="hint" style="margin-top:0">Quién reporta a quién. El EPC de cada persona cuenta para su equipo y para el equipo de su líder directo. El gerente ve todo.</div>
+    <div id="orgList"></div>
+    <div class="toolbar" style="margin:10px 0 0"><button class="btn-small" id="btnAddPerson">＋ Añadir persona</button></div>
+  </section>
+  <section class="card"><h2>Ventas del período <span class="badge" id="salesCount">0</span></h2><div class="toolbar" style="margin:0 0 8px"><button class="btn-small" id="btnPrint">🖨 Exportar / imprimir tabla</button></div><div id="salesList"></div></section>
+  <section class="card"><h2>Copia de seguridad / mover datos</h2>
+    <div class="hint" style="margin-bottom:8px">Exporta todo lo que tú puedes ver (leads, citas, ventas, metas, personas y PINs) a un archivo, e impórtalo en otro enlace. Importar no borra nada: solo agrega o actualiza.</div>
+    <div class="toolbar" style="margin:0"><button class="btn-small" id="btnExport">⬇ Exportar datos</button><button class="btn-small" id="btnImport">⬆ Importar datos</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+    <div class="hint" id="impMsg" style="margin-top:8px"></div>
+  </section>
+</main>
+
+<!-- Hoja de formulario -->
+<div class="overlay" id="formOv"><div class="sheetbox">
+  <h3 id="fTitle"></h3>
+  <div id="fBody"></div>
+  <div class="actions"><button class="btn btn-outline" id="fCancel">Cancelar</button><button class="btn btn-primary" id="fSave">Guardar</button></div>
+</div></div>
+
+<!-- Confirmación -->
+<div class="overlay" id="cfOv" style="align-items:center;padding:16px"><div class="sheetbox" style="border-radius:16px;max-width:380px">
+  <h3 id="cfTitle"></h3><p class="hint" id="cfMsg" style="font-size:14px"></p>
+  <div class="actions"><button class="btn btn-outline" id="cfNo">Cancelar</button><button class="btn btn-danger" id="cfYes">Confirmar</button></div>
+</div></div>
+
+<!-- Login -->
+<div id="login"><div id="loginBox">
+  <h3 style="font-size:20px">Team Rhino</h3>
+  <div class="hint" id="loginMsg">Entra con tu cuenta de Google. Solo pueden entrar las personas autorizadas.</div>
+  <button id="btnGoogle" style="text-align:center">Entrar con Google</button>
+  <button id="btnLogout" hidden style="text-align:center;border-style:dashed;color:var(--muted)">Usar otra cuenta</button>
+</div></div>
+
+<div id="printOv" hidden></div>
+<div id="toast"></div>
+
+<script>
+  /* Versión de prueba: links de vista previa de Firebase (llevan "--") o ?prueba en la dirección */
+  window.__ROOT = (/--/.test(location.hostname) || /[?&]prueba/.test(location.search)) ? 'prueba' : 'leadsapp';
+  window.__ADMIN_EMAIL = 'luislopezpowersolar@gmail.com';
+  if (window.__ROOT === 'prueba') document.addEventListener('DOMContentLoaded', function () {
+    var b = document.createElement('div'); b.textContent = 'VERSIÓN DE PRUEBA · los datos de aquí no son los reales';
+    b.style.cssText = 'background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:6px;font-size:12px;position:sticky;top:0;z-index:90';
+    document.body.prepend(b);
+  });
+</script>
+<script>
+(function () {
+  'use strict';
+  var ROOT = window.__ROOT;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------------- Equipo y catálogos ---------------- */
+  var TITULOS = [['gerente', 'Gerente'], ['sublider', 'Sub-Líder'], ['prosp_sublider', 'Prospecto a Sub-Líder'], ['prosp_lider', 'Prospecto a Líder'], ['consultor', 'Consultor']];
+  /* Estructura inicial de la oficina. Se puede cambiar desde la página (Resumen → Estructura del equipo). */
+  var SEED = [
+    { id: 'isaac', name: 'Isaac Soto', titulo: 'gerente', parent: '', teamName: 'Team Rhino' },
+    { id: 'wilson', name: 'Wilson Ramírez', titulo: 'sublider', parent: 'isaac', teamName: 'Juice by Gang' },
+    { id: 'jose', name: 'José Taveras', titulo: 'prosp_sublider', parent: 'wilson', teamName: 'Jukeo Power' },
+    { id: 'luis', name: 'Luis López', titulo: 'prosp_lider', parent: 'jose', teamName: '', adminOf: 'jose' },
+    { id: 'yelimaris', name: 'Yelimaris Abreu', titulo: 'prosp_lider', parent: '', teamName: '' },
+    { id: 'alexandra', name: 'Alexandra Cortes', titulo: 'prosp_lider', parent: '', teamName: '' },
+    { id: 'damian', name: 'Damián Medina', titulo: 'prosp_lider', parent: '', teamName: '' },
+    { id: 'edrick', name: 'Edrick Sanabria', titulo: 'prosp_lider', parent: '', teamName: '' },
+    { id: 'joseth', name: 'Joseth García', titulo: 'consultor', parent: 'jose', teamName: '' },
+    { id: 'deren', name: 'Deren Santiago', titulo: 'consultor', parent: 'jose', teamName: '' },
+    { id: 'joshuat', name: 'Joshuat', titulo: 'consultor', parent: 'jose', teamName: '' }
+  ];
+  var FUENTES = ['D2D', 'ZoHo', 'Redes Sociales', 'Referido', 'WhatsApp', 'Oficina', 'Mayaguez Mall'];
+  var ESTADOS = [['nuevo', '🆕 Nuevo'], ['contactado', '📞 Contactado'], ['cita', '📅 Cita agendada'], ['orientado', '✅ Orientación dada'], ['vendido', '💰 Vendido'], ['perdido', '✖ Perdido']];
+  var TIPOS = [['orientacion', 'Orientación'], ['visita', 'Visita'], ['venta', 'Venta']];
+  var EV_ESTADOS = [['agendada', 'Agendada'], ['realizada', 'Realizada'], ['cancelada', 'Cancelada']];
+  var ECO_RATE = 0.09;
+  var RATES = { novata: 0.05, experto: 0.06 };
+  var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  var DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+  var P = {}, ORDER = [], KIDS = {};
+  function rebuildOrg() {
+    P = {}; ORDER = []; KIDS = {};
+    SEED.forEach(function (sd) { var r = Object.assign({}, sd, DB.people[sd.id] || {}); if (!r.removed) { P[sd.id] = r; ORDER.push(sd.id); } });
+    Object.keys(DB.people || {}).forEach(function (id) {
+      var r = DB.people[id];
+      if (!P[id] && r && r.name && !r.removed && !SEED.some(function (x) { return x.id === id; })) { P[id] = Object.assign({ id: id }, r); ORDER.push(id); }
+    });
+    ORDER.forEach(function (id) { var pa = P[id].parent; if (pa && P[pa] && pa !== id) { (KIDS[pa] = KIDS[pa] || []).push(id); } });
+  }
+  function userById(id) { return P[id]; }
+  function userName(id) { var u = P[id]; return u ? u.name : id; }
+  function subtree(id) {
+    var out = [], seen = {};
+    (function walk(x) { if (seen[x] || !P[x]) return; seen[x] = 1; out.push(x); (KIDS[x] || []).forEach(walk); })(id);
+    return out;
+  }
+  /* Un equipo = el líder + las personas que le reportan directamente. El gerente cuenta todo.
+     Así, el EPC de José cuenta para su equipo (Jukeo Power) y para el de su líder (Wilson),
+     pero la gente de José NO cuenta para Wilson. */
+  function teamMembers(id) {
+    if (!P[id]) return [];
+    if (P[id].titulo === 'gerente') return ORDER.slice();
+    return [id].concat((KIDS[id] || []).filter(function (k) { return k !== id; }));
+  }
+  function V() {
+    if (!ME || !P[ME]) return [];
+    if (isAdmin()) return ORDER.slice();
+    var s = teamMembers(ME), a = P[ME].adminOf;
+    if (a && P[a]) teamMembers(a).forEach(function (x) { if (s.indexOf(x) < 0) s.push(x); });
+    return s;
+  }
+  function inV(id) { return V().indexOf(id) > -1; }
+  function treeOrder(ids) {
+    var set = ids || ORDER, out = [], seen = {};
+    function walk(x) { if (seen[x]) return; seen[x] = 1; out.push(x); (KIDS[x] || []).forEach(function (k) { if (set.indexOf(k) > -1) walk(k); }); }
+    set.filter(function (id) { var pa = P[id].parent; return !pa || !P[pa] || set.indexOf(pa) < 0; }).forEach(walk);
+    set.forEach(walk);
+    return out;
+  }
+  function depthIn(id, set) { var d = 0, x = P[id].parent, guard = 0; while (x && P[x] && set.indexOf(x) > -1 && guard++ < 20) { d++; x = P[x].parent; } return d; }
+  function visList() { var v = V(); return treeOrder(v).map(function (id) { return P[id]; }); }
+  function tituloLbl(t) { var r = TITULOS.find(function (x) { return x[0] === t; }); return r ? r[1] : ''; }
+  function setPerson(id, patch) {
+    var cur = Object.assign({}, DB.people[id] || {}, patch);
+    if (!P[id] && !cur.name) return;
+    DB.people[id] = cur; persist();
+    if (fb) fb.set(fb.ref(fb.db, ROOT + '/people/' + id), JSON.parse(JSON.stringify(cur))).catch(function () { toast('No se pudo guardar en la nube; queda en este teléfono.', true); });
+    rebuildOrg(); render();
+  }
+  /* Selector de "a quién ver": todo mi alcance / un equipo / una persona */
+  function whoOptions() {
+    var v = V(), out = [['all', '👥 Todo mi alcance']], ord = treeOrder(v);
+    ord.forEach(function (id) { if (P[id].teamName && teamMembers(id).filter(function (x) { return v.indexOf(x) > -1; }).length > 1) out.push(['t:' + id, '🏷 ' + P[id].teamName + ' (equipo)']); });
+    ord.forEach(function (id) { out.push(['p:' + id, new Array(depthIn(id, v) + 1).join('· ') + P[id].name]); });
+    return out;
+  }
+  function resolveWho(val) {
+    var v = V();
+    if (!val || val === 'all') return v;
+    if (val.indexOf('t:') === 0) return teamMembers(val.slice(2)).filter(function (x) { return v.indexOf(x) > -1; });
+    if (val.indexOf('p:') === 0 && v.indexOf(val.slice(2)) > -1) return [val.slice(2)];
+    return [ME];
+  }
+  function fillWho(sel, def) {
+    var opts = whoOptions(), sig = opts.map(function (o) { return o.join('|'); }).join(';');
+    if (sel.getAttribute('data-sig') === sig) return;
+    var keep = sel.value;
+    sel.innerHTML = opts.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
+    sel.setAttribute('data-sig', sig);
+    var want = keep && opts.some(function (o) { return o[0] === keep; }) ? keep : def;
+    sel.value = opts.some(function (o) { return o[0] === want; }) ? want : 'all';
+  }
+  function lbl(list, v) { var r = list.find(function (x) { return x[0] === v; }); return r ? r[1] : v; }
+
+  /* ---------------- Estado ---------------- */
+  var ME = null;
+  var DB = { leads: {}, events: {}, levels: {}, goals: {}, pins: {}, people: {}, access: {}, admins: {} };
+  var fb = null, firstSnap = true, snapReady = false, merging = false, tries = 0, lockUntil = 0;
+  var ui = { tab: 'leads', scope: 'mine', calY: 0, calM: 0, selDay: '', calWho: '', venY: 0, venM: 0, venDay: '', venWho: '' };
+
+  var MYEMAIL = '', MYKEY = '';
+  function ekey(e) { return String(e || '').toLowerCase().replace(/\./g, ','); }
+  function isAdmin() { return !!MYKEY && (!!(DB.admins && DB.admins[MYKEY]) || MYEMAIL === window.__ADMIN_EMAIL); }
+  function isMgr() { return !!P[ME] && (P[ME].titulo === 'gerente' || isAdmin()); }
+  function isLeader() { return V().length > 1; }
+  function canEdit(rec) { return !!rec && inV(rec.uid); }
+  function canLevel(uid) { return !!P[ME] && (isMgr() || (uid !== ME && inV(uid))); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function persist() { lsSet('lq_db', JSON.stringify(DB)); }
+  function loadLocal() { try { var v = JSON.parse(lsGet('lq_db')); if (v) DB = { leads: v.leads || {}, events: v.events || {}, levels: v.levels || {}, goals: v.goals || {}, pins: v.pins || {}, people: v.people || {}, access: v.access || {}, admins: v.admins || {} }; } catch (e) {} }
+  function level(uid) { return DB.levels[uid] === 'experto' ? 'experto' : 'novata'; }
+
+  function flat(kind) {
+    var out = [];
+    Object.keys(DB[kind] || {}).forEach(function (uid) {
+      var m = DB[kind][uid] || {};
+      Object.keys(m).forEach(function (id) { if (m[id]) out.push(m[id]); });
+    });
+    return out;
+  }
+  function put(kind, rec) {
+    rec = JSON.parse(JSON.stringify(rec));
+    rec.u = Date.now();
+    DB[kind][rec.uid] = DB[kind][rec.uid] || {};
+    DB[kind][rec.uid][rec.id] = rec;
+    persist();
+    if (fb) fb.set(fb.ref(fb.db, ROOT + '/' + kind + '/' + rec.uid + '/' + rec.id), rec).catch(function () { toast('No se pudo guardar en la nube; queda en este teléfono.', true); });
+    render();
+  }
+  function del(kind, rec) {
+    if (DB[kind][rec.uid]) delete DB[kind][rec.uid][rec.id];
+    persist();
+    if (fb) fb.set(fb.ref(fb.db, ROOT + '/' + kind + '/' + rec.uid + '/' + rec.id), null).catch(function () {});
+    render();
+  }
+  function setLevel(uid, v) {
+    DB.levels[uid] = v; persist();
+    if (fb) fb.set(fb.ref(fb.db, ROOT + '/config/levels/' + uid), v).catch(function () {});
+    render();
+  }
+
+  var PRODUCTOS = [['sistema', 'Sistema Solar'], ['placa', 'Placa Sola'], ['bateria', 'Batería Sola'], ['ecoflow', 'EcoFlow']];
+  function isEco(e) { return e.producto === 'ecoflow'; }
+  function prodLbl(e) { return lbl(PRODUCTOS, e.producto || 'sistema'); }
+  function teamGoalKey(who) {
+    if (who.indexOf('t:') === 0) return 'team:' + who.slice(2);
+    if (who === 'all') { var a = P[ME] && P[ME].adminOf; return 'team:' + (P[ME].titulo !== 'gerente' && a && P[a] ? a : ME); }
+    return null;
+  }
+  function canSetTeamGoal(key) {
+    var lid = key.slice(5), me = P[ME];
+    return !!me && (isMgr() || lid === ME || me.adminOf === lid);
+  }
+  function setGoal(uid, ym, obj) {
+    DB.goals[uid] = DB.goals[uid] || {}; DB.goals[uid][ym] = obj; persist();
+    if (fb) fb.set(fb.ref(fb.db, ROOT + '/goals/' + uid + '/' + ym), obj).catch(function () { toast('No se pudo guardar en la nube; queda en este teléfono.', true); });
+    render();
+  }
+  function getGoal(uid, ym) { return (DB.goals[uid] && DB.goals[uid][ym]) || {}; }
+
+  var toastT;
+  function toast(msg, err) { var t = $('toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : ''); clearTimeout(toastT); toastT = setTimeout(function () { t.className = ''; }, 3400); }
+
+  /* ---------------- Fechas ---------------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dkey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayKey() { return dkey(new Date()); }
+  function parseKey(k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmtDay(k) { var d = parseKey(k); return DIAS[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' ' + d.getFullYear(); }
+  function fmtTime(t) { if (!t) return 'Sin hora'; var p = t.split(':'), h = +p[0]; return ((h + 11) % 12 + 1) + ':' + p[1] + (h >= 12 ? ' p. m.' : ' a. m.'); }
+  function money(n) { return '$' + (Math.round(n || 0)).toLocaleString('en-US'); }
+  function inPeriod(k, per) {
+    if (per === 'todo') return true;
+    var d = parseKey(k), now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (per === 'hoy') return dkey(d) === dkey(t0);
+    if (per === 'semana') { var s = new Date(t0); s.setDate(t0.getDate() - t0.getDay()); var e = new Date(s); e.setDate(s.getDate() + 7); return d >= s && d < e; }
+    if (per === 'mes') return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    if (per === 'mespas') { var m = new Date(now.getFullYear(), now.getMonth() - 1, 1); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }
+    return true;
+  }
+  function phoneDigits(p) { return String(p || '').replace(/\D/g, ''); }
+  function waLink(p) { var d = phoneDigits(p); if (d.length === 10) d = '1' + d; return d ? 'https://wa.me/' + d : ''; }
+
+  /* ---------------- Hoja de formulario genérica ---------------- */
+  var formCfg = null, formVals = null;
+  function openForm(cfg) {
+    formCfg = cfg; formVals = {};
+    $('fTitle').textContent = cfg.title;
+    var html = '';
+    cfg.fields.forEach(function (f) {
+      formVals[f.id] = f.value == null ? '' : f.value;
+      html += '<div class="fld" data-f="' + f.id + '"><label>' + esc(f.label) + '</label>';
+      if (f.type === 'seg') {
+        html += '<div class="seg">' + f.options.map(function (o) { return '<button type="button" data-seg="' + f.id + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
+      } else if (f.type === 'select') {
+        html += '<select data-in="' + f.id + '">' + f.options.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      } else if (f.type === 'pin') {
+        html += '<input type="tel" class="pin" maxlength="4" inputmode="numeric" data-in="' + f.id + '" placeholder="••••" autocomplete="off" />';
+      } else if (f.type === 'textarea') {
+        html += '<textarea data-in="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '"></textarea>';
+      } else {
+        html += '<input type="' + f.type + '" data-in="' + f.id + '" placeholder="' + esc(f.placeholder || '') + '"' + (f.inputmode ? ' inputmode="' + f.inputmode + '"' : '') + ' autocomplete="off" />';
+      }
+      html += '</div>';
+    });
+    $('fBody').innerHTML = html;
+    cfg.fields.forEach(function (f) {
+      var el = $('fBody').querySelector('[data-in="' + f.id + '"]');
+      if (el) el.value = formVals[f.id];
+    });
+    syncSeg(); syncVis();
+    $('fSave').textContent = cfg.saveText || 'Guardar';
+    $('formOv').classList.add('open');
+  }
+  function syncSeg() {
+    $('fBody').querySelectorAll('[data-seg]').forEach(function (b) { b.classList.toggle('on', formVals[b.getAttribute('data-seg')] === b.getAttribute('data-v')); });
+  }
+  function syncVis() {
+    formCfg.fields.forEach(function (f) {
+      if (f.showIf) { var w = $('fBody').querySelector('[data-f="' + f.id + '"]'); if (w) w.hidden = !f.showIf(formVals); }
+    });
+  }
+  $('fBody').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-seg]'); if (!b) return;
+    formVals[b.getAttribute('data-seg')] = b.getAttribute('data-v'); syncSeg(); syncVis();
+  });
+  $('fBody').addEventListener('input', function (e) {
+    var id = e.target.getAttribute('data-in'); if (id) { formVals[id] = e.target.value; syncVis(); }
+  });
+  $('fBody').addEventListener('change', function (e) {
+    var id = e.target.getAttribute('data-in'); if (id) { formVals[id] = e.target.value; syncVis(); }
+  });
+  function closeForm() { $('formOv').classList.remove('open'); formCfg = null; }
+  $('fCancel').addEventListener('click', closeForm);
+  $('fSave').addEventListener('click', function () {
+    if (!formCfg) return;
+    var vals = {}; Object.keys(formVals).forEach(function (k) { vals[k] = typeof formVals[k] === 'string' ? formVals[k].trim() : formVals[k]; });
+    var cfg = formCfg;
+    Promise.resolve(cfg.onSave(vals)).then(function (err) {
+      if (err) { toast(err, true); return; }
+      if (formCfg === cfg) closeForm();
+    });
+  });
+
+  var cfYes = null;
+  function confirmBox(title, msg) {
+    return new Promise(function (res) {
+      $('cfTitle').textContent = title; $('cfMsg').textContent = msg; $('cfOv').classList.add('open');
+      cfYes = function (v) { $('cfOv').classList.remove('open'); res(v); };
+    });
+  }
+  $('cfYes').addEventListener('click', function () { if (cfYes) cfYes(true); });
+  $('cfNo').addEventListener('click', function () { if (cfYes) cfYes(false); });
+
+  /* ---------------- Leads ---------------- */
+  function uidField(def) {
+    return isLeader() ? [{ id: 'uid', label: 'A nombre de', type: 'select', options: visList().map(function (u) { return [u.id, u.name]; }), value: def }] : [];
+  }
+  function openLead(lead) {
+    var isNew = !lead;
+    lead = lead || { uid: ME, fuente: 'D2D', estado: 'nuevo' };
+    openForm({
+      title: isNew ? 'Añadir lead' : 'Editar lead', saveText: isNew ? 'Guardar lead' : 'Guardar cambios',
+      fields: [
+        { id: 'nombre', label: 'Nombre', type: 'text', value: lead.nombre, placeholder: 'Nombre y apellidos' },
+        { id: 'telefono', label: 'Número de teléfono', type: 'tel', value: lead.telefono, placeholder: '787-000-0000', inputmode: 'tel' },
+        { id: 'pueblo', label: 'Pueblo', type: 'text', value: lead.pueblo, placeholder: 'Pueblo' },
+        { id: 'fuente', label: 'Fuente', type: 'select', options: FUENTES.map(function (f) { return [f, f]; }), value: lead.fuente || 'D2D' },
+        { id: 'estado', label: 'Estado / seguimiento', type: 'select', options: ESTADOS, value: lead.estado || 'nuevo' },
+        { id: 'nota', label: 'Notas', type: 'textarea', value: lead.nota, placeholder: 'Interés, mejor hora para llamar, tipo de techo, factura de LUMA…' }
+      ].concat(uidField(lead.uid || ME)),
+      onSave: function (v) {
+        if (!v.nombre && !v.telefono) return 'Pon al menos un nombre o un teléfono.';
+        var rec = Object.assign({}, lead, { nombre: v.nombre, telefono: v.telefono, pueblo: v.pueblo, fuente: v.fuente, estado: v.estado, nota: v.nota });
+        rec.uid = (isLeader() && v.uid) || lead.uid || ME;
+        if (isNew) { rec.id = 'l_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
+        else if (rec.uid !== lead.uid) { del('leads', lead); }
+        put('leads', rec); toast(isNew ? 'Lead guardado ✓' : 'Lead actualizado ✓');
+      }
+    });
+  }
+  function csvCell(s) { s = String(s == null ? '' : s); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function visibleLeads() {
+    var vv = V(), all = ui.scope === 'all' && isLeader() ? flat('leads').filter(function (l) { return vv.indexOf(l.uid) > -1; }) : flat('leads').filter(function (l) { return l.uid === ME; });
+    var q = $('qLead').value.trim().toLowerCase(), fs = $('fSrc').value, fe = $('fEst').value, fc = $('fCons').value;
+    return all.filter(function (l) {
+      if (fs && l.fuente !== fs) return false;
+      if (fe && l.estado !== fe) return false;
+      if (fc && ui.scope === 'all' && l.uid !== fc) return false;
+      if (q && (l.nombre + ' ' + l.telefono + ' ' + l.pueblo + ' ' + l.nota).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  }
+  function renderLeads() {
+    var master = ui.scope === 'all' && isLeader();
+    $('scopeBar').hidden = !isLeader();
+    $('leadScope').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-scope') === ui.scope); });
+    $('fCons').hidden = !master;
+    var csig = V().join(',');
+    if ($('fCons').getAttribute('data-sig') !== csig) { $('fCons').innerHTML = '<option value="">Todas las personas</option>' + visList().map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join(''); $('fCons').setAttribute('data-sig', csig); }
+    $('csvBar').hidden = !master;
+    var list = visibleLeads();
+    $('leadCount').textContent = list.length;
+    var counts = {}; list.forEach(function (l) { counts[l.fuente] = (counts[l.fuente] || 0) + 1; });
+    $('srcPills').innerHTML = FUENTES.filter(function (f) { return counts[f]; }).map(function (f) { return '<span class="pill">' + esc(f) + ' <b>' + counts[f] + '</b></span>'; }).join('');
+    $('leadList').innerHTML = list.length ? list.map(function (l) {
+      var wa = waLink(l.telefono);
+      return '<div class="lead"><div class="lead-top"><div><div class="lead-name">' + esc(l.nombre || 'Sin nombre') + '</div>' +
+        '<div class="lead-meta">' + (l.telefono ? '<a href="tel:' + esc(phoneDigits(l.telefono)) + '">' + esc(l.telefono) + '</a>' : 'Sin teléfono') +
+        (l.pueblo ? ' · ' + esc(l.pueblo) : '') + '</div></div>' +
+        '<div>' + (canEdit(l) ? '<button class="icon" data-ledit="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">✎</button><button class="icon" data-ldel="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">🗑</button>' : '') + '</div></div>' +
+        '<div style="margin-top:6px"><span class="tag src">' + esc(l.fuente || '—') + '</span>' + (master ? '<span class="tag">👤 ' + esc(userName(l.uid)) + '</span>' : '') +
+        '<span class="tag">' + esc(fmtDate(l.ts)) + '</span></div>' +
+        (l.nota ? '<div class="note">' + esc(l.nota) + '</div>' : '') +
+        '<div class="lead-actions">' +
+        (canEdit(l) ? '<select data-lest="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">' + ESTADOS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === l.estado ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '<span class="tag">' + esc(lbl(ESTADOS, l.estado)) + '</span>') +
+        (wa ? '<a class="btn-small" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        (canEdit(l) ? '<button class="btn-small" data-lcal="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">📅 Agendar</button>' : '') +
+        '</div></div>';
+    }).join('') : '<div class="hint">No hay leads' + ($('qLead').value || $('fSrc').value || $('fEst').value ? ' con esos filtros.' : ' todavía. Toca “Añadir lead”.') + '</div>';
+  }
+  function fmtDate(ts) { if (!ts) return ''; var d = new Date(ts); return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function findRec(kind, uid, id) { return DB[kind][uid] && DB[kind][uid][id]; }
+
+  $('btnAddLead').addEventListener('click', function () { openLead(null); });
+  $('leadScope').addEventListener('click', function (e) { var b = e.target.closest('[data-scope]'); if (b) { ui.scope = b.getAttribute('data-scope'); renderLeads(); } });
+  ['qLead', 'fSrc', 'fEst', 'fCons'].forEach(function (id) { $(id).addEventListener('input', renderLeads); $(id).addEventListener('change', renderLeads); });
+  $('leadList').addEventListener('click', async function (e) {
+    var t = e.target, ed = t.getAttribute('data-ledit'), de = t.getAttribute('data-ldel'), ca = t.getAttribute('data-lcal');
+    var uid = t.getAttribute('data-uid');
+    if (ed) openLead(findRec('leads', uid, ed));
+    else if (de) {
+      var l = findRec('leads', uid, de); if (!l) return;
+      if (await confirmBox('Eliminar lead', '¿Eliminar a ' + (l.nombre || 'este lead') + '? No se puede deshacer.')) { del('leads', l); toast('Lead eliminado'); }
+    } else if (ca) {
+      var lead = findRec('leads', uid, ca); if (!lead) return;
+      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
+    }
+  });
+  $('leadList').addEventListener('change', function (e) {
+    var id = e.target.getAttribute('data-lest'); if (!id) return;
+    var l = findRec('leads', e.target.getAttribute('data-uid'), id); if (!l) return;
+    put('leads', Object.assign({}, l, { estado: e.target.value }));
+  });
+  $('btnCsv').addEventListener('click', function () {
+    var rows = [['Consultor', 'Nombre', 'Teléfono', 'Pueblo', 'Fuente', 'Estado', 'Notas', 'Fecha']];
+    visibleLeads().forEach(function (l) { rows.push([userName(l.uid), l.nombre, l.telefono, l.pueblo, l.fuente, lbl(ESTADOS, l.estado).replace(/^\S+\s/, ''), l.nota, fmtDate(l.ts)]); });
+    var txt = rows.map(function (r) { return r.map(csvCell).join(','); }).join('\n');
+    copyText(txt, 'Hoja copiada. Pégala en Excel o Notas.');
+  });
+  function copyText(t, msg) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast(msg || 'Copiado ✓'); } catch (_) { toast('No se pudo copiar', true); } ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast(msg || 'Copiado ✓'); }, fallback); else fallback();
+  }
+
+  /* ---------------- Calendario ---------------- */
+  function openEvent(ev, pre) {
+    var isNew = !ev;
+    var base = ev || Object.assign({ uid: ME, tipo: 'orientacion', fecha: ui.selDay || todayKey(), hora: '', estado: 'agendada' }, pre || {});
+    openForm({
+      title: isNew ? 'Añadir al calendario' : 'Editar', saveText: isNew ? 'Guardar' : 'Guardar cambios',
+      fields: [
+        { id: 'tipo', label: 'Tipo', type: 'seg', options: TIPOS, value: base.tipo },
+        { id: 'fecha', label: 'Fecha', type: 'date', value: base.fecha },
+        { id: 'hora', label: 'Hora', type: 'time', value: base.hora },
+        { id: 'persona', label: 'Cliente', type: 'text', value: base.persona, placeholder: 'Nombre del cliente' },
+        { id: 'telefono', label: 'Teléfono', type: 'tel', value: base.telefono, inputmode: 'tel' },
+        { id: 'estado', label: 'Estado', type: 'seg', options: EV_ESTADOS, value: base.estado || 'agendada' },
+        { id: 'producto', label: 'Producto', type: 'seg', options: PRODUCTOS, value: base.producto || 'sistema', showIf: function (v) { return v.tipo === 'venta'; } },
+        { id: 'epc', label: 'EPC (costo total de la venta, $)', type: 'number', value: base.epc, placeholder: '0', inputmode: 'decimal', showIf: function (v) { return v.tipo === 'venta'; } },
+        { id: 'aprob', label: 'Aprobación', type: 'seg', options: [['', 'Pendiente'], ['aprobado', 'Aprobado'], ['declinado', 'Declinado']], value: base.aprob || '', showIf: function (v) { return v.tipo !== 'visita'; } },
+        { id: 'nota', label: 'Nota', type: 'textarea', value: base.nota, placeholder: 'Dirección, detalles de la cita…' }
+      ].concat(uidField(base.uid || ME)),
+      onSave: function (v) {
+        if (!v.fecha) return 'Escoge la fecha.';
+        if (!v.persona && !v.nota) return 'Pon el nombre del cliente o una nota.';
+        var epc = v.tipo === 'venta' ? parseFloat(String(v.epc).replace(/[^\d.]/g, '')) || 0 : 0;
+        if (v.tipo === 'venta' && v.estado !== 'cancelada' && v.aprob !== 'declinado' && !epc) return 'Una venta necesita el EPC (costo total).';
+        var rec = Object.assign({}, base, { tipo: v.tipo, fecha: v.fecha, hora: v.hora, persona: v.persona, telefono: v.telefono, estado: v.estado, epc: epc, producto: v.tipo === 'venta' ? (v.producto || 'sistema') : '', aprob: v.tipo === 'visita' ? '' : (v.aprob || ''), nota: v.nota });
+        rec.uid = (isLeader() && v.uid) || base.uid || ME;
+        delete rec.leadUid;
+        if (isNew) { rec.id = 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
+        else if (rec.uid !== base.uid) { del('events', base); }
+        put('events', rec);
+        var lu = base.leadUid, li = base.leadId;
+        if (lu && li) {
+          var lead = findRec('leads', lu, li);
+          if (lead) {
+            var next = v.tipo === 'venta' && v.estado !== 'cancelada' && v.aprob !== 'declinado' ? 'vendido' : (v.estado === 'realizada' ? 'orientado' : (v.estado === 'agendada' && (lead.estado === 'nuevo' || lead.estado === 'contactado') ? 'cita' : lead.estado));
+            if (next !== lead.estado) put('leads', Object.assign({}, lead, { estado: next }));
+          }
+        }
+        ui.selDay = v.fecha; var d = parseKey(v.fecha); ui.calY = d.getFullYear(); ui.calM = d.getMonth();
+        toast('Guardado ✓'); ui.venDay = v.fecha; ui.venY = d.getFullYear(); ui.venM = d.getMonth(); render();
+      }
+    });
+  }
+  function calEvents() {
+    var uids = resolveWho($('calWho').value);
+    return flat('events').filter(function (e) { return uids.indexOf(e.uid) > -1; });
+  }
+  function evCard(e) {
+      return '<div class="lead ev t-' + e.tipo + '-b' + (e.estado === 'cancelada' ? ' cancel' : '') + '"><div class="lead-top"><div>' +
+        '<div class="when">' + esc(fmtTime(e.hora)) + ' · ' + esc(lbl(TIPOS, e.tipo)) + '</div>' +
+        '<div class="lead-name">' + esc(e.persona || 'Sin nombre') + '</div>' +
+        '<div class="lead-meta">👤 ' + esc(userName(e.uid)) + (e.telefono ? ' · <a href="tel:' + esc(phoneDigits(e.telefono)) + '">' + esc(e.telefono) + '</a>' : '') + '</div></div>' +
+        '<div>' + (canEdit(e) ? '<button class="icon" data-eedit="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">✎</button><button class="icon" data-edel="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">🗑</button>' : '') + '</div></div>' +
+        '<div style="margin-top:6px"><span class="tag">' + esc(lbl(EV_ESTADOS, e.estado)) + '</span>' + (e.aprob ? '<span class="tag">' + (e.aprob === 'aprobado' ? '✓ Aprobado' : '✗ Declinado') + '</span>' : '') + (e.tipo === 'venta' ? '<span class="tag src">' + esc(prodLbl(e)) + '</span><span class="tag src">EPC ' + money(e.epc) + '</span>' : '') + '</div>' +
+        (e.nota ? '<div class="note">' + esc(e.nota) + '</div>' : '') + '</div>';
+  }
+  function initials(name) {
+    var w = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!w.length) return '··';
+    return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+  }
+  function shortTime(t) { var p = t.split(':'), h = +p[0]; return ((h + 11) % 12 + 1) + (p[1] === '00' ? '' : ':' + p[1]) + (h >= 12 ? 'p' : 'a'); }
+  function renderCal() {
+    var sel = $('calWho');
+    fillWho(sel, 'p:' + ME);
+    sel.parentNode.hidden = V().length < 2;
+    var evs = calEvents(), byDay = {};
+    evs.forEach(function (e) { (byDay[e.fecha] = byDay[e.fecha] || []).push(e); });
+    $('calTitle').textContent = MESES[ui.calM] + ' ' + ui.calY;
+    var first = new Date(ui.calY, ui.calM, 1), start = new Date(first); start.setDate(1 - first.getDay());
+    var html = DIAS.map(function (d) { return '<div class="dow">' + d + '</div>'; }).join(''), tk = todayKey();
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start); d.setDate(start.getDate() + i);
+      var k = dkey(d), list = (byDay[k] || []).slice().sort(function (a, b) { return (a.hora || '99') < (b.hora || '99') ? -1 : 1; });
+      if (i >= 35 && d.getMonth() !== ui.calM) break;
+      html += '<button class="day' + (d.getMonth() !== ui.calM ? ' out' : '') + (k === tk ? ' today' : '') + (k === ui.selDay ? ' sel' : '') + '" data-day="' + k + '">' + d.getDate() +
+        list.slice(0, 3).map(function (e) { return '<span class="cchip c-' + e.tipo + (e.estado === 'cancelada' ? ' cx' : '') + '">' + esc(initials(e.persona)) + (e.hora ? ' ' + esc(shortTime(e.hora)) : '') + '</span>'; }).join('') +
+        (list.length > 3 ? '<span class="cmore">+' + (list.length - 3) + ' más</span>' : '') + '</button>';
+    }
+    $('calGrid').innerHTML = html;
+    if (!ui.selDay) ui.selDay = tk;
+    $('dayTitle').textContent = fmtDay(ui.selDay);
+    var day = (byDay[ui.selDay] || []).slice().sort(function (a, b) { return (a.hora || '99') < (b.hora || '99') ? -1 : 1; });
+    $('dayList').innerHTML = day.length ? day.map(evCard    ).join('') : '<div class="hint">Nada agendado este día.</div>';
+  }
+  $('calWho').addEventListener('change', function () { ui.calWho = $('calWho').value; renderCal(); });
+  $('calPrev').addEventListener('click', function () { ui.calM--; if (ui.calM < 0) { ui.calM = 11; ui.calY--; } renderCal(); });
+  $('calNext').addEventListener('click', function () { ui.calM++; if (ui.calM > 11) { ui.calM = 0; ui.calY++; } renderCal(); });
+  $('calGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-day]'); if (b) { ui.selDay = b.getAttribute('data-day'); renderCal(); } });
+  $('btnAddEv').addEventListener('click', function () { openEvent(null); });
+  async function evListClick(e) {
+    var t = e.target, ed = t.getAttribute('data-eedit'), de = t.getAttribute('data-edel'), uid = t.getAttribute('data-uid');
+    if (ed) openEvent(findRec('events', uid, ed));
+    else if (de) {
+      var ev = findRec('events', uid, de); if (!ev) return;
+      if (await confirmBox('Eliminar', '¿Eliminar esta cita? No se puede deshacer.')) { del('events', ev); toast('Eliminado'); }
+    }
+  }
+  $('dayList').addEventListener('click', evListClick);
+  $('venDayList').addEventListener('click', evListClick);
+
+
+  /* ---------------- Ventas y metas ---------------- */
+  var DOW_L = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  function ymKey(y, m) { return y + '-' + pad(m + 1); }
+  function kfmt(n) { if (n >= 1000) { var k = n / 1000; return '$' + (k % 1 ? k.toFixed(1) : k) + 'k'; } return '$' + Math.round(n); }
+  function venUids() { return resolveWho($('venWho').value); }
+  function dayStats(uids, key, evs) {
+    var o = { v: 0, epc: 0, ev: 0, eepc: 0, o: 0, a: 0, d: 0 };
+    evs.forEach(function (e) {
+      if (e.fecha !== key || e.estado === 'cancelada' || uids.indexOf(e.uid) < 0) return;
+      if (e.tipo === 'venta' && e.aprob !== 'declinado') { if (isEco(e)) { o.ev++; o.eepc += e.epc || 0; } else { o.v++; o.epc += e.epc || 0; } }
+      if (e.tipo === 'orientacion' && e.estado === 'realizada') o.o++;
+      if (e.aprob === 'aprobado') o.a++;
+      if (e.aprob === 'declinado') o.d++;
+    });
+    return o;
+  }
+  function renderVen() {
+    var sel = $('venWho');
+    $('venFilters').hidden = V().length < 2;
+    fillWho(sel, 'p:' + ME);
+    var uids = venUids(), single = uids.length === 1 ? uids[0] : null;
+    var ym = ymKey(ui.venY, ui.venM), evs = flat('events');
+    $('venTitle').textContent = MESES[ui.venM] + ' ' + ui.venY;
+
+    var mEpc = 0, mVen = 0, mEv = 0, mEe = 0, gMes = 0, gEpc = 0, A = 0, D = 0;
+    var daysIn = new Date(ui.venY, ui.venM + 1, 0).getDate();
+    var wkSum = {};
+    var who = $('venWho').value, tkey = single ? null : teamGoalKey(who);
+    var goalSrc = single ? [single] : null;
+    if (tkey) { var tg = getGoal(tkey, ym); gMes = +tg.metaMes || 0; gEpc = +tg.metaEpc || 0; }
+    else if (goalSrc) { var g0 = getGoal(single, ym); gMes = +g0.metaMes || 0; gEpc = +g0.metaEpc || 0; }
+    var first = new Date(ui.venY, ui.venM, 1), lead = (first.getDay() + 6) % 7;
+    var cells = '<div class="dow">' + DOW_L.join('</div><div class="dow">') + '</div><div class="wkh">EPC sem.</div>';
+    var tk = todayKey(), total = lead + daysIn, rows = Math.ceil(total / 7);
+    for (var r = 0; r < rows; r++) {
+      var wk = 0, wke = 0;
+      for (var c = 0; c < 7; c++) {
+        var n = r * 7 + c - lead + 1;
+        if (n < 1 || n > daysIn) { cells += '<div></div>'; continue; }
+        var k = ui.venY + '-' + pad(ui.venM + 1) + '-' + pad(n), st = dayStats(uids, k, evs);
+        wk += st.epc + st.eepc; wke += st.eepc; mEpc += st.epc; mVen += st.v; mEv += st.ev; mEe += st.eepc; A += st.a; D += st.d;
+        cells += '<button class="vday' + (k === tk ? ' today' : '') + (k === ui.venDay ? ' sel' : '') + '" data-vday="' + k + '">' + n +
+          ((st.v + st.ev) ? '<small class="v">V ' + (st.v + st.ev) + '</small>' : '') + ((st.epc + st.eepc) ? '<small class="e">' + kfmt(st.epc + st.eepc) + '</small>' : '') + (st.eepc ? '<small class="x">Eco ' + kfmt(st.eepc) + '</small>' : '') + (st.o ? '<small class="o">O ' + st.o + '</small>' : '') + '</button>';
+      }
+      cells += '<div class="wk">' + (wk ? kfmt(wk) : '—') + (wke ? '<small>Eco ' + kfmt(wke) + '</small>' : '') + '<span>SEM</span></div>';
+    }
+    $('venGrid').innerHTML = cells;
+    $('venKpis').innerHTML = [[gMes ? money(gMes) : '—', 'Meta del mes' + (tkey ? ' (equipo)' : '')], [mVen + mEv, 'Ventas logradas'], [gEpc ? money(gEpc) : '—', 'Meta EPC'], [money(mEpc + mEe), 'EPC logrado']].map(function (k) {
+      return '<div class="kpi"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>';
+    }).join('');
+    var tEpc = mEpc + mEe;
+    $('venProg').textContent = (tkey ? 'Meta del EQUIPO (propia, no suma de individuales). ' : '') + (gEpc ? 'Llevas ' + Math.round(tEpc / gEpc * 100) + '% de la meta EPC' + (tEpc >= gEpc ? ' 🎉' : ': faltan ' + money(gEpc - tEpc) + '.') : 'Aún no hay meta EPC para este mes.') + (mEe ? ' · Incluye EcoFlow ' + money(mEe) : '');
+    $('venGoalBar').hidden = single ? !inV(single) : !(tkey && canSetTeamGoal(tkey));
+    $('btnGoals').textContent = single ? '✎ Editar metas y enfoque del mes' : '✎ Editar meta del equipo';
+
+    if (!ui.venDay) ui.venDay = tk;
+    $('venDayTitle').textContent = fmtDay(ui.venDay);
+    var ds = dayStats(uids, ui.venDay, evs);
+    $('venDayKpis').innerHTML = [[ds.v + ds.ev, 'Ventas'], [money(ds.epc + ds.eepc), 'EPC'], [money(ds.eepc), 'de EcoFlow'], [ds.o, 'Orient.'], ['A ' + ds.a + ' · D ' + ds.d, 'Aprob. / Decl.']].map(function (k) {
+      return '<div class="kpi"><b style="font-size:18px">' + k[0] + '</b><span>' + k[1] + '</span></div>';
+    }).join('');
+    var list = evs.filter(function (e) { return e.fecha === ui.venDay && uids.indexOf(e.uid) > -1; }).sort(function (a, b) { return (a.hora || '99') < (b.hora || '99') ? -1 : 1; });
+    $('venDayList').innerHTML = list.length ? list.map(evCard).join('') : '<div class="hint">Nada registrado este día.</div>';
+    $('venAD').innerHTML = '<span style="color:var(--green)">✓ Aprobados ' + A + '</span><span style="color:var(--red)">✗ Declinados ' + D + '</span>';
+
+    if (single || tkey) {
+      var g = getGoal(single || tkey, ym);
+      $('venFocus').hidden = false;
+      $('venFocus').innerHTML = '<h2>Enfoque del mes</h2>' +
+        '<div><b>Meta principal</b>' + esc(g.principal || '—') + '</div><div><b>Ventas objetivo</b>' + esc(g.ventasObj || '—') + '</div><div><b>Acción clave</b>' + esc(g.accion || '—') + '</div>';
+    } else { $('venFocus').hidden = true; }
+  }
+  $('venWho').addEventListener('change', renderVen);
+  $('venPrev').addEventListener('click', function () { ui.venM--; if (ui.venM < 0) { ui.venM = 11; ui.venY--; } renderVen(); });
+  $('venNext').addEventListener('click', function () { ui.venM++; if (ui.venM > 11) { ui.venM = 0; ui.venY++; } renderVen(); });
+  $('venGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-vday]'); if (b) { ui.venDay = b.getAttribute('data-vday'); renderVen(); } });
+  $('btnAddVen').addEventListener('click', function () {
+    var ws = venUids(), w = ws.length === 1 ? ws[0] : ME;
+    openEvent(null, { fecha: ui.venDay || todayKey(), tipo: 'venta', estado: 'realizada', uid: w });
+  });
+  $('btnGoals').addEventListener('click', function () {
+    var ws2 = venUids(), uid = ws2.length === 1 ? ws2[0] : null, team = !uid;
+    if (team) { uid = teamGoalKey($('venWho').value); if (!uid || !canSetTeamGoal(uid)) { toast('Solo el líder o el administrador del equipo pone la meta del equipo.', true); return; } }
+    else if (!inV(uid)) return;
+    var ym = ymKey(ui.venY, ui.venM), g = getGoal(uid, ym);
+    openForm({
+      title: 'Metas de ' + MESES[ui.venM] + ' · ' + (team ? 'EQUIPO ' + (P[uid.slice(5)].teamName || P[uid.slice(5)].name) : userName(uid)), saveText: 'Guardar metas',
+      fields: [
+        { id: 'metaMes', label: 'Meta del mes ($)', type: 'number', value: g.metaMes, inputmode: 'decimal', placeholder: '0' },
+        { id: 'metaEpc', label: 'Meta EPC total ($)', type: 'number', value: g.metaEpc, inputmode: 'decimal', placeholder: '0' },
+        { id: 'principal', label: 'Meta principal', type: 'text', value: g.principal },
+        { id: 'ventasObj', label: 'Ventas objetivo', type: 'text', value: g.ventasObj, placeholder: 'Ej. 6 ventas' },
+        { id: 'accion', label: 'Acción clave', type: 'text', value: g.accion }
+      ],
+      onSave: function (v) {
+        setGoal(uid, ym, { metaMes: parseFloat(v.metaMes) || 0, metaEpc: parseFloat(v.metaEpc) || 0, principal: v.principal, ventasObj: v.ventasObj, accion: v.accion });
+        toast('Metas guardadas ✓');
+      }
+    });
+  });
+
+  /* ---------------- Resumen ---------------- */
+  function statsFor(uid, per) {
+    var s = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, can: 0, canEpc: 0, com: 0, comEco: 0 };
+    flat('leads').forEach(function (l) { if (l.uid === uid && l.ts && inPeriod(dkey(new Date(l.ts)), per)) s.leads++; });
+    flat('events').forEach(function (e) {
+      if (e.uid !== uid || !inPeriod(e.fecha, per)) return;
+      if (e.tipo === 'orientacion' && e.estado === 'realizada') s.ori++;
+      else if (e.tipo === 'visita' && e.estado === 'realizada') s.vis++;
+      else if (e.tipo === 'venta' && e.estado === 'cancelada') { s.can++; s.canEpc += e.epc || 0; }
+      else if (e.tipo === 'venta' && e.aprob !== 'declinado') { if (isEco(e)) { s.even++; s.eepc += e.epc || 0; } else { s.ven++; s.epc += e.epc || 0; } }
+    });
+    s.com = s.epc * RATES[level(uid)]; s.comEco = s.eepc * ECO_RATE;
+    return s;
+  }
+  function teamEpc(id, per) { var t = 0; teamMembers(id).forEach(function (x) { var q = statsFor(x, per); t += q.epc + q.eepc; }); return t; }
+  function renderRes() {
+    var per = $('resPeriod').value, leader = isLeader(), v = V();
+    var who = $('resWho');
+    fillWho(who, 'all');
+    who.hidden = !leader;
+    var uids = resolveWho(leader ? who.value : 'p:' + ME);
+    var tot = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, com: 0, comEco: 0, can: 0, canEpc: 0 };
+    uids.forEach(function (u) { var st = statsFor(u, per); Object.keys(tot).forEach(function (k) { tot[k] += st[k]; }); });
+    var wv = leader ? who.value : 'p:' + ME;
+    $('kpiTitle').textContent = wv === 'all' ? (P[ME].titulo === 'gerente' ? 'Toda la oficina' : 'Todo mi alcance') : wv.indexOf('t:') === 0 ? (P[wv.slice(2)].teamName || 'Equipo') : userName(uids[0]);
+    var close = tot.ori ? Math.round(tot.ven / tot.ori * 100) + '%' : '—';
+    $('kpis').innerHTML = [[money(tot.epc + tot.eepc), 'EPC total'], [money(tot.com + tot.comEco), 'Comisión total'], [tot.ven + tot.even, 'Ventas (' + tot.even + ' EcoFlow)'], [tot.can + (tot.can ? ' · ' + money(tot.canEpc) : ''), 'Cancelaciones', 1], [tot.ori, 'Orientaciones'], [tot.vis, 'Visitas'], [tot.leads, 'Leads'], [close, 'Ventas / orientaciones']].map(function (k) {
+      return '<div class="kpi' + (k[2] && tot.can ? ' red' : '') + '"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>';
+    }).join('');
+
+    $('teamCard').hidden = !leader;
+    if (leader) {
+      var ord = treeOrder(v);
+      var rows = ord.map(function (id) {
+        var u = P[id], st = statsFor(id, per), ind = depthIn(id, v) * 14, hasKids = (KIDS[id] || []).length > 0 && teamMembers(id).length > 1;
+        var lvlCell = canLevel(id) ? '<select data-lvl="' + id + '"><option value="novata"' + (level(id) === 'novata' ? ' selected' : '') + '>Novata 5%</option><option value="experto"' + (level(id) === 'experto' ? ' selected' : '') + '>Experto 6%</option></select>' : (level(id) === 'experto' ? 'Experto 6%' : 'Novata 5%');
+        var pinCell = id === ME ? '<span class="hint">tú</span>' : (P[id].email ? '<span class="hint">✓ Google</span>' : '<span class="hint">Sin correo</span>');
+        return '<tr><td style="padding-left:' + (8 + ind) + 'px">' + esc(u.name) + '<span class="tt">' + esc(tituloLbl(u.titulo)) + '</span>' + (u.teamName ? '<span class="teamtag">🏷 ' + esc(u.teamName) + '</span>' : '') + '</td><td>' + lvlCell + '</td>' +
+          '<td>' + st.leads + '</td><td>' + st.ori + '</td><td>' + st.vis + '</td><td>' + st.ven + '</td><td style="color:var(--red);font-weight:800">' + (st.can || '—') + '</td><td>' + money(st.epc) + '</td><td>' + money(st.eepc) + '</td><td>' + money(st.com + st.comEco) + '</td>' +
+          '<td>' + (hasKids ? '<b>' + money(teamEpc(id, per)) + '</b>'  : '—') + '</td><td>' + pinCell + '</td></tr>';
+      }).join('');
+      var all = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, com: 0, comEco: 0, can: 0, canEpc: 0 };
+      v.forEach(function (id) { var st = statsFor(id, per); Object.keys(all).forEach(function (k) { all[k] += st[k]; }); });
+      $('teamTable').innerHTML = '<tr><th>Persona</th><th>Nivel</th><th>Leads</th><th>Orient.</th><th>Visitas</th><th>Ventas</th><th style="color:var(--red)">Cancel.</th><th>EPC Sist.</th><th>EPC Eco</th><th>Comisión</th><th>EPC de su equipo</th><th>Acceso</th></tr>' + rows +
+        '<tr class="total"><td>Total (cada persona una vez)</td><td></td><td>' + all.leads + '</td><td>' + all.ori + '</td><td>' + all.vis + '</td><td>' + all.ven + '</td><td style="color:var(--red)">' + (all.can || '—') + '</td><td>' + money(all.epc) + '</td><td>' + money(all.eepc) + '</td><td>' + money(all.com + all.comEco) + '</td><td></td><td></td></tr>';
+    }
+    var isMgr2 = isMgr(), showOrg = isMgr2 || leader, orgIds = isMgr2 ? ORDER : v;
+    $('orgCard').hidden = !showOrg;
+    $('btnAddPerson').textContent = isMgr ? '＋ Añadir persona' : '＋ Añadir miembro a mi equipo';
+    if (showOrg) {
+      $('orgList').innerHTML = treeOrder(orgIds).map(function (id) {
+        var u = P[id], pa = u.parent && P[u.parent] ? P[u.parent] : null;
+        return '<div class="lead" style="margin-left:' + (depthIn(id, orgIds) * 12) + 'px"><div class="lead-top"><div><div class="lead-name">' + esc(u.name) + '<span class="tt">' + esc(tituloLbl(u.titulo)) + '</span></div>' +
+          '<div class="lead-meta">' + (pa ? 'Reporta a ' + esc(pa.name) : (u.titulo === 'gerente' ? 'Cabeza de la oficina' : '⚠ Sin equipo todavía')) + (u.teamName ? ' · 🏷 ' + esc(u.teamName) : '') + (u.adminOf && P[u.adminOf] ? ' · admin de ' + esc(P[u.adminOf].teamName || P[u.adminOf].name) : '') + '</div></div>' +
+          (isMgr || id !== ME ? '<button class="icon" data-pedit="' + esc(id) + '">✎</button>' : '') + '</div></div>';
+      }).join('');
+    }
+    var all2 = flat('events').filter(function (e) { return e.tipo === 'venta' && uids.indexOf(e.uid) > -1 && inPeriod(e.fecha, per) && (e.estado === 'cancelada' || e.aprob !== 'declinado'); })
+      .sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+    var sales = all2.filter(function (e) { return e.estado !== 'cancelada'; });
+    $('salesCount').textContent = sales.length + (all2.length - sales.length ? ' + ' + (all2.length - sales.length) + ' canc.' : '');
+    $('salesList').innerHTML = all2.length ? all2.map(function (e) {
+      var c = e.estado === 'cancelada';
+      return '<div class="lead"' + (c ? ' style="border-color:var(--red);background:#FDF1F1"' : '') + '><div class="lead-top"><div><div class="lead-name"' + (c ? ' style="color:var(--red)"' : '') + '>' + esc(e.persona || 'Sin nombre') + (c ? ' · CANCELADA' : '') + '</div><div class="lead-meta">' + esc(fmtDay(e.fecha)) + ' · ' + esc(prodLbl(e)) + ' · 👤 ' + esc(userName(e.uid)) + '</div></div>' +
+        '<div class="lead-name" style="color:' + (c ? 'var(--red);text-decoration:line-through' : 'var(--green)') + '">' + money(e.epc) + '</div></div></div>';
+    }).join('') : '<div class="hint">No hay ventas en este período.</div>';
+  }
+  function perLabel(per) { return { mes: 'Este mes', mespas: 'Mes pasado', semana: 'Esta semana', hoy: 'Hoy', todo: 'Todo' }[per] || per; }
+  function openPrint() {
+    var per = $('resPeriod').value, leader = isLeader(), wv = leader ? $('resWho').value : 'p:' + ME, uids = resolveWho(wv);
+    var evs = flat('events').filter(function (e) { return e.tipo === 'venta' && uids.indexOf(e.uid) > -1 && inPeriod(e.fecha, per); }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+    var tEpc = 0, cSol = 0, cEco = 0, nV = 0, nC = 0, nD = 0;
+    var rows = evs.map(function (e) {
+      var can = e.estado === 'cancelada', dec = !can && e.aprob === 'declinado', com = 0;
+      if (!can && !dec) { com = isEco(e) ? (e.epc || 0) * ECO_RATE : (e.epc || 0) * RATES[level(e.uid)]; tEpc += e.epc || 0; nV++; if (isEco(e)) cEco += com; else cSol += com; }
+      if (can) nC++; if (dec) nD++;
+      return '<tr' + (can || dec ? ' class="pc"' : '') + '><td>' + esc(fmtDay(e.fecha)) + '</td><td>' + esc(e.persona || '—') + '</td><td>' + esc(e.telefono || '') + '</td><td>' + esc(userName(e.uid)) + '</td><td>' + esc(prodLbl(e)) + '</td><td>' + (can ? 'Cancelada' : esc(lbl(EV_ESTADOS, e.estado))) + '</td><td>' + (e.aprob === 'aprobado' ? 'Aprobado' : e.aprob === 'declinado' ? 'Declinado' : 'Pendiente') + '</td><td>' + money(e.epc) + '</td><td>' + (can || dec ? '—' : (isEco(e) ? '9%' : Math.round(RATES[level(e.uid)] * 100) + '%')) + '</td><td>' + (can || dec ? '—' : money(com)) + '</td><td>' + esc(e.nota || '') + '</td></tr>';
+    }).join('');
+    var ym = per === 'mes' ? ymKey(new Date().getFullYear(), new Date().getMonth()) : per === 'mespas' ? (function () { var d = new Date(); d = new Date(d.getFullYear(), d.getMonth() - 1, 1); return ymKey(d.getFullYear(), d.getMonth()); })() : null;
+    var gk = uids.length === 1 ? uids[0] : teamGoalKey(wv), meta = ym && gk ? +getGoal(gk, ym).metaEpc || 0 : 0;
+    var scope = wv === 'all' ? (P[ME].titulo === 'gerente' ? 'Toda la oficina' : 'Todo mi alcance') : wv.indexOf('t:') === 0 ? (P[wv.slice(2)].teamName || 'Equipo ' + P[wv.slice(2)].name) : userName(uids[0]);
+    $('printOv').innerHTML = '<div class="pbar"><button class="btn" id="pgPrint">🖨 Imprimir / Guardar PDF</button><button class="btn btn-outline" id="pgClose">Cerrar</button></div>' +
+      '<h1>Power Solar · Reporte de ventas</h1><div class="psub">' + esc(scope) + ' · ' + esc(perLabel(per)) + ' · Generado ' + esc(new Date().toLocaleDateString('es-PR', { day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' +
+      '<div class="psum"><div><b>' + money(tEpc) + '</b>EPC total</div><div><b>' + (meta ? money(meta) : '—') + '</b>EPC meta' + (meta ? ' (' + Math.round(tEpc / meta * 100) + '% logrado)' : '') + '</div><div><b>' + nV + '</b>Ventas válidas' + (nC || nD ? ' · ' + nC + ' canc. · ' + nD + ' decl.' : '') + '</div>' +
+      '<div><b>' + money(cSol) + '</b>Comisión Solar</div><div><b>' + money(cEco) + '</b>Comisión EcoFlow (9%)</div><div><b>' + money(cSol + cEco) + '</b>Comisión total</div></div>' +
+      '<div class="scroll"><table><tr><th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Consultor</th><th>Producto</th><th>Estado</th><th>Aprob.</th><th>EPC</th><th>%</th><th>Comisión</th><th>Nota</th></tr>' + (rows || '<tr><td colspan="11">Sin ventas en este período.</td></tr>') +
+      '<tr class="pt"><td colspan="7">TOTAL (canceladas y declinadas no cuentan)</td><td>' + money(tEpc) + '</td><td></td><td>' + money(cSol + cEco) + '</td><td></td></tr></table></div>';
+    $('printOv').hidden = false;
+    $('pgPrint').onclick = function () { window.print(); };
+    $('pgClose').onclick = function () { $('printOv').hidden = true; };
+  }
+  $('btnPrint').addEventListener('click', openPrint);
+  function exportData() {
+    var v = V(), mgr = isMgr(), out = { app: 'power-solar-leads', version: 1, exported: new Date().toISOString(), from: ME, leads: {}, events: {}, goals: {}, levels: {}, people: {}, pins: {} };
+    v.forEach(function (u) {
+      ['leads', 'events'].forEach(function (k) { if (DB[k][u] && Object.keys(DB[k][u]).length) out[k][u] = DB[k][u]; });
+      if (DB.goals[u]) out.goals[u] = DB.goals[u];
+      if (DB.goals['team:' + u]) out.goals['team:' + u] = DB.goals['team:' + u];
+      if (DB.levels[u]) out.levels[u] = DB.levels[u];
+      if (DB.people[u]) out.people[u] = DB.people[u];
+      if (DB.pins[u]) out.pins[u] = DB.pins[u];
+    });
+    var n = flat('leads').filter(function (l) { return out.leads[l.uid]; }).length, m = flat('events').filter(function (l) { return out.events[l.uid]; }).length;
+    var blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'leads_power_solar_' + todayKey() + '.json';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    $('impMsg').textContent = 'Exportado: ' + n + ' leads y ' + m + ' citas/ventas de ' + v.length + ' personas.';
+  }
+  function importData(txt) {
+    var d; try { d = JSON.parse(txt); } catch (e) { $('impMsg').textContent = 'El archivo no es válido.'; return; }
+    if (!d || d.app !== 'power-solar-leads') { $('impMsg').textContent = 'Ese archivo no es una exportación de esta página.'; return; }
+    var mgr = isMgr(), cnt = { leads: 0, events: 0, skip: 0 };
+    function w(path, val) { if (fb) fb.set(fb.ref(fb.db, ROOT + '/' + path), val).catch(function () {}); }
+    Object.keys(d.people || {}).forEach(function (id) {
+      if (mgr || inV(id)) { DB.people[id] = Object.assign({}, DB.people[id] || {}, d.people[id]); w('people/' + id, DB.people[id]); }
+    });
+    rebuildOrg();
+    var ok = function (u) { return mgr || inV(u); };
+    ['leads', 'events'].forEach(function (k) {
+      Object.keys(d[k] || {}).forEach(function (u) {
+        if (!ok(u)) { cnt.skip += Object.keys(d[k][u] || {}).length; return; }
+        Object.keys(d[k][u] || {}).forEach(function (id) {
+          var r = d[k][u][id]; if (!r || !r.id) return;
+          var cur = DB[k][u] && DB[k][u][id];
+          if (cur && (cur.u || 0) >= (r.u || 0)) return;
+          DB[k][u] = DB[k][u] || {}; DB[k][u][id] = r; cnt[k]++; w(k + '/' + u + '/' + id, r);
+        });
+      });
+    });
+    Object.keys(d.goals || {}).forEach(function (u) {
+      var base = u.indexOf('team:') === 0 ? u.slice(5) : u; if (!ok(base)) return;
+      Object.keys(d.goals[u] || {}).forEach(function (ym) {
+        if (DB.goals[u] && DB.goals[u][ym]) return;
+        DB.goals[u] = DB.goals[u] || {}; DB.goals[u][ym] = d.goals[u][ym]; w('goals/' + u + '/' + ym, d.goals[u][ym]);
+      });
+    });
+    Object.keys(d.levels || {}).forEach(function (u) { if (ok(u) && !DB.levels[u]) { DB.levels[u] = d.levels[u]; w('config/levels/' + u, d.levels[u]); } });
+    if (isAdmin()) seedPeople();
+    persist(); render();
+    $('impMsg').textContent = 'Importado: ' + cnt.leads + ' leads y ' + cnt.events + ' citas/ventas nuevos o actualizados' + (cnt.skip ? ' (' + cnt.skip + ' omitidos por no estar en tu alcance)' : '') + '.';
+    toast('Datos importados ✓');
+  }
+  $('btnExport').addEventListener('click', exportData);
+  $('btnImport').addEventListener('click', function () { $('impFile').value = ''; $('impFile').click(); });
+  $('impFile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var r = new FileReader(); r.onload = function () { importData(String(r.result)); }; r.readAsText(f);
+  });
+  $('resPeriod').addEventListener('change', renderRes);
+  $('resWho').addEventListener('change', renderRes);
+  $('teamTable').addEventListener('click', async function (e) {
+    var u = e.target.getAttribute('data-rpin'); if (!u || !inV(u) || u === ME) return;
+    if (await confirmBox('Restablecer PIN', userName(u) + ' tendrá que crear un PIN nuevo la próxima vez que entre y se cerrará su sesión actual.')) {
+      delete DB.pins[u]; persist();
+      if (fb) fb.set(fb.ref(fb.db, ROOT + '/pins/' + u), null).catch(function () {});
+      toast('PIN restablecido'); render();
+    }
+  });
+  $('teamTable').addEventListener('change', function (e) { var u = e.target.getAttribute('data-lvl'); if (u && canLevel(u)) setLevel(u, e.target.value); });
+
+  /* ---------------- Perfil de equipo y estructura ---------------- */
+  function parentOptions(id) {
+    var bad = subtree(id), out = [['', '— Escoge tu equipo —']];
+    treeOrder(ORDER).forEach(function (x) { if (P[x].teamName && bad.indexOf(x) < 0) out.push([x, P[x].teamName + ' — ' + P[x].name]); });
+    return out;
+  }
+  function openProfile(uid, first) {
+    var me = P[uid], isG = me.titulo === 'gerente';
+    var fields = [];
+    if (!isG) fields.push({ id: 'parent', label: '¿A qué equipo perteneces?', type: 'select', options: parentOptions(uid), value: me.parent || '' });
+    fields.push({ id: 'teamName', label: isG ? 'Nombre de tu equipo' : 'Nombre de tu equipo (déjalo vacío si todavía no lideras uno)', type: 'text', value: me.teamName || '', placeholder: 'Ej. Juice by Gang' });
+    openForm({
+      title: first ? 'Bienvenido(a), ' + me.name.split(' ')[0] : 'Mi equipo', saveText: 'Guardar',
+      fields: fields,
+      onSave: function (v) {
+        var patch = { setup: true, teamName: v.teamName };
+        if (!isG) {
+          if (!v.parent) return 'Escoge a qué equipo perteneces.';
+          if (subtree(uid).indexOf(v.parent) > -1) return 'Ese equipo está debajo de ti; escoge otro.';
+          patch.parent = v.parent;
+        }
+        if (!v.teamName && (KIDS[uid] || []).length) return 'Tienes personas en tu equipo; no puedes quitar el nombre.';
+        setPerson(uid, patch); toast('Listo ✓');
+      }
+    });
+  }
+  $('btnProfile').addEventListener('click', function () { if (ME && P[ME]) openProfile(ME, false); });
+  function slug(name) { return String(name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'persona'; }
+  function openPerson(id) {
+    var mgr = isMgr();
+    if (id && !mgr && (!inV(id) || id === ME)) return;
+    var isNew = !id, u = id ? P[id] : { titulo: 'consultor', parent: mgr ? '' : ME, teamName: '' };
+    var pOpts = (mgr ? [['', '— Sin equipo —']] : []).concat(treeOrder(mgr ? ORDER : V()).filter(function (x) { return id ? subtree(id).indexOf(x) < 0 : true; }).map(function (x) { return [x, P[x].name + (P[x].teamName ? ' (' + P[x].teamName + ')' : '')]; }));
+    var aOpts = [['', 'Ninguno']].concat(treeOrder(ORDER).filter(function (x) { return P[x].teamName; }).map(function (x) { return [x, P[x].teamName]; }));
+    openForm({
+      title: isNew ? 'Añadir persona' : 'Editar ' + u.name, saveText: 'Guardar',
+      fields: [
+        { id: 'name', label: 'Nombre completo', type: 'text', value: u.name },
+        { id: 'titulo', label: 'Título', type: 'select', options: mgr ? TITULOS : TITULOS.filter(function (t) { return t[0] !== 'gerente'; }), value: u.titulo },
+        { id: 'parent', label: 'Reporta a (su líder directo)', type: 'select', options: pOpts, value: u.parent || '' },
+        { id: 'teamName', label: 'Nombre de su equipo (si lidera uno)', type: 'text', value: u.teamName || '' },
+        { id: 'adminOf', label: 'Es admin de (puede ver y manejar ese equipo)', type: 'select', options: aOpts, value: u.adminOf || '' },
+        { id: 'email', label: 'Correo de Google para entrar (Gmail)', type: 'text', value: u.email || '', placeholder: 'nombre@gmail.com' }
+      ].filter(function (f) { return (mgr || f.id !== 'adminOf') && (isAdmin() || f.id !== 'email'); }).concat(isNew ? [] : [{ id: 'removed', label: 'Estado', type: 'select', options: [['', 'Activo'], ['1', 'Quitar de la página (los datos se conservan)']], value: '' }]),
+      onSave: function (v) {
+        if (!v.name) return 'Pon el nombre.';
+        if (!mgr && !v.parent) return 'Escoge a quién reporta.';
+        if (!mgr && v.titulo === 'gerente') return 'Título no permitido.';
+        if (v.parent && id && subtree(id).indexOf(v.parent) > -1) return 'No puede reportar a alguien de su propio equipo.';
+        if (id && v.removed === '1' && (KIDS[id] || []).length) return 'Esa persona tiene gente a su cargo; muévelos primero.';
+        var pid = id;
+        if (isNew) { pid = slug(v.name); var base = pid, n = 2; while (P[pid] || SEED.some(function (x) { return x.id === pid; }) || (DB.people && DB.people[pid])) { pid = base + (n++); } }
+        var patch = { name: v.name, titulo: v.titulo, parent: v.parent, teamName: v.teamName };
+        if (mgr) patch.adminOf = v.adminOf;
+        if (isAdmin()) {
+          var em = String(v.email || '').trim().toLowerCase();
+          if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return 'Ese correo no se ve bien.';
+          var owner = em && DB.access[ekey(em)];
+          if (owner && owner !== pid) return 'Ese correo ya lo usa ' + userName(owner) + '.';
+          var old = (P[pid] && P[pid].email) || '';
+          if (old && old !== em) { delete DB.access[ekey(old)]; fb.set(fb.ref(fb.db, ROOT + '/access/' + ekey(old)), null).catch(function () {}); }
+          if (em) { DB.access[ekey(em)] = pid; fb.set(fb.ref(fb.db, ROOT + '/access/' + ekey(em)), pid).catch(function () { toast('No se pudo guardar el acceso.', true); }); }
+          patch.email = em;
+        }
+        if (v.removed === '1') patch.removed = true;
+        setPerson(pid, patch); toast('Guardado ✓');
+      }
+    });
+  }
+  $('btnAddPerson').addEventListener('click', function () { openPerson(null); });
+  $('orgList').addEventListener('click', function (e) { var b = e.target.closest('[data-pedit]'); if (b) openPerson(b.getAttribute('data-pedit')); });
+
+  /* ---------------- Navegación y render ---------------- */
+  function showTab(t) {
+    ui.tab = t;
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
+    $('vLeads').hidden = t !== 'leads'; $('vCal').hidden = t !== 'cal'; $('vVen').hidden = t !== 'ven'; $('vRes').hidden = t !== 'res';
+    render(); window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
+  function render() {
+    if (!ME) return;
+    $('userLabel').textContent = userName(ME) + ' · ' + tituloLbl(P[ME].titulo);
+    if (ui.tab === 'leads') renderLeads(); else if (ui.tab === 'cal') renderCal(); else if (ui.tab === 'ven') renderVen(); else renderRes();
+  }
+  function setSync(mode) { $('syncStatus').textContent = mode === 'online' ? '☁️ Sincronizado' : mode === 'offline' ? '📴 Sin señal: se guarda en el teléfono' : '💾 Solo en este teléfono'; }
+
+  /* ---------------- Sesión (Google) ---------------- */
+  function showLogin(msg, denied) {
+    $('loginMsg').textContent = msg || 'Entra con tu cuenta de Google. Solo pueden entrar las personas autorizadas.';
+    $('btnGoogle').hidden = !!denied; $('btnLogout').hidden = !denied;
+    $('login').classList.add('open');
+  }
+  function finishLogin(uid) {
+    var first = ME !== uid;
+    ME = uid; lsSet('lq_me', uid); lsSet('lq_em', MYEMAIL); $('login').classList.remove('open');
+    if (first) {
+      ui.scope = 'mine'; ['calWho', 'resWho', 'venWho', 'fCons'].forEach(function (x) { $(x).innerHTML = ''; $(x).removeAttribute('data-sig'); });
+      initFilters(); toast('Hola, ' + userName(uid).split(' ')[0] + ' ✓');
+    }
+    render();
+    if (P[uid] && !P[uid].setup && !ui.profAsked) { ui.profAsked = true; openProfile(uid, true); }
+  }
+  /* Después de cada foto de la base: ¿quién soy? */
+  function resolveMe() {
+    if (!MYKEY) return;
+    var pid = DB.access[MYKEY];
+    if (!pid && MYEMAIL === window.__ADMIN_EMAIL) {
+      pid = 'luis'; DB.access[MYKEY] = pid;
+      fb.set(fb.ref(fb.db, ROOT + '/access/' + MYKEY), pid).catch(function () {});
+      fb.set(fb.ref(fb.db, ROOT + '/admins/' + MYKEY), true).catch(function () {});
+      setPerson('luis', { email: MYEMAIL });
+    }
+    if (!pid || !P[pid]) { ME = null; showLogin('La cuenta ' + MYEMAIL + ' no está autorizada todavía. Pídele a Luis que te añada.', true); return; }
+    if (isAdmin()) seedPeople();
+    finishLogin(pid);
+  }
+  /* Copia la estructura inicial a la base para que las reglas de seguridad la conozcan */
+  function seedPeople() {
+    SEED.forEach(function (sd) {
+      var cur = DB.people[sd.id] || {}, add = {};
+      ['name', 'titulo', 'parent', 'teamName', 'adminOf'].forEach(function (k) { if (cur[k] === undefined && sd[k] !== undefined) add[k] = sd[k]; });
+      if (Object.keys(add).length) { var r = Object.assign({}, add, cur); DB.people[sd.id] = r; fb.set(fb.ref(fb.db, ROOT + '/people/' + sd.id), r).catch(function () {}); }
+    });
+  }
+  function verifySession() {}
+  $('btnGoogle').addEventListener('click', function () {
+    if (!window.__fb) { toast('Sin conexión. Intenta otra vez.', true); return; }
+    window.__fb.signIn().catch(function (e) { toast('No se pudo entrar: ' + (e && e.code || e), true); });
+  });
+  $('btnLogout').addEventListener('click', function () { window.__fb && window.__fb.signOut(); });
+  $('btnUser').addEventListener('click', async function () {
+    if (await confirmBox('Cerrar sesión', 'Vas a salir de ' + (MYEMAIL || 'tu cuenta') + '.')) {
+      lsSet('lq_me', ''); lsSet('lq_db', ''); window.__fb && window.__fb.signOut();
+    }
+  });
+
+  function initFilters() {
+    $('fSrc').innerHTML = '<option value="">Todas las fuentes</option>' + FUENTES.map(function (f) { return '<option>' + esc(f) + '</option>'; }).join('');
+    $('fEst').innerHTML = '<option value="">Todos los estados</option>' + ESTADOS.map(function (s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('');
+  }
+
+  /* ---------------- Firebase ---------------- */
+  var unsub = null;
+  function startSync() {
+    if (!window.__fbReady || !window.__fb) { setSync('local'); if (!ME) showLogin('No hay conexión con el servidor. Revisa tu señal y recarga.'); return; }
+    fb = window.__fb;
+    fb.onValue(fb.ref(fb.db, '.info/connected'), function (s) { setSync(s.val() ? 'online' : 'offline'); });
+    fb.onAuth(function (user) {
+      if (unsub) { unsub(); unsub = null; }
+      if (!user) { MYEMAIL = MYKEY = ''; ME = null; showLogin(); return; }
+      MYEMAIL = String(user.email || '').toLowerCase(); MYKEY = ekey(MYEMAIL);
+      if (lsGet('lq_em') !== MYEMAIL) { lsSet('lq_db', ''); lsSet('lq_me', ''); DB = { leads: {}, events: {}, levels: {}, goals: {}, pins: {}, people: {}, access: {}, admins: {} }; firstSnap = false; rebuildOrg(); }
+      unsub = fb.onValue(fb.ref(fb.db, ROOT), function (snap) {
+      if (merging) return;
+      var v = snap.val() || {};
+      var remote = { leads: v.leads || {}, events: v.events || {}, levels: (v.config && v.config.levels) || {}, goals: v.goals || {}, pins: {}, people: v.people || {}, access: v.access || {}, admins: v.admins || {} };
+      if (firstSnap) {
+        firstSnap = false; merging = true;
+        ['leads', 'events'].forEach(function (kind) {
+          Object.keys(DB[kind]).forEach(function (uid) {
+            Object.keys(DB[kind][uid] || {}).forEach(function (id) {
+              var r = DB[kind][uid][id];
+              if (r && !(remote[kind][uid] && remote[kind][uid][id])) {
+                remote[kind][uid] = remote[kind][uid] || {}; remote[kind][uid][id] = r;
+                fb.set(fb.ref(fb.db, ROOT + '/' + kind + '/' + uid + '/' + id), r).catch(function () {});
+              }
+            });
+          });
+        });
+      }
+      merging = false;
+      DB = remote; persist(); rebuildOrg(); snapReady = true; resolveMe(); render();
+      }, function (err) {
+        ME = null; showLogin('La cuenta ' + MYEMAIL + ' no está autorizada todavía. Pídele a Luis que te añada.', true);
+      });
+    });
+  }
+  function waitForFirebase() {
+    if (window.__fbReady !== undefined) { startSync(); return; }
+    setSync('local');
+    var done = false; function go() { if (done) return; done = true; startSync(); }
+    window.addEventListener('fb-settled', go, { once: true });
+    setTimeout(go, 5000);
+  }
+
+  /* ---------------- Arranque ---------------- */
+  var d0 = new Date(); ui.calY = d0.getFullYear(); ui.calM = d0.getMonth(); ui.selDay = todayKey(); ui.venY = d0.getFullYear(); ui.venM = d0.getMonth(); ui.venDay = todayKey();
+  loadLocal(); rebuildOrg(); initFilters();
+  var saved = lsGet('lq_me');
+  if (saved && userById(saved) && lsGet('lq_em')) { ME = saved; MYEMAIL = lsGet('lq_em'); MYKEY = ekey(MYEMAIL); render(); } else { showLogin('Conectando…'); $('btnGoogle').hidden = true; }
+  waitForFirebase();
+})();
+</script>
+
+<script type="module">
+/* Firebase: base de datos + login con Google */
+(async () => {
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
+    const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    const host = location.hostname;
+    const app = initializeApp({
+      apiKey: "AIzaSyB819Stb9q2QrCqRb0L3u29iOd9d4k3n2s",
+      authDomain: (/\.web\.app$|\.firebaseapp\.com$/.test(host)) ? host : "team-rhino-e3495.firebaseapp.com",
+      databaseURL: "https://team-rhino-e3495-default-rtdb.firebaseio.com",
+      projectId: "team-rhino-e3495",
+      storageBucket: "team-rhino-e3495.firebasestorage.app",
+      messagingSenderId: "167519979638",
+      appId: "1:167519979638:web:eba570c6733c665a393757",
+    });
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    window.__fb = {
+      db: getDatabase(app), ref, set,
+      onValue: (r, ok, bad) => onValue(r, ok, bad || (() => {})),
+      onAuth: (cb) => onAuthStateChanged(auth, cb),
+      signIn: () => signInWithPopup(auth, provider).catch((e) => {
+        if (e && /popup-blocked|operation-not-supported|cancelled-popup/.test(e.code || "")) return signInWithRedirect(auth, provider);
+        throw e;
+      }),
+      signOut: () => signOut(auth),
+    };
+    window.__fbReady = true;
+  } catch (e) {
+    console.error("Firebase no disponible:", e);
+    window.__fbReady = false;
+  }
+  window.dispatchEvent(new Event("fb-settled"));
+})();
+</script>
+</body>
+</html>

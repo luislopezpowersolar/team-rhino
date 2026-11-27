@@ -1,0 +1,6 @@
+node_modules/
+.firebase/
+*.log
+*.json.bak
+export*.json
+leads_power_solar_*.json
