@@ -729,11 +729,26 @@ function toast(msg, isError) {
   toast._t = setTimeout(() => { t.style.display = "none"; }, 4500);
 }
 
+/* Satélite HD (Esri World Imagery, nítido hasta zoom 19). Si falla en la red, cae solo a USGS. */
+const satHD = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19, attribution: "Esri, Maxar, Earthstar Geographics" });
+const roadsHD = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19, pane: "overlayPane" });
+const labelsHD = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20, maxNativeZoom: 19, pane: "overlayPane" });
+let hdErrors = 0, hdOk = 0, hdFailed = false, currentLayer = "calles";
+satHD.on("tileload", () => { hdOk++; });
+satHD.on("tileerror", () => {
+  hdErrors++;
+  if (!hdFailed && hdErrors >= 6 && hdOk < 3) {
+    hdFailed = true;
+    toast("El satélite HD no carga en esta red. Cambié al satélite básico.", true);
+    if (currentLayer !== "calles") setLayer(currentLayer);
+  }
+});
 function setLayer(name) {
-  [calles, satelite, hibrido].forEach(l => map.removeLayer(l));
+  currentLayer = name;
+  [calles, satelite, hibrido, satHD, roadsHD, labelsHD].forEach(l => map.removeLayer(l));
   if (name === "calles") calles.addTo(map);
-  if (name === "satelite") satelite.addTo(map);
-  if (name === "hibrido") hibrido.addTo(map);
+  if (name === "satelite") (hdFailed ? satelite : satHD).addTo(map);
+  if (name === "hibrido") { if (hdFailed) hibrido.addTo(map); else { satHD.addTo(map); roadsHD.addTo(map); labelsHD.addTo(map); } }
 }
 
 /* ---------------- Custom icons ---------------- */
@@ -771,9 +786,50 @@ function checkinIcon(color) {
 }
 function meIcon() {
   return L.divIcon({
-    className: "", html: `<div style="width:20px;height:20px;background:#1E88E5;border:3px solid white;border-radius:50%;box-shadow:0 0 0 3px rgba(30,136,229,.35), 0 2px 6px rgba(0,0,0,.3);"></div>`,
-    iconSize: [20,20], iconAnchor: [10,10]
+    className: "", html: `<div style="position:relative;width:64px;height:64px;">
+      <div class="me-cone" style="position:absolute;inset:0;display:none;transform-origin:50% 50%;">
+        <div style="position:absolute;left:50%;top:0;width:0;height:0;transform:translateX(-50%);border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:32px solid rgba(30,136,229,.38);"></div>
+      </div>
+      <div style="position:absolute;left:22px;top:22px;width:20px;height:20px;background:#1E88E5;border:3px solid white;border-radius:50%;box-sizing:border-box;box-shadow:0 0 0 3px rgba(30,136,229,.35), 0 2px 6px rgba(0,0,0,.3);"></div>
+    </div>`,
+    iconSize: [64,64], iconAnchor: [32,32]
   });
+}
+/* Dirección (brújula del teléfono; si no hay, el rumbo del GPS al caminar) */
+let meHeading = null, headingRaf = 0, compassOn = false;
+function paintHeading() {
+  headingRaf = 0;
+  const el = meMarker && meMarker.getElement && meMarker.getElement();
+  const cone = el && el.querySelector(".me-cone");
+  if (!cone) return;
+  if (meHeading === null || isNaN(meHeading)) { cone.style.display = "none"; return; }
+  cone.style.display = "block";
+  cone.style.transform = "rotate(" + meHeading + "deg)";
+}
+function setHeading(h) {
+  if (h === null || isNaN(h)) return;
+  const scr = (screen.orientation && typeof screen.orientation.angle === "number") ? screen.orientation.angle : (window.orientation || 0);
+  meHeading = ((h + scr) % 360 + 360) % 360;
+  if (!headingRaf) headingRaf = requestAnimationFrame(paintHeading);
+}
+function onOrient(e) {
+  if (typeof e.webkitCompassHeading === "number") { compassOn = true; setHeading(e.webkitCompassHeading); return; }
+  if (e.absolute && typeof e.alpha === "number") { compassOn = true; setHeading(360 - e.alpha); }
+}
+async function startCompass() {
+  try {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== "granted") { toast("Sin permiso de brújula: la flecha solo se moverá cuando camines.", true); return; }
+    }
+  } catch (e) {}
+  window.addEventListener("deviceorientationabsolute", onOrient, true);
+  window.addEventListener("deviceorientation", onOrient, true);
+}
+function stopCompass() {
+  window.removeEventListener("deviceorientationabsolute", onOrient, true);
+  window.removeEventListener("deviceorientation", onOrient, true);
+  meHeading = null; compassOn = false;
 }
 function searchIcon() {
   return L.divIcon({
@@ -883,6 +939,7 @@ function toggleMyLocation() {
   if (myLocationWatchId !== null) {
     navigator.geolocation.clearWatch(myLocationWatchId);
     myLocationWatchId = null;
+    stopCompass();
     if (meMarker) { map.removeLayer(meMarker); meMarker = null; }
     if (meAccuracyCircle) { map.removeLayer(meAccuracyCircle); meAccuracyCircle = null; }
     btn.classList.remove("armed");
@@ -891,6 +948,7 @@ function toggleMyLocation() {
     return;
   }
   if (!navigator.geolocation) { toast("Tu navegador no soporta geolocalización.", true); return; }
+  startCompass();
   btn.classList.add("armed");
   btn.textContent = "⏹ Detener";
   let first = true;
@@ -909,6 +967,8 @@ function toggleMyLocation() {
       meAccuracyCircle.setLatLng([latitude, longitude]);
       meAccuracyCircle.setRadius(accuracy);
     }
+    if (!compassOn && typeof pos.coords.heading === "number" && !isNaN(pos.coords.heading) && (pos.coords.speed || 0) > 0.8) setHeading(pos.coords.heading);
+    paintHeading();
     if (first) { map.setView([latitude, longitude], 17); first = false; }
   }, () => {
     toast("No se pudo obtener tu ubicación en vivo. Revisa que el permiso de ubicación esté activado para este sitio.", true);
