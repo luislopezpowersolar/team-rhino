@@ -1,0 +1,51 @@
+# Team Rhino — contexto para Claude Code
+
+Habla siempre en español de Puerto Rico. El dueño es Luis Ángel López (consultor de Power Solar, admin de la app). Trabaja desde iPad y desde una PC con Windows. No es programador: explica en lenguaje simple, dale comandos exactos y confirma antes de cambios que no se pueden deshacer.
+
+## Qué es
+App de leads, calendario y ventas de la oficina de Moca de Power Solar (Team Rhino, gerente Isaac Soto). Un solo archivo: `public/index.html` (HTML + CSS + JS sin build). Firebase Realtime Database + Firebase Auth (Google) + Firebase Hosting, proyecto `team-rhino-e3495`.
+
+- Link real: https://team-rhino-e3495.web.app
+- Versión de prueba: https://team-rhino-e3495.web.app/?prueba (franja naranja; datos en `/prueba`, separados de los reales en `/leadsapp`)
+- Link viejo (de Isaac, otro Firebase): moca-calendario.netlify.app. Sigue en uso hasta el lanzamiento.
+
+## Publicar
+Desde la PC (PowerShell), en `C:\Users\XCIX\team-rhino`:
+```
+git pull
+firebase deploy
+```
+Nunca correr `firebase init` (sobrescribe la configuración).
+
+## Datos (`ROOT` = `leadsapp` o `prueba`)
+- `leads/{uid}/{id}`: nombre, telefono, pueblo, fuente, estado (nuevo, contactado, cita, orientado, vendido, perdido), nota, ts
+- `events/{uid}/{id}`: tipo (orientacion, visita, venta), fecha `YYYY-MM-DD`, hora, persona, telefono, estado (agendada, realizada, cancelada), aprob (''/aprobado/declinado), producto (sistema, placa, bateria, ecoflow), epc, fuente, pueblo, leadId
+- `goals/{uid | team:uid}/{YYYY-MM}`: metaMes ($ comisión), metaEpc, ventasObj (texto), principal, accion
+- `config/levels/{uid}`: novata | experto
+- `people/{id}`: name, titulo (gerente, sublider, prosp_sublider, prosp_lider, consultor), parent, teamName, adminOf, email
+- `access/{email con . → ,}`: id de persona. `admins/{email}`: true
+- Los archivos exportados (`leads_power_solar_*.json`) tienen datos de clientes. Nunca subirlos al repo.
+
+## Reglas de negocio
+- EPC = costo total de la venta. Comisión = EPC × 5% (novata) o 6% (experto). EcoFlow siempre 9%.
+- Venta válida: tipo venta, no cancelada, no declinada (las "agendada" cuentan, así lo hacía la app original).
+- Un equipo = líder + quien le reporta directo. El EPC de una persona cuenta para su equipo y el de su líder directo, no más arriba. El gerente ve todo.
+- Admin (Luis, `luislopezpowersolar@gmail.com`) ve toda la oficina y da acceso poniendo el Gmail de cada persona en Resumen → Estructura → Editar.
+- Estructura actual: Isaac (gerente, Team Rhino) → Wilson Ramírez (sub-líder, Juice by Gang) → José "Chelo" Taveras (sub-líder, Jukeo Power) → Luis y otros.
+
+## Seguridad
+`database.rules.json` se genera con `python tools/make_rules.py luislopezpowersolar@gmail.com > database.rules.json`. No editarlo a mano. Limitación conocida: cualquier miembro autorizado puede leer toda la oficina (las escrituras sí están limitadas por jerarquía). Arreglarlo requiere reorganizar los datos por persona.
+
+## Plan (acordado con Luis, nov 2026)
+1. Base: login Google, reglas, prueba, mudanza de datos. HECHO. Falta: poner el Gmail de cada persona y lanzar en el link real (importar el .json en `/leadsapp`).
+3. Dashboard en Resumen: metas, embudo, fuente/pueblo, Solar vs EcoFlow, tendencia semanal, ranking (solo cierres), filtros, Excel. HECHO, en revisión.
+2. Día a día (siguiente): pantalla "Hoy" (citas en orden con botón de Google Maps, lista "Hoy toca enviar"), calendario en el teléfono (.ics, alerta 1 hora antes), botones de WhatsApp con mensaje listo (wa.me, gratis): recordatorio 24h y 2h, seguimiento 1-3-7-14 días para leads "Lo va a pensar"/"No contestó", referidos el día de la firma y de la instalación. Escribir los mensajes con Luis antes de construir.
+4. Email diario 7:30am a cada consultor (GitHub Actions + Gmail).
+5. Zoho: fuera por ahora.
+
+Presupuesto: $0. Mapa D2D (estrategiapuertapuerta.netlify.app) queda fuera de este proyecto.
+
+## Cómo trabajar
+- Hacer cambios primero para la versión de prueba y pedirle a Luis que pruebe en `?prueba`.
+- Mantener el archivo único y sin dependencias externas (excepto Firebase y SheetJS para el Excel).
+- Probar la sintaxis de los scripts antes de hacer commit.
