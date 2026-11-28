@@ -273,6 +273,7 @@
       <button data-layer="satelite">Satélite</button>
       <button data-layer="hibrido">Híbrido</button>
     </div>
+    <div class="seg"><button id="btnTerritorio" title="Dibujar un territorio y asignarlo a un duo">🗺 Territorio</button><select id="heatSel" title="Mapa de calor" style="border:none;background:transparent;font-weight:700;"><option value="">🔥 Calor: no</option><option value="interes">🔥 Interesados</option><option value="ventas">🔥 Ventas</option><option value="quemada">🔥 Tocadas (30 días)</option></select></div>
     <div class="seg"><button id="btnCatastro" title="Linderos y número de catastro (CRIM)">📐 Catastro</button></div>
     <button id="panelToggle">☰ Panel</button>
   </div>
@@ -420,6 +421,12 @@
     <main id="mapwrap">
       <div id="map"></div>
       <div id="hintBanner"></div>
+      <div id="terrBar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:60px;z-index:1000;background:#1B2A4A;color:#fff;padding:8px 10px;border-radius:14px;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px;font-weight:700;">
+        <span id="terrCount">0 puntos</span>
+        <button id="terrUndo" style="margin-left:8px;border:none;border-radius:8px;padding:6px 10px;">↶</button>
+        <button id="terrDone" style="border:none;border-radius:8px;padding:6px 10px;background:#3A9D6E;color:#fff;font-weight:800;">✓ Terminar</button>
+        <button id="terrCancel" style="border:none;border-radius:8px;padding:6px 10px;background:#C24E4E;color:#fff;">✕</button>
+      </div>
       <div id="tileWarning"></div>
       <div id="toast"></div>
       <div id="routeBar">
@@ -839,7 +846,7 @@ function initRealtimeSync() {
     }, () => gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true));
   });
   function startListeners() {
-    onValue(ref(db, D2D + "duos"), (snap) => { duos = toArr(snap.val()); renderDuoList(); renderRoutes(); renderRouteList(); });
+    onValue(ref(db, D2D + "duos"), (snap) => { duos = toArr(snap.val()); renderDuoList(); renderRoutes(); renderRouteList(); renderTerritorios(); });
     onValue(ref(db, D2D + "areas"), (snap) => { areas = toArr(snap.val()); if (areas.length === 0) areas = DEFAULT_AREAS.slice(); renderAreas(); runCalculator(); });
     onValue(ref(db, D2D + "rutas"), (snap) => { rutas = toArr(snap.val()); renderRoutes(); renderRouteList(); });
     onValue(ref(db, D2D + "parking"), (snap) => { parking = snap.val() || null; renderParking(); });
@@ -864,6 +871,7 @@ function initRealtimeSync() {
       if (on) { flushOutbox(); if (c) c.hidden = true; } else netT = setTimeout(() => { if (c) c.hidden = false; }, 4000);
     });
     onValue(ref(db, ROOT + "/d2dstatus"), (snap) => { STATUS = snap.val() || {}; renderPuertas(); });
+    onValue(ref(db, D2D + "territorios"), (snap) => { territorios = toArr(snap.val()); renderTerritorios(); });
     onValue(ref(db, ROOT + "/d2dcita"), (snap) => { CITAS = snap.val() || {}; renderPuertas(); renderCitasPanel(); });
     onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
     onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); });
@@ -1525,7 +1533,7 @@ function renderPuertas() {
     });
   });
 
-  renderEmbudo();
+  renderEmbudo(); renderHeat();
   const box = document.getElementById("doorStats");
   const puertasHoy = puertasHoyList();
   if (puertasHoy.length === 0) {
@@ -2693,6 +2701,107 @@ document.getElementById("btnReset").addEventListener("click", async () => {
   renderAreas(); renderDuoList(); renderRoutes(); renderRouteList(); renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList(); runCalculator();
   toast("Todos los datos fueron borrados.");
 });
+
+/* ---------------- Territorios ---------------- */
+let territorios = [], terrLayer = L.layerGroup().addTo(map), terrDraw = null;
+function canManageTerr() { const t = PEOPLE[ME] && PEOPLE[ME].titulo; return isAdmin() || t === "lider_prom" || t === "gerente"; }
+function inPoly(lat, lng, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const yi = pts[i][0], xi = pts[i][1], yj = pts[j][0], xj = pts[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function terrStats(t) {
+  const ins = puertas.filter(p => inPoly(p.lat, p.lng, t.points));
+  const last = ins.reduce((m, p) => Math.max(m, new Date(p.timestamp).getTime() || 0), 0);
+  return { n: ins.length, interes: ins.filter(p => p.contesto === "si" && p.interes === "interesado").length, ventas: ins.filter(p => { const st = calLeadOf(p); return st && st.estado === "vendido"; }).length, retocar: ins.filter(p => knockState(p).t === "retocar").length, last };
+}
+function renderTerritorios() {
+  terrLayer.clearLayers();
+  territorios.forEach(t => {
+    if (!t || !t.points || t.points.length < 3) return;
+    const duo = duoById(t.duoId), color = (duo && duo.color) || "#5A3E9E";
+    const poly = L.polygon(t.points, { color, weight: 2, dashArray: "6 4", fillOpacity: 0.06 }).addTo(terrLayer);
+    poly.bindTooltip(t.nombre + (duo ? " · " + duo.nombre : ""), { sticky: true });
+    poly.on("click", (e) => {
+      if (mode !== "ver" || catastroOn) return;
+      const st = terrStats(t), dias = st.last ? Math.floor((Date.now() - st.last) / 86400000) : null;
+      const fresc = st.n === 0 ? "🌱 Virgen: nadie ha tocado aquí" : dias > 60 ? "🌱 Descansada: " + dias + " días sin tocar" : dias <= 14 ? "🔥 Trabajada hace " + dias + " días" : "Última visita hace " + dias + " días";
+      L.popup().setLatLng(e.latlng).setContent(`<div class="popup-card"><h4>🗺 ${t.nombre}</h4><div class="role">${duo ? duo.nombre : "Sin duo asignado"}</div>
+        <div class="field">${fresc}</div>
+        <div class="field"><b>Puertas:</b> ${st.n} · <b>Interesados:</b> ${st.interes} · <b>Ventas:</b> ${st.ventas}</div>
+        ${st.retocar ? `<div class="field"><b>🔁 Para volver a tocar:</b> ${st.retocar}</div>` : ""}
+        ${canManageTerr() ? `<div class="popup-actions"><button id="terrEdit">✎ Asignar</button><button id="terrDel">Eliminar</button></div>` : ""}</div>`).openOn(map);
+      setTimeout(() => {
+        const ed = document.getElementById("terrEdit"), dl = document.getElementById("terrDel");
+        if (ed) ed.onclick = async () => { const r = await terrForm(t); if (r) { Object.assign(t, r); await saveTerritorio(t); map.closePopup(); } };
+        if (dl) dl.onclick = async () => { if (await openModal({ title: "Eliminar territorio", message: "¿Eliminar " + t.nombre + "? Las puertas no se tocan.", confirmText: "Eliminar", danger: true })) { await fbSave("territorios/" + t.id, null); map.closePopup(); } };
+      }, 50);
+    });
+  });
+}
+async function terrForm(t) {
+  const res = await openModal({ title: t && t.id ? "Territorio" : "Nuevo territorio", fields: [
+    { id: "nombre", label: "Nombre (ej. Bo. Borinquen, Aguadilla)", value: (t && t.nombre) || "" },
+    { id: "duoId", label: "Asignado al duo", type: "select", options: [{ value: "", label: "Sin asignar" }].concat(duos.map(d => ({ value: d.id, label: d.nombre }))), value: (t && t.duoId) || "" },
+  ] });
+  if (!res || !res.nombre.trim()) return null;
+  return { nombre: res.nombre.trim(), duoId: res.duoId };
+}
+async function saveTerritorio(t) { await fbSave("territorios/" + t.id, t); }
+function terrRedraw() {
+  if (terrDraw.line) map.removeLayer(terrDraw.line);
+  terrDraw.line = terrDraw.points.length ? L.polygon(terrDraw.points, { color: "#F2994A", weight: 3, fillOpacity: 0.1 }).addTo(map) : null;
+  document.getElementById("terrCount").textContent = terrDraw.points.length + " punto" + (terrDraw.points.length === 1 ? "" : "s");
+}
+function terrStop() { if (terrDraw && terrDraw.line) map.removeLayer(terrDraw.line); terrDraw = null; document.getElementById("terrBar").style.display = "none"; hintBanner.style.display = "none"; document.getElementById("btnTerritorio").classList.remove("active"); if (mode === "territorio") setMode("ver"); }
+document.getElementById("btnTerritorio").addEventListener("click", async () => {
+  if (!canManageTerr()) { toast("Solo el líder de promotores, el gerente o el admin dibujan territorios.", true); return; }
+  if (terrDraw) { terrStop(); return; }
+  await setMode("ver"); mode = "territorio";
+  terrDraw = { points: [], line: null };
+  document.getElementById("btnTerritorio").classList.add("active");
+  document.getElementById("terrBar").style.display = "flex";
+  hintBanner.textContent = "Toca las esquinas del territorio, una por una. Luego dale a ✓ Terminar."; hintBanner.style.display = "block";
+  terrRedraw();
+});
+document.getElementById("terrUndo").addEventListener("click", () => { if (terrDraw) { terrDraw.points.pop(); terrRedraw(); } });
+document.getElementById("terrCancel").addEventListener("click", terrStop);
+document.getElementById("terrDone").addEventListener("click", async () => {
+  if (!terrDraw || terrDraw.points.length < 3) { toast("Necesitas al menos 3 esquinas.", true); return; }
+  const pts = terrDraw.points.slice();
+  const choca = territorios.filter(t => t && t.points && (pts.some(q => inPoly(q[0], q[1], t.points)) || t.points.some(q => inPoly(q[0], q[1], pts))));
+  if (choca.length && !(await openModal({ title: "Se solapa con otro territorio", message: "Choca con: " + choca.map(t => t.nombre).join(", ") + ". ¿Guardarlo de todas formas?", confirmText: "Guardar igual" }))) return;
+  const r = await terrForm(null); if (!r) return;
+  const t = Object.assign({ id: "terr_" + Date.now(), points: pts, por: ME, creado: new Date().toISOString() }, r);
+  await saveTerritorio(t); terrStop(); toast("Territorio guardado ✓");
+});
+map.on("click", (e) => { if (mode === "territorio" && terrDraw) { terrDraw.points.push([e.latlng.lat, e.latlng.lng]); terrRedraw(); } });
+
+/* ---------------- Mapa de calor (cuadros de ~250 m) ---------------- */
+let heatLayer = L.layerGroup().addTo(map), heatMode = "";
+function renderHeat() {
+  heatLayer.clearLayers(); if (!heatMode) return;
+  const S = 0.0025, cells = {}, now = Date.now();
+  puertas.forEach(p => {
+    let w = 0;
+    if (heatMode === "interes") w = (p.contesto === "si" && p.interes === "interesado") ? 1 : 0;
+    else if (heatMode === "ventas") { const st = calLeadOf(p); w = st && st.estado === "vendido" ? 1 : 0; }
+    else if (heatMode === "quemada") w = (now - (new Date(p.timestamp).getTime() || 0)) < 30 * 86400000 ? 1 : 0;
+    if (!w) return;
+    const k = Math.floor(p.lat / S) + ":" + Math.floor(p.lng / S); cells[k] = (cells[k] || 0) + w;
+  });
+  const max = Math.max(1, ...Object.values(cells));
+  const col = heatMode === "quemada" ? "#C24E4E" : heatMode === "ventas" ? "#1B2A4A" : "#3A9D6E";
+  Object.keys(cells).forEach(k => {
+    const [a, b] = k.split(":").map(Number), v = cells[k];
+    L.rectangle([[a * S, b * S], [(a + 1) * S, (b + 1) * S]], { stroke: false, fillColor: col, fillOpacity: 0.15 + 0.55 * (v / max), interactive: true })
+      .bindTooltip(v + (heatMode === "quemada" ? " puertas tocadas" : heatMode === "ventas" ? " ventas" : " interesados")).addTo(heatLayer);
+  });
+}
+document.getElementById("heatSel").addEventListener("change", function () { heatMode = this.value; renderHeat(); if (heatMode === "quemada") toast("Rojo = tocado en los últimos 30 días. Lo que no tiene color está libre."); });
 
 /* ---------------- Embudo D2D ---------------- */
 const DIAS_SEM = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
