@@ -229,6 +229,7 @@
   <div class="filters" style="grid-template-columns:1fr">
     <select id="calWho"></select>
   </div>
+  <section class="card" id="pendCard" hidden style="border:2px solid var(--orange)"><h2>⏳ Citas de promotores por confirmar</h2><div class="hint" style="margin-top:0">Ábrela, revisa la hora y márcala Confirmada (o muévela). En rojo: más de 4 horas sin confirmar.</div><div id="pendList"></div></section>
   <section class="card">
     <div class="calhead">
       <button class="btn-small" id="calPrev">◀</button>
@@ -510,6 +511,7 @@
     DB[kind][rec.uid][rec.id] = rec;
     persist();
     if (fb) fb.set(fb.ref(fb.db, ROOT + '/' + kind + '/' + rec.uid + '/' + rec.id), rec).catch(function () { toast('No se pudo guardar en la nube; queda en este teléfono.', true); });
+    if (fb && kind === 'events' && rec.puertaId) fb.set(fb.ref(fb.db, ROOT + '/d2dcita/' + rec.puertaId), { estado: rec.estado === 'cancelada' ? 'cancelada' : rec.porConfirmar ? 'por_confirmar' : (rec.reprog ? 'reprogramada' : 'confirmada'), fecha: rec.fecha, hora: rec.hora || '', uid: rec.uid, eventId: rec.id, promotor: rec.promotor || '', cliente: rec.persona || '', ts: rec.ts || Date.now(), u: Date.now() }).catch(function () {});
     if (fb && kind === 'leads' && rec.puertaId) fb.set(fb.ref(fb.db, ROOT + '/d2dstatus/' + rec.puertaId), { estado: rec.estado, uid: rec.uid, leadId: rec.id, u: Date.now() }).catch(function () {});
     render();
   }
@@ -764,7 +766,7 @@
         { id: 'epc', label: 'EPC (costo total de la venta, $)', type: 'number', value: base.epc, placeholder: '0', inputmode: 'decimal', showIf: function (v) { return v.tipo === 'venta'; } },
         { id: 'aprob', label: 'Aprobación', type: 'seg', options: [['', 'Pendiente'], ['aprobado', 'Aprobado'], ['declinado', 'Declinado']], value: base.aprob || '', showIf: function (v) { return v.tipo !== 'visita'; } },
         { id: 'nota', label: 'Nota', type: 'textarea', value: base.nota, placeholder: 'Dirección, detalles de la cita…' }
-      ].concat(uidField(base.uid || ME)),
+      ].concat(base.porConfirmar !== undefined ? [{ id: 'confirm', label: 'Cita del promotor' + (base.promotor ? ' (' + userName(base.promotor) + ')' : ''), type: 'seg', options: [['no', '⏳ Por confirmar'], ['si', '✓ Confirmada']], value: base.porConfirmar ? 'no' : 'si' }] : []).concat(uidField(base.uid || ME)),
       onSave: function (v) {
         if (!v.fecha) return 'Escoge la fecha.';
         if (!v.persona && !v.nota) return 'Pon el nombre del cliente o una nota.';
@@ -773,6 +775,10 @@
         if (v.tipo === 'venta' && (isNew || base.tipo !== 'venta') && (!v.fuente || !String(v.pueblo || '').trim())) return 'Pon la fuente y el pueblo de la venta.';
         var rec = Object.assign({}, base, { tipo: v.tipo, fecha: v.fecha, hora: v.hora, persona: v.persona, telefono: v.telefono, estado: v.estado, epc: epc, producto: v.tipo === 'venta' ? (v.producto || 'sistema') : '', aprob: v.tipo === 'visita' ? '' : (v.aprob || ''), nota: v.nota, fuente: v.tipo === 'venta' ? (v.fuente || base.fuente || '') : (base.fuente || ''), pueblo: v.tipo === 'venta' ? normTown(v.pueblo) : (base.pueblo || '') });
         rec.uid = (isLeader() && v.uid) || base.uid || ME;
+        if (base.porConfirmar !== undefined) {
+          rec.porConfirmar = v.confirm !== 'si';
+          if (base.porConfirmar && !rec.porConfirmar && (v.fecha !== base.fecha || (v.hora || '') !== (base.hora || ''))) rec.reprog = true;
+        }
         delete rec.leadUid;
         if (isNew) { rec.id = 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
         else if (rec.uid !== base.uid) { del('events', base); }
@@ -797,7 +803,7 @@
   function evCard(e) {
       return '<div class="lead ev t-' + e.tipo + '-b' + (e.estado === 'cancelada' ? ' cancel' : '') + '"><div class="lead-top"><div>' +
         '<div class="when">' + esc(fmtTime(e.hora)) + ' · ' + esc(lbl(TIPOS, e.tipo)) + '</div>' +
-        '<div class="lead-name">' + esc(e.persona || 'Sin nombre') + '</div>' +
+        '<div class="lead-name">' + esc(e.persona || 'Sin nombre') + (e.porConfirmar ? ' <span class="badge" style="background:' + (Date.now() - (e.ts || 0) > 4 * 3600 * 1000 ? 'var(--red);color:#fff' : 'var(--orange)') + '">⏳ Por confirmar</span>' : '') + (e.promotor ? ' <span class="badge" style="background:var(--ice);color:var(--navy)">🚪 ' + esc(userName(e.promotor)) + '</span>' : '') + '</div>' +
         '<div class="lead-meta">👤 ' + esc(userName(e.uid)) + (e.telefono ? ' · <a href="tel:' + esc(phoneDigits(e.telefono)) + '">' + esc(e.telefono) + '</a>' : '') + '</div></div>' +
         '<div>' + (canEdit(e) ? '<button class="icon" data-eedit="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">✎</button><button class="icon" data-edel="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">🗑</button>' : '') + '</div></div>' +
         '<div style="margin-top:6px"><span class="tag">' + esc(lbl(EV_ESTADOS, e.estado)) + '</span>' + (e.aprob ? '<span class="tag">' + (e.aprob === 'aprobado' ? '✓ Aprobado' : '✗ Declinado') + '</span>' : '') + (e.tipo === 'venta' ? '<span class="tag src">' + esc(prodLbl(e)) + '</span><span class="tag src">EPC ' + money(e.epc) + '</span>' : '') + '</div>' +
@@ -809,7 +815,13 @@
     return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
   }
   function shortTime(t) { var p = t.split(':'), h = +p[0]; return ((h + 11) % 12 + 1) + (p[1] === '00' ? '' : ':' + p[1]) + (h >= 12 ? 'p' : 'a'); }
+  function renderPend() {
+    var v = V(), list = flat('events').filter(function (e) { return e.porConfirmar && e.estado !== 'cancelada' && v.indexOf(e.uid) > -1; }).sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+    $('pendCard').hidden = !list.length;
+    $('pendList').innerHTML = list.map(evCard).join('');
+  }
   function renderCal() {
+    renderPend();
     var sel = $('calWho');
     fillWho(sel, 'p:' + ME);
     sel.parentNode.hidden = V().length < 2;
@@ -846,6 +858,7 @@
     }
   }
   $('dayList').addEventListener('click', evListClick);
+  $('pendList').addEventListener('click', evListClick);
   $('venDayList').addEventListener('click', evListClick);
 
 

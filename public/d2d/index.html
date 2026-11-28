@@ -339,6 +339,10 @@
         <div class="hint" id="osrmHint">Estimado por distancia en línea recta × factor de carretera. El botón de arriba intenta obtener el tiempo real por carretera (depende de un servicio externo — puede fallar).</div>
       </div>
 
+      <div class="card" hidden style="border:2px solid #F2994A">
+        <h3>⏳ Citas por confirmar</h3>
+        <div id="citasPend"></div>
+      </div>
       <div class="card">
         <h3>🚪 Conteo de puertas</h3>
         <div id="doorStats" class="hint">Sin puertas registradas todavía.</div>
@@ -511,7 +515,7 @@
 /* ---------------- Team Rhino: raíz de datos, usuario y calendario ---------------- */
 const ROOT = window.__ROOT;
 const D2D = ROOT + "/d2d/";
-let ME = null, MYEMAIL = "", PEOPLE = {}, CAL_LEADS = {}, ADMINS = {}, STATUS = {};
+let ME = null, MYEMAIL = "", PEOPLE = {}, CAL_LEADS = {}, ADMINS = {}, STATUS = {}, CITAS = {};
 /* ---- Guardado puerta por puerta + cola local para cuando no hay señal ---- */
 const OUTBOX_KEY = "d2d_outbox_" + ROOT, CACHE_KEY = "d2d_cache_" + ROOT;
 function lsGetJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -670,6 +674,39 @@ async function copyToZoho(p) {
   window.open(ZOHO_FORM, "_blank");
 }
 
+/* Cita coordinada en la puerta -> "Cita por confirmar" en el calendario del consultor */
+async function syncCita(p) {
+  if (!ME || !window.__fb || p.citaId || p.citaCoordinada !== "Sí" || !p.citaFecha || !p.leadId) return;
+  const { db, ref, set } = window.__fb, uid = p.leadUid, id = "e_d2d_" + String(p.id).replace(/[^A-Za-z0-9_]/g, "");
+  const ev = { id, uid, tipo: "orientacion", fecha: p.citaFecha, hora: p.citaHora || "", persona: [p.nombre, p.apellidos].filter(Boolean).join(" ") || "Sin nombre", telefono: p.telefono || "",
+    estado: "agendada", aprob: "", epc: 0, producto: "", nota: [p.tipoOri ? "Orientación: " + p.tipoOri : "", p.direccion ? "Dirección: " + p.direccion : "", "Mapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6)].filter(Boolean).join("\n"),
+    ts: Date.now(), u: Date.now(), leadId: p.leadId, leadUid: uid, puertaId: p.id, porConfirmar: true, promotor: p.por || ME };
+  try {
+    await set(ref(db, ROOT + "/events/" + uid + "/" + id), ev);
+    await set(ref(db, ROOT + "/d2dcita/" + p.id), { estado: "por_confirmar", fecha: ev.fecha, hora: ev.hora, uid, eventId: id, promotor: ev.promotor, cliente: ev.persona, ts: ev.ts, u: ev.ts });
+    p.citaId = id;
+    toast("Cita enviada a " + personName(uid) + " para confirmar ✓");
+  } catch (e) { toast("No se pudo enviar la cita al calendario.", true); }
+}
+const CITA_LBL = { por_confirmar: "⏳ Por confirmar", confirmada: "✓ Confirmada", reprogramada: "↻ Reprogramada", cancelada: "✗ Cancelada" };
+function fmtCita(c) { return (c.fecha ? new Date(c.fecha + "T12:00").toLocaleDateString("es-PR", { weekday: "short", day: "numeric", month: "short" }) : "") + (c.hora ? " " + c.hora : ""); }
+function waConfirmCita(p) {
+  const c = CITAS[p.id] || { fecha: p.citaFecha, hora: p.citaHora };
+  const msg = "Saludos " + (p.nombre || "") + ", le habla " + personName(p.por || ME) + " de Power Solar. Le confirmo su orientación GRATIS el " + fmtCita(c) + " con " + personName(p.leadUid || p.asignado || ME) + ". Cualquier cambio me deja saber por aquí.";
+  const d = String(p.telefono || "").replace(/\D/g, ""), n = d.length === 10 ? "1" + d : d;
+  if (!n) { toast("Esta puerta no tiene teléfono.", true); return; }
+  window.open("https://wa.me/" + n + "?text=" + encodeURIComponent(msg), "_blank");
+}
+function renderCitasPanel() {
+  const box = document.getElementById("citasPend"); if (!box) return;
+  const lead = !!PEOPLE[ME] && (PEOPLE[ME].titulo === "lider_prom" || PEOPLE[ME].titulo === "gerente") || isAdmin();
+  const list = Object.keys(CITAS).map(k => Object.assign({ puertaId: k }, CITAS[k])).filter(c => c.estado === "por_confirmar" && (lead || c.promotor === ME)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  box.parentNode.hidden = !list.length;
+  box.innerHTML = list.map(c => { const late = Date.now() - (c.ts || 0) > 4 * 3600 * 1000;
+    return `<div style="padding:6px 0;border-bottom:1px solid var(--line);${late ? "color:var(--red);font-weight:700" : ""}">${late ? "🔴 " : "⏳ "}${c.cliente || "Cliente"} · ${fmtCita(c)}<div class="hint">Consultor: ${personName(c.uid)} · Promotor: ${personName(c.promotor)} · hace ${Math.round((Date.now() - (c.ts || 0)) / 3600000)} h</div></div>`; }).join("");
+}
+setInterval(renderCitasPanel, 60000);
+
 /* Puerta interesada -> lead en el calendario (crea, enlaza por teléfono o actualiza) */
 async function syncPuertaLead(p, quiet) {
   if (!ME || !window.__fb || p.contesto !== "si" || p.interes !== "interesado") return false;
@@ -685,14 +722,14 @@ async function syncPuertaLead(p, quiet) {
   }
   const uid = p.asignado || ME;
   const id = "l_d2d_" + String(p.id).replace(/[^A-Za-z0-9_]/g, "");
-  const lead = { id, uid, nombre: [p.nombre, p.apellidos].filter(Boolean).join(" ") || "Sin nombre", telefono: p.telefono || "", pueblo: p.pueblo || "", fuente: "D2D", estado: "nuevo",
+  const lead = { id, uid, nombre: [p.nombre, p.apellidos].filter(Boolean).join(" ") || "Sin nombre", telefono: p.telefono || "", pueblo: p.pueblo || "", fuente: "D2D", estado: (p.citaCoordinada === "Sí" && p.citaFecha) ? "cita" : "nuevo",
     score: p.score === undefined ? null : p.score, promotor: p.por || ME,
     nota: [p.nota].concat(leadSummaryLines(p)).filter(Boolean).join("\n") + "\nMapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6),
     ts: Date.parse(p.timestamp) || Date.now(), u: Date.now(), puertaId: p.id, lat: p.lat, lng: p.lng };
   try {
     await set(ref(db, ROOT + "/leads/" + uid + "/" + id), lead);
     p.leadUid = uid; p.leadId = id;
-    writeStatus(p, "nuevo");
+    writeStatus(p, lead.estado);
     if (!quiet) toast("Lead enviado al calendario de " + personName(uid) + " ✓");
     return true;
   } catch (e) { if (!quiet) toast("No se pudo enviar el lead al calendario.", true); return false; }
@@ -811,6 +848,7 @@ function initRealtimeSync() {
       if (on) { flushOutbox(); if (c) c.hidden = true; } else netT = setTimeout(() => { if (c) c.hidden = false; }, 4000);
     });
     onValue(ref(db, ROOT + "/d2dstatus"), (snap) => { STATUS = snap.val() || {}; renderPuertas(); });
+    onValue(ref(db, ROOT + "/d2dcita"), (snap) => { CITAS = snap.val() || {}; renderPuertas(); renderCitasPanel(); });
     onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
     onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); });
     onValue(ref(db, ROOT + "/people"), (snap) => { PEOPLE = snap.val() || {}; });
@@ -1375,6 +1413,7 @@ async function openPuertaEditModal(id) {
   p.nota = res.nota.trim();
   if (p.contesto === "si" && p.interes === "interesado" && !p.leadId && p.score === undefined) await askLeadDetails(p);
   await syncPuertaLead(p);
+  await syncCita(p);
   savePuerta(p);
   renderPuertas();
   toast("Puerta actualizada ✓");
@@ -1393,6 +1432,7 @@ function renderPuertas() {
       <div class="field"><b>Interés:</b> ${interesTxt}</div>
       ${calLeadOf(p) ? `<div class="field"><b>Calendario:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado} · ${personName(p.leadUid)}</div>` : ""}
       ${p.pueblo ? `<div class="field"><b>Pueblo:</b> ${p.pueblo}</div>` : ""}
+      ${CITAS[p.id] ? `<div class="field"><b>Cita:</b> ${CITA_LBL[CITAS[p.id].estado] || CITAS[p.id].estado} · ${fmtCita(CITAS[p.id])}</div>` : ""}
       ${p.score !== undefined ? `<div class="field"><b>Nota del lead:</b> ${p.score}/10${p.luma ? " · LUMA $" + lumaNum(p.luma) : ""}</div>` : ""}
       <div class="field"><b>Coordenadas:</b> ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
       ${p.nota ? `<div class="field"><b>Nota:</b> ${p.nota}</div>` : ""}
@@ -1400,6 +1440,7 @@ function renderPuertas() {
         <button data-edit-puerta="${p.id}">✎ Editar</button>
         <button data-wa-puerta="${p.id}">📲 WhatsApp</button>
         ${p.contesto === "si" && p.interes === "interesado" ? `<button data-lead-puerta="${p.id}">📝 Datos del lead</button><button data-zoho-puerta="${p.id}">📋 Zoho</button>` : ""}
+        ${CITAS[p.id] && CITAS[p.id].estado !== "cancelada" ? `<button data-wacita-puerta="${p.id}">📲 Confirmar al cliente</button>` : ""}
         <button data-del-puerta="${p.id}">Eliminar</button>
       </div>
     </div>`);
@@ -1409,7 +1450,9 @@ function renderPuertas() {
       const wa = document.querySelector(`[data-wa-puerta="${p.id}"]`);
       if (wa) wa.addEventListener("click", () => showTextModal("Info de la puerta", buildPuertaSummary(p), { whatsapp: true, editable: true }));
       const ld = document.querySelector(`[data-lead-puerta="${p.id}"]`);
-      if (ld) ld.addEventListener("click", async () => { if (await askLeadDetails(p)) { await syncPuertaLead(p); savePuerta(p); renderPuertas(); toast("Datos del lead guardados ✓" + (p.leadId ? " (el lead ya estaba en el calendario; los cambios quedan en el mapa)" : "")); } });
+      if (ld) ld.addEventListener("click", async () => { if (await askLeadDetails(p)) { await syncPuertaLead(p); await syncCita(p); savePuerta(p); renderPuertas(); toast("Datos del lead guardados ✓" + (p.leadId ? " (el lead ya estaba en el calendario; los cambios quedan en el mapa)" : "")); } });
+      const wc = document.querySelector(`[data-wacita-puerta="${p.id}"]`);
+      if (wc) wc.addEventListener("click", () => waConfirmCita(p));
       const zh = document.querySelector(`[data-zoho-puerta="${p.id}"]`);
       if (zh) zh.addEventListener("click", () => copyToZoho(p));
       const dl = document.querySelector(`[data-del-puerta="${p.id}"]`);
@@ -2029,6 +2072,7 @@ map.on("click", async (e) => {
       if (entry.contesto === "si" && entry.interes === "interesado") await askLeadDetails(entry);
       puertas.push(entry);
       await syncPuertaLead(entry);
+      await syncCita(entry);
       savePuerta(entry);
       renderPuertas();
       toast(`Puerta registrada ✓ (${puertas.length} en total)`);

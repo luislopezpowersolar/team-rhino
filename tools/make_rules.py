@@ -27,7 +27,9 @@ def build(R):
             "$lid": {".write": f"{member} && !data.exists() && newData.child('fuente').val() == 'D2D' && newData.child('puertaId').exists() && newData.child('uid').val() == $uid"}}},
         "d2d": {".read": member, ".write": member},
         "d2dstatus": {".read": member, ".write": member},
-        "events": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}},
+        "events": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})",
+            "$eid": {".write": f"{member} && !data.exists() && newData.child('porConfirmar').val() == true && newData.child('puertaId').exists() && newData.child('uid').val() == $uid"}}},
+        "d2dcita": {".read": member, ".write": member},
         "goals": {".write": staff},
         "config": {"levels": {"$uid": {".write": f"{boss} || ({member} && $uid != {me} && {over('$uid')})"}}},
     }

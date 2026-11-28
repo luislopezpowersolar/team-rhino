@@ -54,12 +54,13 @@ Presupuesto: $0.
 - La página de promotores (`promotores.html`) NO se sube; se quiere conectar con el formulario de Zoho (forms.zohopublic.com/powersolar/form/PuertaaPuertaIsaac/...) vía copiar/pegar (no hay acceso a la URL prellenada).
 - Puertas se guardan una por una en `ROOT/d2d/puertasById/{id}` con cola local (`localStorage d2d_outbox_*`) para cuando no hay señal. El arreglo viejo `d2d/puertas` se migra solo.
 - El estado del lead para los pins va en `ROOT/d2dstatus/{puertaId}` (lo escribe el calendario al guardar un lead con `puertaId`). Los promotores NO pueden leer el calendario.
+- Citas de promotor: evento en `ROOT/events/{consultor}` con `porConfirmar: true`, `promotor`, `puertaId`; estado espejo en `ROOT/d2dcita/{puertaId}` (por_confirmar / confirmada / reprogramada / cancelada) que escribe el calendario al guardar el evento.
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
 ## Plan D2D (acordado nov 2026)
 1. Guardado puerta por puerta + sin señal + seguridad de promotores. HECHO (en prueba).
 2. HECHO (en prueba): formulario de la puerta igual al de Zoho (calificación opcional: casa propia, techo cemento, LUMA $, dirección automática por OpenStreetMap, pueblo, tipo de orientación: Sistema Solar / Danosa / Sistema Solar & Danosa / EcoFlow, cita coordinada sí/no + fecha y hora). Nota 1–10: casa propia +3, techo cemento +2, LUMA >150 +3 / 100–150 +2 / <100 +1, cita +2. Botón copiar a Zoho.
-3. Cita en la puerta: "Cita por confirmar · 🚪 promotor" en el calendario del consultor; 4 horas sin confirmar → rojo para consultor y Marcelino; el promotor solo ve confirmada/reprogramada; WhatsApp de confirmación al cliente.
+3. HECHO (en prueba). Cita en la puerta: "Cita por confirmar · 🚪 promotor" en el calendario del consultor; 4 horas sin confirmar → rojo para consultor y Marcelino; el promotor solo ve confirmada/reprogramada; WhatsApp de confirmación al cliente.
 4. Volver a tocar: "No contestó" a los 3 días, máximo 3 intentos. No tocar: No interesado 90 días, LUMA Lover 60, otra empresa 180, ya tiene PS siempre (referido).
 5. Embudo puerta→venta por promotor/duo/área/día/hora. 6. Territorios y mapa de calor. 7. Entrada GPS, horas, ranking.
 - Venta acreditada al promotor que registró la puerta y al consultor. Solo conteos, sin dinero para promotores.
