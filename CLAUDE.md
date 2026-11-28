@@ -61,7 +61,7 @@ Presupuesto: $0.
 1. Guardado puerta por puerta + sin señal + seguridad de promotores. HECHO (en prueba).
 2. HECHO (en prueba): formulario de la puerta igual al de Zoho (calificación opcional: casa propia, techo cemento, LUMA $, dirección automática por OpenStreetMap, pueblo, tipo de orientación: Sistema Solar / Danosa / Sistema Solar & Danosa / EcoFlow, cita coordinada sí/no + fecha y hora). Nota 1–10: casa propia +3, techo cemento +2, LUMA >150 +3 / 100–150 +2 / <100 +1, cita +2. Botón copiar a Zoho.
 3. HECHO (en prueba). Cita en la puerta: "Cita por confirmar · 🚪 promotor" en el calendario del consultor; 4 horas sin confirmar → rojo para consultor y Marcelino; el promotor solo ve confirmada/reprogramada; WhatsApp de confirmación al cliente.
-4. Volver a tocar: "No contestó" a los 3 días, máximo 3 intentos. No tocar: No interesado 90 días, LUMA Lover 60, otra empresa 180, ya tiene PS siempre (referido).
+4. HECHO (en prueba; `knockState` en d2d). Volver a tocar: "No contestó" a los 3 días, máximo 3 intentos. No tocar: No interesado 90 días, LUMA Lover 60, otra empresa 180, ya tiene PS siempre (referido).
 5. Embudo puerta→venta por promotor/duo/área/día/hora. 6. Territorios y mapa de calor. 7. Entrada GPS, horas, ranking.
 - Venta acreditada al promotor que registró la puerta y al consultor. Solo conteos, sin dinero para promotores.
 - Meta: que los promotores dejen SalesRabbit cuando estén 1–3. Sin importar historial de SalesRabbit.

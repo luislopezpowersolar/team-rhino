@@ -345,6 +345,12 @@
       </div>
       <div class="card">
         <h3>🚪 Conteo de puertas</h3>
+        <select id="puertaFiltro" style="width:100%;margin:4px 0 6px;">
+          <option value="todas">Ver todas las puertas</option>
+          <option value="retocar">🔁 Solo las de volver a tocar</option>
+          <option value="sin_notocar">Ocultar ⛔ no tocar, agotadas y clientes</option>
+        </select>
+        <div id="puertaFiltroCount" class="hint" style="margin-bottom:6px;font-weight:700;color:#D9752C"></div>
         <div id="doorStats" class="hint">Sin puertas registradas todavía.</div>
         <div class="hint" style="margin-top:8px;">Usa el botón "🚪 Puerta" arriba del mapa — toca cada casa que visites, se queda en ese modo para que sigas tocando sin repetir el paso.</div>
       </div>
@@ -1032,6 +1038,37 @@ const PUERTA_LABEL = {
   luma_lover: "LUMA Lover",
   na: "N/A",
 };
+/* ---- Volver a tocar / No tocar ---- */
+const DAY = 86400000, RETOCAR_DIAS = 3, MAX_INTENTOS = 3;
+const NO_TOCAR_DIAS = { no_interesado: 90, luma_lover: 60, ya_tiene: 180 };
+let puertaFiltro = "todas";
+function intentosDe(p) { const a = Array.isArray(p.intentos) && p.intentos.length ? p.intentos : [p.timestamp]; return a.map(t => new Date(t).getTime()).filter(t => !isNaN(t)); }
+function fmtFecha(t) { return new Date(t).toLocaleDateString("es-PR", { day: "numeric", month: "short" }); }
+function knockState(p) {
+  if (calLeadOf(p) || (p.contesto === "si" && p.interes === "interesado")) return { t: "lead" };
+  const at = intentosDe(p), last = Math.max.apply(null, at.length ? at : [Date.now()]), now = Date.now();
+  if (p.contesto !== "si") {
+    if (at.length >= MAX_INTENTOS) return { t: "agotada", n: at.length };
+    const due = last + RETOCAR_DIAS * DAY;
+    const h = new Date(last).getHours();
+    const tip = h < 12 ? "prueba en la tarde (después de las 4pm)" : h < 16 ? "prueba temprano en la noche o el sábado en la mañana" : "prueba en la mañana o el sábado";
+    return now >= due ? { t: "retocar", n: at.length, tip } : { t: "esperar", n: at.length, until: due, tip };
+  }
+  if (p.interes === "ya_tiene_ps") return { t: "cliente" };
+  const d = NO_TOCAR_DIAS[p.interes];
+  if (d) { const until = last + d * DAY; return now < until ? { t: "notocar", until } : { t: "retocar", n: at.length, tip: "ya pasó el tiempo de espera" }; }
+  return { t: "ok" };
+}
+function knockLine(k) {
+  switch (k.t) {
+    case "retocar": return "🔁 Volver a tocar" + (k.n ? " (intento " + (k.n + 1) + " de " + MAX_INTENTOS + ")" : "") + (k.tip ? " · " + k.tip : "");
+    case "esperar": return "⏳ Volver a tocar desde el " + fmtFecha(k.until) + " (intento " + (k.n + 1) + " de " + MAX_INTENTOS + ") · " + k.tip;
+    case "agotada": return "⚪ " + k.n + " intentos sin contestar. Déjala quieta.";
+    case "notocar": return "⛔ No tocar hasta el " + fmtFecha(k.until);
+    case "cliente": return "🔆 Ya es cliente: pídele referidos, no le vendas.";
+    default: return "";
+  }
+}
 function puertaColorFor(p) {
   const cl = calLeadOf(p); if (cl && CAL_ESTADO[cl.estado]) return CAL_ESTADO[cl.estado].color;
   if (p.contesto !== "si") return PUERTA_COLOR.no_contesto;
@@ -1057,9 +1094,12 @@ function puertaIcon(p) {
       iconSize: [24,24], iconAnchor: [12,12], popupAnchor: [0,-12]
     });
   }
-  const glyph = puertaGlyphFor(p);
+  const k = knockState(p);
+  const glyph = k.t === "retocar" ? "🔁" : k.t === "notocar" ? "⛔" : puertaGlyphFor(p);
+  const ring = k.t === "retocar" ? "box-shadow:0 0 0 3px #F2994A, 0 2px 5px rgba(0,0,0,.4);" : "";
+  const fade = (k.t === "agotada" || k.t === "notocar") ? "opacity:.55;" : "";
   return L.divIcon({
-    className: "", html: `<div style="width:24px;height:24px;background:white;border:3px solid ${color};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 5px rgba(0,0,0,.4);">${glyph}</div>`,
+    className: "", html: `<div style="${ring}${fade}width:24px;height:24px;background:white;border:3px solid ${color};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 5px rgba(0,0,0,.4);">${glyph}</div>`,
     iconSize: [24,24], iconAnchor: [12,12], popupAnchor: [0,-12]
   });
 }
@@ -1387,17 +1427,17 @@ function fmtHoras(horas) {
   const m = Math.round((horas - h) * 60);
   return `${h}h ${m}m`;
 }
-async function openPuertaEditModal(id) {
+async function openPuertaEditModal(id, reknock) {
   const p = puertas.find(x => x.id === id);
   if (!p) return;
   const duoOptions = [{ value: "", label: "Sin asignar" }, ...duos.map(d => ({ value: d.id, label: d.nombre }))];
   const res = await openModal({
-    title: "Editar puerta",
+    title: reknock ? "Toqué otra vez (intento " + (intentosDe(p).length + 1) + ")" : "Editar puerta",
     fields: [
       { id: "coords", label: "Coordenadas", value: `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, readOnly: true },
       { id: "nombre", label: "Nombre y apellidos", value: p.nombre || "" },
       { id: "telefono", label: "Teléfono", value: p.telefono || "" },
-      { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: p.contesto || "si" },
+      { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: reknock ? "no" : (p.contesto || "si") },
       { id: "interes", label: "Interés (si contestaron)", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: p.interes || "na" },
       { id: "duoId", label: "Duo (opcional)", type: "select", options: duoOptions, value: p.duoId || "" },
       { id: "nota", label: "Nota (opcional)", value: p.nota || "" },
@@ -1411,6 +1451,7 @@ async function openPuertaEditModal(id) {
   p.interes = res.interes;
   p.duoId = res.duoId;
   p.nota = res.nota.trim();
+  if (reknock) { const at = intentosDe(p).map(t => new Date(t).toISOString()); at.push(new Date().toISOString()); p.intentos = at; p.timestamp = at[at.length - 1]; p.por = p.por || ME; }
   if (p.contesto === "si" && p.interes === "interesado" && !p.leadId && p.score === undefined) await askLeadDetails(p);
   await syncPuertaLead(p);
   await syncCita(p);
@@ -1420,7 +1461,13 @@ async function openPuertaEditModal(id) {
 }
 function renderPuertas() {
   puertasLayer.clearLayers();
+  let nRetocar = 0;
+  puertas.forEach(p => { if (knockState(p).t === "retocar") nRetocar++; });
+  const fc = document.getElementById("puertaFiltroCount"); if (fc) fc.textContent = nRetocar ? "🔁 " + nRetocar + " para volver a tocar" : "";
   puertas.forEach(p => {
+    const k = knockState(p);
+    if (puertaFiltro === "retocar" && k.t !== "retocar") return;
+    if (puertaFiltro === "sin_notocar" && (k.t === "notocar" || k.t === "agotada" || k.t === "cliente")) return;
     const m = L.marker([p.lat, p.lng], { icon: puertaIcon(p) }).addTo(puertasLayer);
     const duo = duoById(p.duoId);
     const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
@@ -1432,11 +1479,13 @@ function renderPuertas() {
       <div class="field"><b>Interés:</b> ${interesTxt}</div>
       ${calLeadOf(p) ? `<div class="field"><b>Calendario:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado} · ${personName(p.leadUid)}</div>` : ""}
       ${p.pueblo ? `<div class="field"><b>Pueblo:</b> ${p.pueblo}</div>` : ""}
+      ${knockLine(knockState(p)) ? `<div class="field"><b>${knockLine(knockState(p))}</b></div>` : ""}
       ${CITAS[p.id] ? `<div class="field"><b>Cita:</b> ${CITA_LBL[CITAS[p.id].estado] || CITAS[p.id].estado} · ${fmtCita(CITAS[p.id])}</div>` : ""}
       ${p.score !== undefined ? `<div class="field"><b>Nota del lead:</b> ${p.score}/10${p.luma ? " · LUMA $" + lumaNum(p.luma) : ""}</div>` : ""}
       <div class="field"><b>Coordenadas:</b> ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
       ${p.nota ? `<div class="field"><b>Nota:</b> ${p.nota}</div>` : ""}
       <div class="popup-actions">
+        ${["retocar", "esperar", "notocar"].indexOf(knockState(p).t) > -1 ? `<button data-reknock-puerta="${p.id}">🔁 Toqué otra vez</button>` : ""}
         <button data-edit-puerta="${p.id}">✎ Editar</button>
         <button data-wa-puerta="${p.id}">📲 WhatsApp</button>
         ${p.contesto === "si" && p.interes === "interesado" ? `<button data-lead-puerta="${p.id}">📝 Datos del lead</button><button data-zoho-puerta="${p.id}">📋 Zoho</button>` : ""}
@@ -1445,6 +1494,8 @@ function renderPuertas() {
       </div>
     </div>`);
     m.on("popupopen", () => {
+      const rk = document.querySelector(`[data-reknock-puerta="${p.id}"]`);
+      if (rk) rk.addEventListener("click", () => openPuertaEditModal(p.id, true));
       const ed = document.querySelector(`[data-edit-puerta="${p.id}"]`);
       if (ed) ed.addEventListener("click", () => openPuertaEditModal(p.id));
       const wa = document.querySelector(`[data-wa-puerta="${p.id}"]`);
@@ -2631,6 +2682,8 @@ document.getElementById("btnReset").addEventListener("click", async () => {
   renderAreas(); renderDuoList(); renderRoutes(); renderRouteList(); renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList(); runCalculator();
   toast("Todos los datos fueron borrados.");
 });
+
+document.getElementById("puertaFiltro").addEventListener("change", function () { puertaFiltro = this.value; renderPuertas(); });
 
 /* ---------------- Importar mapa viejo (solo admin) ---------------- */
 document.getElementById("btnImportOld").addEventListener("click", () => { const f = document.getElementById("fileImportOld"); f.value = ""; f.click(); });
