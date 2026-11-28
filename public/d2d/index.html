@@ -617,7 +617,7 @@ const CAL_ESTADO = {
   perdido: { label: "Perdido", color: "#9AA5B8", glyph: "✖" },
 };
 /* ---- Datos del lead (igual que el formulario de Zoho) ---- */
-const ZOHO_FORM = "https://landing.powersolarpr.com/moca/"; /* página de Moca con el formulario de Zoho adentro */
+const ZOHO_FORM = "https://forms.zohopublic.com/powersolar/form/PuertaaPuertaIsaac/formperma/lEDcnxx8Y0tPCLrqw37EFthslbm8RIRhhoK36Gj-1Rc";
 const TIPOS_ORI = ["Sistema Solar", "Danosa", "Sistema Solar & Danosa", "Ecoflow"];
 function lumaNum(t) { const n = parseFloat(String(t || "").replace(/[^\d.]/g, "")); return isNaN(n) ? 0 : n; }
 function leadScore(p) {
@@ -690,11 +690,36 @@ function zohoText(p) {
     "Fecha y hora de la cita: " + [fecha, p.citaHora || ""].filter(Boolean).join(" "), p.nota ? "Nota: " + p.nota : "",
   ].filter(Boolean).join("\n");
 }
+/* Nombres internos del formulario de Zoho (nov 2026). Si el admin cambia el formulario, hay que actualizar esto. */
+const ZOHO_PROMOTORES = ["Marcelino Perez", "Jose A gonzalez", "Jediel Sein", "Paola Sanabria", "Amanda Perez"];
+const ZOHO_TIPOS = ["Sistema Solar", "Danosa", "Sistema Solar & Danosa"];
+function zohoNorm(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); }
+function zohoPromotor(id) {
+  const n = zohoNorm(personName(id)); if (!n) return "";
+  const exact = ZOHO_PROMOTORES.find(o => zohoNorm(o) === n); if (exact) return exact;
+  const w = n.split(/\s+/), first = w[0], last = w[w.length - 1];
+  const m = ZOHO_PROMOTORES.filter(o => { const ow = zohoNorm(o).split(/\s+/); return ow[0] === first && (w.length === 1 || ow[ow.length - 1] === last); });
+  return m.length === 1 ? m[0] : "";
+}
+function zohoUrl(p) {
+  const yn = v => v === "Sí" ? "Si" : v === "No" ? "No" : "";
+  const notas = [p.nota, p.citaCoordinada === "Sí" && p.citaFecha ? "Cita: " + p.citaFecha + (p.citaHora ? " " + p.citaHora : "") : "", "Mapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6), p.score !== undefined ? "Nota del lead: " + p.score + "/10" : ""].filter(Boolean).join("\n");
+  const f = {
+    Dropdown6: "Puerta a Puerta - Moca",
+    SingleLine1: p.nombre || "", SingleLine3: p.apellidos || "", SingleLine: String(p.telefono || "").replace(/\D/g, ""), Email: p.email || "",
+    Dropdown: yn(p.casaPropia), Dropdown1: yn(p.techoCemento), Number: p.luma ? String(Math.round(lumaNum(p.luma))) : "",
+    Address_AddressLine1: p.direccion || "", Address_City: p.pueblo || "",
+    Dropdown3: zohoPromotor(p.por || ME), Dropdown5: ZOHO_TIPOS.indexOf(p.tipoOri) > -1 ? p.tipoOri : "",
+    Dropdown4: p.citaCoordinada === "Sí" ? "Si" : p.citaCoordinada === "No" ? "No" : "",
+    MultiLine: notas,
+  };
+  const q = Object.keys(f).filter(k => f[k]).map(k => encodeURIComponent(k) + "=" + encodeURIComponent(f[k])).join("&");
+  return ZOHO_FORM + "?" + q;
+}
 async function copyToZoho(p) {
-  const txt = zohoText(p);
-  try { await navigator.clipboard.writeText(txt); toast("Datos copiados. Pégalos en el formulario de Zoho."); }
-  catch (e) { showTextModal("Datos para Zoho", txt, { editable: true }); }
-  window.open(ZOHO_FORM, "_blank");
+  try { await navigator.clipboard.writeText(zohoText(p)); } catch (e) {}
+  window.open(zohoUrl(p), "_blank");
+  toast("Formulario de Zoho abierto ya lleno. Revisa la fecha y hora de la cita y dale Enviar." + (zohoPromotor(p.por || ME) ? "" : " Escoge el promotor a mano."));
 }
 
 /* Cita coordinada en la puerta -> "Cita por confirmar" en el calendario del consultor */
