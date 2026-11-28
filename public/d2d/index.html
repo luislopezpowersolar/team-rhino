@@ -589,6 +589,87 @@ const CAL_ESTADO = {
   vendido: { label: "Vendido", color: "#1B2A4A", glyph: "💰" },
   perdido: { label: "Perdido", color: "#9AA5B8", glyph: "✖" },
 };
+/* ---- Datos del lead (igual que el formulario de Zoho) ---- */
+const ZOHO_FORM = "https://forms.zohopublic.com/powersolar/form/PuertaaPuertaIsaac/formperma/lEDcnxx8Y0tPCLrqw37EFthslbm8RIRhhoK36Gj-1Rc";
+const TIPOS_ORI = ["Sistema Solar", "Danosa", "Sistema Solar & Danosa", "Ecoflow"];
+function lumaNum(t) { const n = parseFloat(String(t || "").replace(/[^\d.]/g, "")); return isNaN(n) ? 0 : n; }
+function leadScore(p) {
+  let s = 0;
+  if (p.casaPropia === "Sí") s += 3;
+  if (p.techoCemento === "Sí") s += 2;
+  const l = lumaNum(p.luma); if (l > 150) s += 3; else if (l >= 100) s += 2; else if (l > 0) s += 1;
+  if (p.citaCoordinada === "Sí") s += 2;
+  return s;
+}
+async function reverseGeo(lat, lng) {
+  try {
+    const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=es&lat=" + lat + "&lon=" + lng);
+    if (!r.ok) return null;
+    const d = await r.json(), a = d.address || {};
+    const calle = [a.road, a.house_number].filter(Boolean).join(" ");
+    const sector = a.neighbourhood || a.suburb || a.hamlet || a.village || a.quarter || "";
+    const pueblo = String(a.town || a.city || a.municipality || a.county || "").replace(/\s*Municipio$/i, "").replace(/^Municipio de\s*/i, "");
+    return { direccion: [calle, sector].filter(Boolean).join(", "), pueblo };
+  } catch (e) { return null; }
+}
+async function askLeadDetails(p) {
+  const geo = (!p.direccion || !p.pueblo) ? await reverseGeo(p.lat, p.lng) : null;
+  const yn = [{ value: "", label: "—" }, { value: "Sí", label: "Sí" }, { value: "No", label: "No" }];
+  const res = await openModal({
+    title: "Datos del lead (opcional)",
+    message: "Lo mismo que pide el formulario de Zoho. Llena lo que tengas.",
+    fields: [
+      { id: "apellidos", label: "Apellido(s)", value: p.apellidos || "" },
+      { id: "email", label: "Correo electrónico", type: "email", value: p.email || "" },
+      { id: "casaPropia", label: "¿La casa es propia?", type: "select", options: yn, value: p.casaPropia || "" },
+      { id: "techoCemento", label: "¿Techo de cemento?", type: "select", options: [{ value: "", label: "—" }, { value: "Sí", label: "Sí" }, { value: "No", label: "No (zinc u otro)" }], value: p.techoCemento || "" },
+      { id: "luma", label: "¿Cuánto paga de LUMA? ($)", value: p.luma || "" },
+      { id: "direccion", label: "Dirección", value: p.direccion || (geo && geo.direccion) || "" },
+      { id: "pueblo", label: "Pueblo", value: p.pueblo || (geo && geo.pueblo) || "" },
+      { id: "tipoOri", label: "Tipo de orientación", type: "select", options: [{ value: "", label: "—" }].concat(TIPOS_ORI.map(t => ({ value: t, label: t }))), value: p.tipoOri || "" },
+      { id: "citaCoordinada", label: "¿Cita coordinada?", type: "select", options: [{ value: "No", label: "No" }, { value: "Sí", label: "Sí" }], value: p.citaCoordinada || "No" },
+      { id: "citaFecha", label: "Fecha de la cita (si se coordinó)", type: "date", value: p.citaFecha || "" },
+      { id: "citaHora", label: "Hora de la cita", type: "time", value: p.citaHora || "" },
+      ...(p.leadId ? [] : [{ id: "asignado", label: "Va al calendario de", type: "select", options: consultorOptions(), value: p.asignado || ME || "" }]),
+    ],
+    confirmText: "Guardar datos",
+    cancelText: "Saltar",
+  });
+  if (!res) return false;
+  ["apellidos", "email", "casaPropia", "techoCemento", "luma", "direccion", "pueblo", "tipoOri", "citaCoordinada", "citaFecha", "citaHora"].forEach(k => { p[k] = String(res[k] || "").trim(); });
+  if (res.asignado) p.asignado = res.asignado;
+  p.score = leadScore(p);
+  return true;
+}
+function leadSummaryLines(p) {
+  const L = [];
+  if (p.score !== undefined) L.push("Nota del lead: " + p.score + "/10");
+  if (p.casaPropia) L.push("Casa propia: " + p.casaPropia);
+  if (p.techoCemento) L.push("Techo de cemento: " + p.techoCemento);
+  if (p.luma) L.push("LUMA: $" + lumaNum(p.luma));
+  if (p.tipoOri) L.push("Orientación: " + p.tipoOri);
+  if (p.citaCoordinada === "Sí") L.push("Cita coordinada: " + (p.citaFecha || "") + " " + (p.citaHora || ""));
+  if (p.direccion) L.push("Dirección: " + p.direccion);
+  if (p.email) L.push("Correo: " + p.email);
+  return L;
+}
+function zohoText(p) {
+  const fecha = p.citaFecha ? new Date(p.citaFecha + "T12:00").toLocaleDateString("es-PR", { day: "numeric", month: "long", year: "numeric" }) : "";
+  return [
+    "Nombre: " + (p.nombre || ""), "Apellido(s): " + (p.apellidos || ""), "Teléfono: " + (p.telefono || ""), "Correo: " + (p.email || ""),
+    "¿Casa propia?: " + (p.casaPropia || ""), "¿Techo de cemento?: " + (p.techoCemento || ""), "¿Cuánto paga de LUMA?: " + (p.luma ? "$" + lumaNum(p.luma) : ""),
+    "Dirección: " + (p.direccion || "") + " (https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6) + ")", "Pueblo: " + (p.pueblo || ""),
+    "Promotor: " + personName(p.por || ME), "Tipo de orientación: " + (p.tipoOri || ""), "Cita coordinada: " + (p.citaCoordinada || "No"),
+    "Fecha y hora de la cita: " + [fecha, p.citaHora || ""].filter(Boolean).join(" "), p.nota ? "Nota: " + p.nota : "",
+  ].filter(Boolean).join("\n");
+}
+async function copyToZoho(p) {
+  const txt = zohoText(p);
+  try { await navigator.clipboard.writeText(txt); toast("Datos copiados. Pégalos en el formulario de Zoho."); }
+  catch (e) { showTextModal("Datos para Zoho", txt, { editable: true }); }
+  window.open(ZOHO_FORM, "_blank");
+}
+
 /* Puerta interesada -> lead en el calendario (crea, enlaza por teléfono o actualiza) */
 async function syncPuertaLead(p, quiet) {
   if (!ME || !window.__fb || p.contesto !== "si" || p.interes !== "interesado") return false;
@@ -604,8 +685,9 @@ async function syncPuertaLead(p, quiet) {
   }
   const uid = p.asignado || ME;
   const id = "l_d2d_" + String(p.id).replace(/[^A-Za-z0-9_]/g, "");
-  const lead = { id, uid, nombre: p.nombre || "Sin nombre", telefono: p.telefono || "", pueblo: p.pueblo || "", fuente: "D2D", estado: "nuevo",
-    nota: (p.nota ? p.nota + "\n" : "") + "Mapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6),
+  const lead = { id, uid, nombre: [p.nombre, p.apellidos].filter(Boolean).join(" ") || "Sin nombre", telefono: p.telefono || "", pueblo: p.pueblo || "", fuente: "D2D", estado: "nuevo",
+    score: p.score === undefined ? null : p.score, promotor: p.por || ME,
+    nota: [p.nota].concat(leadSummaryLines(p)).filter(Boolean).join("\n") + "\nMapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6),
     ts: Date.parse(p.timestamp) || Date.now(), u: Date.now(), puertaId: p.id, lat: p.lat, lng: p.lng };
   try {
     await set(ref(db, ROOT + "/leads/" + uid + "/" + id), lead);
@@ -1078,7 +1160,7 @@ function openModal({ title, message = "", fields = [], confirmText = "Guardar", 
         if (f.readOnly) input.readOnly = true;
       } else {
         input = document.createElement("input");
-        input.type = "text";
+        input.type = (f.type === "date" || f.type === "time" || f.type === "email" || f.type === "tel") ? f.type : "text";
         input.placeholder = f.placeholder || "";
         input.value = f.value || "";
         if (f.readOnly) { input.readOnly = true; input.style.background = "var(--ice)"; input.style.color = "var(--muted)"; }
@@ -1279,8 +1361,6 @@ async function openPuertaEditModal(id) {
       { id: "telefono", label: "Teléfono", value: p.telefono || "" },
       { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: p.contesto || "si" },
       { id: "interes", label: "Interés (si contestaron)", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: p.interes || "na" },
-      { id: "pueblo", label: "Pueblo", value: p.pueblo || nearestAreaName(p.lat, p.lng) },
-      ...(p.leadId ? [] : [{ id: "asignado", label: "Si es lead, va al calendario de", type: "select", options: consultorOptions(), value: p.asignado || ME || "" }]),
       { id: "duoId", label: "Duo (opcional)", type: "select", options: duoOptions, value: p.duoId || "" },
       { id: "nota", label: "Nota (opcional)", value: p.nota || "" },
     ],
@@ -1293,8 +1373,7 @@ async function openPuertaEditModal(id) {
   p.interes = res.interes;
   p.duoId = res.duoId;
   p.nota = res.nota.trim();
-  p.pueblo = (res.pueblo || "").trim();
-  if (res.asignado) p.asignado = res.asignado;
+  if (p.contesto === "si" && p.interes === "interesado" && !p.leadId && p.score === undefined) await askLeadDetails(p);
   await syncPuertaLead(p);
   savePuerta(p);
   renderPuertas();
@@ -1314,11 +1393,13 @@ function renderPuertas() {
       <div class="field"><b>Interés:</b> ${interesTxt}</div>
       ${calLeadOf(p) ? `<div class="field"><b>Calendario:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado} · ${personName(p.leadUid)}</div>` : ""}
       ${p.pueblo ? `<div class="field"><b>Pueblo:</b> ${p.pueblo}</div>` : ""}
+      ${p.score !== undefined ? `<div class="field"><b>Nota del lead:</b> ${p.score}/10${p.luma ? " · LUMA $" + lumaNum(p.luma) : ""}</div>` : ""}
       <div class="field"><b>Coordenadas:</b> ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
       ${p.nota ? `<div class="field"><b>Nota:</b> ${p.nota}</div>` : ""}
       <div class="popup-actions">
         <button data-edit-puerta="${p.id}">✎ Editar</button>
         <button data-wa-puerta="${p.id}">📲 WhatsApp</button>
+        ${p.contesto === "si" && p.interes === "interesado" ? `<button data-lead-puerta="${p.id}">📝 Datos del lead</button><button data-zoho-puerta="${p.id}">📋 Zoho</button>` : ""}
         <button data-del-puerta="${p.id}">Eliminar</button>
       </div>
     </div>`);
@@ -1327,6 +1408,10 @@ function renderPuertas() {
       if (ed) ed.addEventListener("click", () => openPuertaEditModal(p.id));
       const wa = document.querySelector(`[data-wa-puerta="${p.id}"]`);
       if (wa) wa.addEventListener("click", () => showTextModal("Info de la puerta", buildPuertaSummary(p), { whatsapp: true, editable: true }));
+      const ld = document.querySelector(`[data-lead-puerta="${p.id}"]`);
+      if (ld) ld.addEventListener("click", async () => { if (await askLeadDetails(p)) { await syncPuertaLead(p); savePuerta(p); renderPuertas(); toast("Datos del lead guardados ✓" + (p.leadId ? " (el lead ya estaba en el calendario; los cambios quedan en el mapa)" : "")); } });
+      const zh = document.querySelector(`[data-zoho-puerta="${p.id}"]`);
+      if (zh) zh.addEventListener("click", () => copyToZoho(p));
       const dl = document.querySelector(`[data-del-puerta="${p.id}"]`);
       if (dl) dl.addEventListener("click", async () => {
         puertas = puertas.filter(x => x.id !== p.id);
@@ -1935,14 +2020,13 @@ map.on("click", async (e) => {
         { id: "telefono", label: "Teléfono" },
         { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: "si" },
         { id: "interes", label: "Interés (si contestaron)", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: "na" },
-        { id: "pueblo", label: "Pueblo", value: nearestAreaName(e.latlng.lat, e.latlng.lng) },
-        { id: "asignado", label: "Si es lead, va al calendario de", type: "select", options: consultorOptions(), value: ME || "" },
         { id: "duoId", label: "Duo (opcional)", type: "select", options: duoOptions, value: "" },
         { id: "nota", label: "Nota (opcional)" },
       ],
     });
     if (res) {
-      const entry = { id: "puerta_" + Date.now(), lat: e.latlng.lat, lng: e.latlng.lng, nombre: res.nombre.trim(), telefono: res.telefono.trim(), contesto: res.contesto, interes: res.interes, duoId: res.duoId, nota: res.nota.trim(), pueblo: res.pueblo.trim(), asignado: res.asignado || ME, por: ME, timestamp: new Date().toISOString() };
+      const entry = { id: "puerta_" + Date.now(), lat: e.latlng.lat, lng: e.latlng.lng, nombre: res.nombre.trim(), telefono: res.telefono.trim(), contesto: res.contesto, interes: res.interes, duoId: res.duoId, nota: res.nota.trim(), pueblo: nearestAreaName(e.latlng.lat, e.latlng.lng), asignado: ME, por: ME, timestamp: new Date().toISOString() };
+      if (entry.contesto === "si" && entry.interes === "interesado") await askLeadDetails(entry);
       puertas.push(entry);
       await syncPuertaLead(entry);
       savePuerta(entry);
