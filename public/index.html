@@ -301,7 +301,7 @@
     <select id="resWho" hidden></select>
   </div>
   <section class="card"><h2 id="kpiTitle">Resumen</h2><div class="kpis" id="kpis"></div>
-    <div class="hint">EPC = costo total de la venta. Comisión = EPC × 5% (novata) o 6% (experto); EcoFlow 9%. Cuentan las orientaciones y visitas marcadas como <b>Realizada</b> y las ventas no canceladas.</div></section>
+    <div class="hint">EPC = costo total de la venta. Comisión = EPC × 4% (novata) o 5% (experto) desde nov 2026 (antes 5%/6%); EcoFlow 9%; Danosa igual que solar. Bono D2D: $250 por venta con fuente D2D. Cuentan las orientaciones y visitas marcadas como <b>Realizada</b> y las ventas no canceladas.</div></section>
   <section class="card" id="dGoals" hidden><h2>Metas del mes</h2><div id="dGoalsBody"></div></section>
   <section class="card"><h2>Embudo de leads</h2><div class="hint" style="margin-top:0">Leads creados en el período y hasta dónde llegaron. El % compara con el paso anterior.</div><div id="dFunnel"></div></section>
   <section class="card"><h2>¿De dónde salen las ventas?</h2><div class="dash-sub">Por fuente</div><div id="dSource"></div><div class="dash-sub">Por pueblo</div><div id="dTown"></div></section>
@@ -392,7 +392,12 @@
   var TIPOS = [['orientacion', 'Orientación'], ['visita', 'Visita'], ['venta', 'Venta']];
   var EV_ESTADOS = [['agendada', 'Agendada'], ['realizada', 'Realizada'], ['cancelada', 'Cancelada']];
   var ECO_RATE = 0.09;
-  var RATES = { novata: 0.05, experto: 0.06 };
+  var RATES = { novata: 0.05, experto: 0.06 };      /* ventas antes del 1 de noviembre de 2026 */
+  var RATES_NEW = { novata: 0.04, experto: 0.05 };  /* ventas desde el 1 de noviembre de 2026 */
+  var RATE_CHANGE = '2026-11-01';
+  var D2D_BONO = 250;                                /* bono al consultor por venta de fuente D2D (siempre) */
+  function rateFor(e) { if (isEco(e)) return ECO_RATE; return ((e.fecha || '') >= RATE_CHANGE ? RATES_NEW : RATES)[level(e.uid)]; }
+  function bonoFor(e) { return saleFuente(e) === 'D2D' ? D2D_BONO : 0; }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
@@ -949,7 +954,7 @@
   function prodKey(e) { return e.producto || 'sistema'; }
   function prodOk(e) { return !ui.prod || prodKey(e) === ui.prod; }
   function statsFor(uid, per) {
-    var s = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, can: 0, canEpc: 0, com: 0, comEco: 0 };
+    var s = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, can: 0, canEpc: 0, com: 0, comEco: 0, bono: 0 };
     flat('leads').forEach(function (l) { if (l.uid === uid && l.ts && inPeriod(dkey(new Date(l.ts)), per)) s.leads++; });
     flat('events').forEach(function (e) {
       if (e.uid !== uid || !inPeriod(e.fecha, per)) return;
@@ -957,9 +962,8 @@
       else if (e.tipo === 'visita' && e.estado === 'realizada') s.vis++;
       else if (e.tipo === 'venta' && !prodOk(e)) return;
       else if (e.tipo === 'venta' && e.estado === 'cancelada') { s.can++; s.canEpc += e.epc || 0; }
-      else if (e.tipo === 'venta' && e.aprob !== 'declinado') { if (isEco(e)) { s.even++; s.eepc += e.epc || 0; } else { s.ven++; s.epc += e.epc || 0; } }
+      else if (e.tipo === 'venta' && e.aprob !== 'declinado') { var cm = (e.epc || 0) * rateFor(e); s.bono += bonoFor(e); if (isEco(e)) { s.even++; s.eepc += e.epc || 0; s.comEco += cm; } else { s.ven++; s.epc += e.epc || 0; s.com += cm; } }
     });
-    s.com = s.epc * RATES[level(uid)]; s.comEco = s.eepc * ECO_RATE;
     return s;
   }
   function teamEpc(id, per) { var t = 0; teamMembers(id).forEach(function (x) { var q = statsFor(x, per); t += q.epc + q.eepc; }); return t; }
@@ -970,12 +974,12 @@
     fillWho(who, 'all');
     who.hidden = !leader;
     var uids = resolveWho(leader ? who.value : 'p:' + ME);
-    var tot = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, com: 0, comEco: 0, can: 0, canEpc: 0 };
+    var tot = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, com: 0, comEco: 0, bono: 0, can: 0, canEpc: 0 };
     uids.forEach(function (u) { var st = statsFor(u, per); Object.keys(tot).forEach(function (k) { tot[k] += st[k]; }); });
     var wv = leader ? who.value : 'p:' + ME;
     $('kpiTitle').textContent = wv === 'all' ? (P[ME].titulo === 'gerente' ? 'Toda la oficina' : 'Todo mi alcance') : wv.indexOf('t:') === 0 ? (P[wv.slice(2)].teamName || 'Equipo') : userName(uids[0]);
     var close = tot.ori ? Math.round(tot.ven / tot.ori * 100) + '%' : '—';
-    $('kpis').innerHTML = [[money(tot.epc + tot.eepc), 'EPC total'], [money(tot.com + tot.comEco), 'Comisión total'], [tot.ven + tot.even, 'Ventas (' + tot.even + ' EcoFlow)'], [tot.can + (tot.can ? ' · ' + money(tot.canEpc) : ''), 'Cancelaciones', 1], [tot.ori, 'Orientaciones'], [tot.vis, 'Visitas'], [tot.leads, 'Leads'], [close, 'Ventas / orientaciones']].map(function (k) {
+    $('kpis').innerHTML = [[money(tot.epc + tot.eepc), 'EPC total'], [money(tot.com + tot.comEco + tot.bono), 'Comisión total' + (tot.bono ? ' (incl. ' + money(tot.bono) + ' bono D2D)' : '')], [tot.ven + tot.even, 'Ventas (' + tot.even + ' EcoFlow)'], [tot.can + (tot.can ? ' · ' + money(tot.canEpc) : ''), 'Cancelaciones', 1], [tot.ori, 'Orientaciones'], [tot.vis, 'Visitas'], [tot.leads, 'Leads'], [close, 'Ventas / orientaciones']].map(function (k) {
       return '<div class="kpi' + (k[2] && tot.can ? ' red' : '') + '"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>';
     }).join('');
 
@@ -984,16 +988,16 @@
       var ord = treeOrder(v).filter(function (id) { return !isPromo(id); });
       var rows = ord.map(function (id) {
         var u = P[id], st = statsFor(id, per), ind = depthIn(id, v) * 14, hasKids = (KIDS[id] || []).length > 0 && teamMembers(id).length > 1;
-        var lvlCell = canLevel(id) ? '<select data-lvl="' + id + '"><option value="novata"' + (level(id) === 'novata' ? ' selected' : '') + '>Novata 5%</option><option value="experto"' + (level(id) === 'experto' ? ' selected' : '') + '>Experto 6%</option></select>' : (level(id) === 'experto' ? 'Experto 6%' : 'Novata 5%');
+        var lvlCell = canLevel(id) ? '<select data-lvl="' + id + '"><option value="novata"' + (level(id) === 'novata' ? ' selected' : '') + '>Novata 4%</option><option value="experto"' + (level(id) === 'experto' ? ' selected' : '') + '>Experto 5%</option></select>' : (level(id) === 'experto' ? 'Experto 5%' : 'Novata 4%');
         var pinCell = id === ME ? '<span class="hint">tú</span>' : (P[id].email ? '<span class="hint">✓ Google</span>' : '<span class="hint">Sin correo</span>');
         return '<tr><td style="padding-left:' + (8 + ind) + 'px">' + esc(u.name) + '<span class="tt">' + esc(tituloLbl(u.titulo)) + '</span>' + (u.teamName ? '<span class="teamtag">🏷 ' + esc(u.teamName) + '</span>' : '') + '</td><td>' + lvlCell + '</td>' +
-          '<td>' + st.leads + '</td><td>' + st.ori + '</td><td>' + st.vis + '</td><td>' + st.ven + '</td><td style="color:var(--red);font-weight:800">' + (st.can || '—') + '</td><td>' + money(st.epc) + '</td><td>' + money(st.eepc) + '</td><td>' + money(st.com + st.comEco) + '</td>' +
+          '<td>' + st.leads + '</td><td>' + st.ori + '</td><td>' + st.vis + '</td><td>' + st.ven + '</td><td style="color:var(--red);font-weight:800">' + (st.can || '—') + '</td><td>' + money(st.epc) + '</td><td>' + money(st.eepc) + '</td><td>' + money(st.com + st.comEco + st.bono) + '</td>' +
           '<td>' + (hasKids ? '<b>' + money(teamEpc(id, per)) + '</b>'  : '—') + '</td><td>' + pinCell + '</td></tr>';
       }).join('');
-      var all = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, com: 0, comEco: 0, can: 0, canEpc: 0 };
+      var all = { leads: 0, ori: 0, vis: 0, ven: 0, epc: 0, even: 0, eepc: 0, com: 0, comEco: 0, bono: 0, can: 0, canEpc: 0 };
       v.forEach(function (id) { var st = statsFor(id, per); Object.keys(all).forEach(function (k) { all[k] += st[k]; }); });
       $('teamTable').innerHTML = '<tr><th>Persona</th><th>Nivel</th><th>Leads</th><th>Orient.</th><th>Visitas</th><th>Ventas</th><th style="color:var(--red)">Cancel.</th><th>EPC Sist.</th><th>EPC Eco</th><th>Comisión</th><th>EPC de su equipo</th><th>Acceso</th></tr>' + rows +
-        '<tr class="total"><td>Total (cada persona una vez)</td><td></td><td>' + all.leads + '</td><td>' + all.ori + '</td><td>' + all.vis + '</td><td>' + all.ven + '</td><td style="color:var(--red)">' + (all.can || '—') + '</td><td>' + money(all.epc) + '</td><td>' + money(all.eepc) + '</td><td>' + money(all.com + all.comEco) + '</td><td></td><td></td></tr>';
+        '<tr class="total"><td>Total (cada persona una vez)</td><td></td><td>' + all.leads + '</td><td>' + all.ori + '</td><td>' + all.vis + '</td><td>' + all.ven + '</td><td style="color:var(--red)">' + (all.can || '—') + '</td><td>' + money(all.epc) + '</td><td>' + money(all.eepc) + '</td><td>' + money(all.com + all.comEco + all.bono) + '</td><td></td><td></td></tr>';
     }
     var isMgr2 = isMgr(), showOrg = isMgr2 || leader, orgIds = isMgr2 ? ORDER : v;
     $('orgCard').hidden = !showOrg;
@@ -1027,7 +1031,7 @@
     return map[k] || t.charAt(0).toUpperCase() + t.slice(1); }
   function saleTown(e) { var l = leadOf(e); return normTown(e.pueblo || (l && l.pueblo)) || 'Sin pueblo'; }
   function validSale(e) { return e.tipo === 'venta' && e.estado !== 'cancelada' && e.aprob !== 'declinado' && prodOk(e); }
-  function saleCom(e) { return (e.epc || 0) * (isEco(e) ? ECO_RATE : RATES[level(e.uid)]); }
+  function saleCom(e) { return (e.epc || 0) * rateFor(e); }
   function bars(rows, opt) {
     opt = opt || {};
     var max = Math.max.apply(null, rows.map(function (r) { return r.v; }).concat([0])) || 1;
@@ -1057,7 +1061,7 @@
     var top = ORDER.filter(function (x) { return P[x].titulo === 'gerente'; })[0];
     var gk = ym ? (uids.length === 1 ? uids[0] : (wv === 'all' && isAdmin() && top ? 'team:' + top : teamGoalKey(wv))) : null, g = gk ? getGoal(gk, ym) : {};
     var gN = parseInt(String(g.ventasObj || '').replace(/[^\d]/g, ''), 10) || 0;
-    var gHtml = gk ? goalBar('Cierres', tot.ven + tot.even, gN, function (x) { return String(x); }) + goalBar('Comisión', tot.com + tot.comEco, +g.metaMes || 0, money) + goalBar('EPC', tot.epc + tot.eepc, +g.metaEpc || 0, money) : '';
+    var gHtml = gk ? goalBar('Cierres', tot.ven + tot.even, gN, function (x) { return String(x); }) + goalBar('Comisión', tot.com + tot.comEco + tot.bono, +g.metaMes || 0, money) + goalBar('EPC', tot.epc + tot.eepc, +g.metaEpc || 0, money) : '';
     $('dGoals').hidden = !gHtml;
     $('dGoalsBody').innerHTML = gHtml;
 
@@ -1121,10 +1125,10 @@
     var evs = flat('events').filter(function (e) { return uids.indexOf(e.uid) > -1 && inPeriod(e.fecha, per); }).sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
     var L = leads.map(function (l) { return { Fecha: dkey(new Date(l.ts)), Nombre: l.nombre || '', 'Teléfono': l.telefono || '', Pueblo: normTown(l.pueblo), Fuente: l.fuente || '', Estado: EST[l.estado] || l.estado, Nota: l.nota || '', Consultor: userName(l.uid) }; });
     var C = evs.filter(function (e) { return e.tipo !== 'venta'; }).map(function (e) { return { Fecha: e.fecha, Hora: e.hora || '', Tipo: lbl(TIPOS, e.tipo), Cliente: e.persona || '', 'Teléfono': e.telefono || '', Estado: lbl(EV_ESTADOS, e.estado), 'Aprobación': e.aprob || '', Nota: e.nota || '', Consultor: userName(e.uid) }; });
-    var Vt = evs.filter(function (e) { return e.tipo === 'venta' && prodOk(e); }).map(function (e) { var ok = validSale(e); return { Fecha: e.fecha, Cliente: e.persona || '', Producto: prodLbl(e), EPC: e.epc || 0, '% comisión': isEco(e) ? 0.09 : RATES[level(e.uid)], 'Comisión': ok ? Math.round(saleCom(e) * 100) / 100 : 0, Estado: e.estado === 'cancelada' ? 'Cancelada' : e.aprob === 'declinado' ? 'Declinada' : 'Válida', Fuente: saleFuente(e), Pueblo: saleTown(e), Consultor: userName(e.uid) }; });
+    var Vt = evs.filter(function (e) { return e.tipo === 'venta' && prodOk(e); }).map(function (e) { var ok = validSale(e); return { Fecha: e.fecha, Cliente: e.persona || '', Producto: prodLbl(e), EPC: e.epc || 0, '% comisión': rateFor(e), 'Comisión': ok ? Math.round(saleCom(e) * 100) / 100 : 0, 'Bono D2D': ok ? bonoFor(e) : 0, Estado: e.estado === 'cancelada' ? 'Cancelada' : e.aprob === 'declinado' ? 'Declinada' : 'Válida', Fuente: saleFuente(e), Pueblo: saleTown(e), Consultor: userName(e.uid) }; });
     var R = [['Período', perLabel(per)], ['Alcance', $('kpiTitle').textContent], ['Producto', ui.prod ? lbl(PRODUCTOS, ui.prod) : 'Todos'], []];
     var vs = Vt.filter(function (x) { return x.Estado === 'Válida'; });
-    R.push(['Ventas válidas', vs.length], ['EPC total', vs.reduce(function (a, x) { return a + x.EPC; }, 0)], ['Comisión total', vs.reduce(function (a, x) { return a + x['Comisión']; }, 0)], ['Canceladas', Vt.filter(function (x) { return x.Estado === 'Cancelada'; }).length], ['Declinadas', Vt.filter(function (x) { return x.Estado === 'Declinada'; }).length], ['Leads', L.length], [], ['Consultor', 'Ventas', 'EPC', 'Comisión']);
+    R.push(['Ventas válidas', vs.length], ['EPC total', vs.reduce(function (a, x) { return a + x.EPC; }, 0)], ['Comisión total', vs.reduce(function (a, x) { return a + x['Comisión']; }, 0)], ['Bono D2D', vs.reduce(function (a, x) { return a + x['Bono D2D']; }, 0)], ['Canceladas', Vt.filter(function (x) { return x.Estado === 'Cancelada'; }).length], ['Declinadas', Vt.filter(function (x) { return x.Estado === 'Declinada'; }).length], ['Leads', L.length], [], ['Consultor', 'Ventas', 'EPC', 'Comisión']);
     uids.forEach(function (u) { var m = vs.filter(function (x) { return x.Consultor === userName(u); }); if (m.length) R.push([userName(u), m.length, m.reduce(function (a, x) { return a + x.EPC; }, 0), m.reduce(function (a, x) { return a + x['Comisión']; }, 0)]); });
     toast('Preparando Excel…');
     loadXlsx().then(function (X) {
@@ -1144,12 +1148,12 @@
   function openPrint() {
     var per = $('resPeriod').value, leader = isLeader(), wv = leader ? $('resWho').value : 'p:' + ME, uids = resolveWho(wv);
     var evs = flat('events').filter(function (e) { return e.tipo === 'venta' && uids.indexOf(e.uid) > -1 && inPeriod(e.fecha, per); }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
-    var tEpc = 0, cSol = 0, cEco = 0, nV = 0, nC = 0, nD = 0;
+    var tEpc = 0, cSol = 0, cEco = 0, cBono = 0, nV = 0, nC = 0, nD = 0;
     var rows = evs.map(function (e) {
       var can = e.estado === 'cancelada', dec = !can && e.aprob === 'declinado', com = 0;
-      if (!can && !dec) { com = isEco(e) ? (e.epc || 0) * ECO_RATE : (e.epc || 0) * RATES[level(e.uid)]; tEpc += e.epc || 0; nV++; if (isEco(e)) cEco += com; else cSol += com; }
+      if (!can && !dec) { com = (e.epc || 0) * rateFor(e); cBono += bonoFor(e); tEpc += e.epc || 0; nV++; if (isEco(e)) cEco += com; else cSol += com; }
       if (can) nC++; if (dec) nD++;
-      return '<tr' + (can || dec ? ' class="pc"' : '') + '><td>' + esc(fmtDay(e.fecha)) + '</td><td>' + esc(e.persona || '—') + '</td><td>' + esc(e.telefono || '') + '</td><td>' + esc(userName(e.uid)) + '</td><td>' + esc(prodLbl(e)) + '</td><td>' + (can ? 'Cancelada' : esc(lbl(EV_ESTADOS, e.estado))) + '</td><td>' + (e.aprob === 'aprobado' ? 'Aprobado' : e.aprob === 'declinado' ? 'Declinado' : 'Pendiente') + '</td><td>' + money(e.epc) + '</td><td>' + (can || dec ? '—' : (isEco(e) ? '9%' : Math.round(RATES[level(e.uid)] * 100) + '%')) + '</td><td>' + (can || dec ? '—' : money(com)) + '</td><td>' + esc(e.nota || '') + '</td></tr>';
+      return '<tr' + (can || dec ? ' class="pc"' : '') + '><td>' + esc(fmtDay(e.fecha)) + '</td><td>' + esc(e.persona || '—') + '</td><td>' + esc(e.telefono || '') + '</td><td>' + esc(userName(e.uid)) + '</td><td>' + esc(prodLbl(e)) + '</td><td>' + (can ? 'Cancelada' : esc(lbl(EV_ESTADOS, e.estado))) + '</td><td>' + (e.aprob === 'aprobado' ? 'Aprobado' : e.aprob === 'declinado' ? 'Declinado' : 'Pendiente') + '</td><td>' + money(e.epc) + '</td><td>' + (can || dec ? '—' : Math.round(rateFor(e) * 100) + '%') + '</td><td>' + (can || dec ? '—' : money(com) + (bonoFor(e) ? ' + ' + money(bonoFor(e)) + ' bono' : '')) + '</td><td>' + esc(e.nota || '') + '</td></tr>';
     }).join('');
     var ym = per === 'mes' ? ymKey(new Date().getFullYear(), new Date().getMonth()) : per === 'mespas' ? (function () { var d = new Date(); d = new Date(d.getFullYear(), d.getMonth() - 1, 1); return ymKey(d.getFullYear(), d.getMonth()); })() : null;
     var gk = uids.length === 1 ? uids[0] : teamGoalKey(wv), meta = ym && gk ? +getGoal(gk, ym).metaEpc || 0 : 0;
@@ -1157,9 +1161,9 @@
     $('printOv').innerHTML = '<div class="pbar"><button class="btn" id="pgPrint">🖨 Imprimir / Guardar PDF</button><button class="btn btn-outline" id="pgClose">Cerrar</button></div>' +
       '<h1>Power Solar · Reporte de ventas</h1><div class="psub">' + esc(scope) + ' · ' + esc(perLabel(per)) + ' · Generado ' + esc(new Date().toLocaleDateString('es-PR', { day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' +
       '<div class="psum"><div><b>' + money(tEpc) + '</b>EPC total</div><div><b>' + (meta ? money(meta) : '—') + '</b>EPC meta' + (meta ? ' (' + Math.round(tEpc / meta * 100) + '% logrado)' : '') + '</div><div><b>' + nV + '</b>Ventas válidas' + (nC || nD ? ' · ' + nC + ' canc. · ' + nD + ' decl.' : '') + '</div>' +
-      '<div><b>' + money(cSol) + '</b>Comisión Solar</div><div><b>' + money(cEco) + '</b>Comisión EcoFlow (9%)</div><div><b>' + money(cSol + cEco) + '</b>Comisión total</div></div>' +
+      '<div><b>' + money(cSol) + '</b>Comisión Solar</div><div><b>' + money(cEco) + '</b>Comisión EcoFlow (9%)</div><div><b>' + money(cBono) + '</b>Bono D2D ($250/venta)</div><div><b>' + money(cSol + cEco + cBono) + '</b>Comisión total</div></div>' +
       '<div class="scroll"><table><tr><th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Consultor</th><th>Producto</th><th>Estado</th><th>Aprob.</th><th>EPC</th><th>%</th><th>Comisión</th><th>Nota</th></tr>' + (rows || '<tr><td colspan="11">Sin ventas en este período.</td></tr>') +
-      '<tr class="pt"><td colspan="7">TOTAL (canceladas y declinadas no cuentan)</td><td>' + money(tEpc) + '</td><td></td><td>' + money(cSol + cEco) + '</td><td></td></tr></table></div>';
+      '<tr class="pt"><td colspan="7">TOTAL (canceladas y declinadas no cuentan)</td><td>' + money(tEpc) + '</td><td></td><td>' + money(cSol + cEco + cBono) + '</td><td></td></tr></table></div>';
     $('printOv').hidden = false;
     $('pgPrint').onclick = function () { window.print(); };
     $('pgClose').onclick = function () { $('printOv').hidden = true; };
