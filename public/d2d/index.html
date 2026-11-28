@@ -875,7 +875,7 @@ function initRealtimeSync() {
     onValue(ref(db, ROOT + "/d2dcita"), (snap) => { CITAS = snap.val() || {}; renderPuertas(); renderCitasPanel(); });
     onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
     onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); });
-    onValue(ref(db, ROOT + "/people"), (snap) => { PEOPLE = snap.val() || {}; });
+    onValue(ref(db, ROOT + "/people"), (snap) => { PEOPLE = snap.val() || {}; renderCitasPanel(); renderPuertas(); });
     onValue(ref(db, ROOT + "/admins"), (snap) => { ADMINS = snap.val() || {}; document.getElementById("btnImportOld").hidden = !isAdmin(); }, () => { document.getElementById("btnImportOld").hidden = !isAdmin(); });
     onValue(ref(db, ROOT + "/leads"), (snap) => { CAL_LEADS = snap.val() || {}; renderPuertas(); }, () => { CAL_LEADS = {}; });
   }
