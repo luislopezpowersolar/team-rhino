@@ -539,6 +539,22 @@
     });
     return out;
   }
+  /* Lead con coordenadas -> puerta en el mapa D2D (cualquier fuente). Las puertas que nacieron en el mapa no se tocan. */
+  function syncLeadDoor(rec, old) {
+    if (!fb || !rec.coords) return;
+    var m = String(rec.coords).split(','), lat = parseFloat(m[0]), lng = parseFloat(m[1]);
+    if (isNaN(lat) || isNaN(lng)) return;
+    var mine = !rec.puertaId || rec.puertaId.indexOf('puerta_cal_') === 0;
+    if (!mine) return;
+    var changed = !old || old.coords !== rec.coords || old.nombre !== rec.nombre || old.telefono !== rec.telefono || old.pueblo !== rec.pueblo || !rec.puertaId;
+    if (!changed) return;
+    var id = rec.puertaId || ('puerta_cal_' + String(rec.id).replace(/[^A-Za-z0-9_]/g, ''));
+    rec.puertaId = id;
+    var door = { id: id, lat: lat, lng: lng, contesto: 'si', interes: 'interesado', nombre: rec.nombre || '', telefono: rec.telefono || '', pueblo: rec.pueblo || '',
+      nota: rec.nota || '', fuente: rec.fuente || '', origen: 'calendario', por: rec.uid, asignado: rec.uid, leadUid: rec.uid, leadId: rec.id,
+      timestamp: new Date(rec.ts || Date.now()).toISOString() };
+    fb.set(fb.ref(fb.db, ROOT + '/d2d/puertasById/' + id), door).catch(function () {});
+  }
   function put(kind, rec) {
     rec = JSON.parse(JSON.stringify(rec));
     rec.u = Date.now();
@@ -546,6 +562,7 @@
       /* Guarda cuándo cambió el estado: de ahí se cuentan los días del seguimiento (1-3-7-14) */
       var old = DB.leads[rec.uid] && DB.leads[rec.uid][rec.id];
       if (!old || old.estado !== rec.estado) { rec.estTs = Date.now(); delete rec.seg; }
+      syncLeadDoor(rec, old);
     }
     DB[kind][rec.uid] = DB[kind][rec.uid] || {};
     DB[kind][rec.uid][rec.id] = rec;

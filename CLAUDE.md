@@ -55,6 +55,8 @@ Presupuesto: $0.
 - Puertas se guardan una por una en `ROOT/d2d/puertasById/{id}` con cola local (`localStorage d2d_outbox_*`) para cuando no hay señal. El arreglo viejo `d2d/puertas` se migra solo.
 - El estado del lead para los pins va en `ROOT/d2dstatus/{puertaId}` (lo escribe el calendario al guardar un lead con `puertaId`). Los promotores NO pueden leer el calendario.
 - Citas de promotor: evento en `ROOT/events/{consultor}` con `porConfirmar: true`, `promotor`, `puertaId`; estado espejo en `ROOT/d2dcita/{puertaId}` (por_confirmar / confirmada / reprogramada / cancelada) que escribe el calendario al guardar el evento.
+- Lead del calendario con coordenadas (cualquier fuente) → puerta `puerta_cal_{leadId}` en el mapa con `origen: 'calendario'` (`syncLeadDoor`); no cuenta como puerta tocada (conteos, embudo, número del día, calor).
+- El mensaje de WhatsApp de la puerta dice "🚪 Puerta #N del día" (`puertaNumDelDia`).
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
 ## Plan D2D (acordado nov 2026)

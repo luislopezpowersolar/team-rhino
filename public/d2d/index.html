@@ -1415,7 +1415,8 @@ function renderParking() {
 function buildPuertaSummary(p) {
   const duo = duoById(p.duoId);
   const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
-  const lines = [`🚪 Puerta — ${fmtTime(p.timestamp)}`];
+  const n = puertaNumDelDia(p);
+  const lines = [`🚪 Puerta${n ? " #" + n + " del día" : ""} — ${fmtTime(p.timestamp)}`];
   if (p.nombre) lines.push(`Nombre: ${p.nombre}`);
   if (p.telefono) lines.push(`Teléfono: ${p.telefono}`);
   lines.push(`Contestaron: ${p.contesto === "si" ? "Sí" : "No"}`);
@@ -1425,9 +1426,18 @@ function buildPuertaSummary(p) {
   lines.push(`Coordenadas: ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`);
   return lines.join("\n");
 }
+function esPuertaReal(p) { return p && p.origen !== "calendario"; }
 function puertasHoyList() {
-  if (!diaInicio) return puertas;
-  return puertas.filter(p => p.timestamp >= diaInicio);
+  if (!diaInicio) return puertas.filter(esPuertaReal);
+  return puertas.filter(p => esPuertaReal(p) && p.timestamp >= diaInicio);
+}
+/* Número de la puerta en su día (todas las puertas tocadas ese día, en orden de hora) */
+function puertaNumDelDia(p) {
+  if (!esPuertaReal(p)) return 0;
+  const d = new Date(p.timestamp); if (isNaN(d)) return 0;
+  const k = d.toDateString();
+  const del = puertas.filter(x => esPuertaReal(x) && new Date(x.timestamp).toDateString() === k).sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+  return del.findIndex(x => x.id === p.id) + 1;
 }
 const LUNCH_HOURS = 1;
 function computeFieldHours(list) {
@@ -1497,6 +1507,7 @@ function renderPuertas() {
       <div class="field"><b>Interés:</b> ${interesTxt}</div>
       ${calLeadOf(p) ? `<div class="field"><b>Calendario:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado} · ${personName(p.leadUid)}</div>` : ""}
       ${p.pueblo ? `<div class="field"><b>Pueblo:</b> ${p.pueblo}</div>` : ""}
+      ${p.origen === "calendario" ? `<div class="field"><b>📅 Lead del calendario</b>${p.fuente ? " · " + p.fuente : ""} (no cuenta como puerta tocada)</div>` : ""}
       ${knockLine(knockState(p)) ? `<div class="field"><b>${knockLine(knockState(p))}</b></div>` : ""}
       ${CITAS[p.id] ? `<div class="field"><b>Cita:</b> ${CITA_LBL[CITAS[p.id].estado] || CITAS[p.id].estado} · ${fmtCita(CITAS[p.id])}</div>` : ""}
       ${p.score !== undefined ? `<div class="field"><b>Nota del lead:</b> ${p.score}/10${p.luma ? " · LUMA $" + lumaNum(p.luma) : ""}</div>` : ""}
@@ -2789,7 +2800,7 @@ function renderHeat() {
     let w = 0;
     if (heatMode === "interes") w = (p.contesto === "si" && p.interes === "interesado") ? 1 : 0;
     else if (heatMode === "ventas") { const st = calLeadOf(p); w = st && st.estado === "vendido" ? 1 : 0; }
-    else if (heatMode === "quemada") w = (now - (new Date(p.timestamp).getTime() || 0)) < 30 * 86400000 ? 1 : 0;
+    else if (heatMode === "quemada") w = !esPuertaReal(p) ? 0 : (now - (new Date(p.timestamp).getTime() || 0)) < 30 * 86400000 ? 1 : 0;
     if (!w) return;
     const k = Math.floor(p.lat / S) + ":" + Math.floor(p.lng / S); cells[k] = (cells[k] || 0) + w;
   });
@@ -2838,7 +2849,7 @@ function pct(a, b) { return b ? Math.round(a / b * 100) + "%" : "—"; }
 function renderEmbudo() {
   const tb = document.getElementById("embTable"); if (!tb) return;
   const per = document.getElementById("embPer").value, by = document.getElementById("embBy").value, all = seesAll();
-  const list = puertas.filter(p => embInPer(p.timestamp, per) && (all || p.por === ME));
+  const list = puertas.filter(p => esPuertaReal(p) && embInPer(p.timestamp, per) && (all || p.por === ME));
   const tot = { n: 0, contesto: 0, interes: 0, cita: 0, orientado: 0, vendido: 0 }, G = {};
   list.forEach(p => {
     const s = embStage(p), k = embKey(p, by);
