@@ -251,6 +251,8 @@
     <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #DCE3EE;background:#fff;color:#6B7A99;cursor:pointer;">Usar otra cuenta</button>
   </div>
 </div>
+<div id="pendingBadge" hidden style="position:fixed;right:10px;bottom:10px;z-index:1200;background:#F2994A;color:#13203A;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>
+<div id="netBadge" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:1200;background:#C24E4E;color:#fff;padding:6px 12px;border-radius:20px;font-weight:800;font-size:12px;">📴 Sin señal · se guarda en el teléfono</div>
 <div id="testBanner" hidden style="background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:5px;font-size:12px;position:relative;z-index:1000;">VERSIÓN DE PRUEBA · los datos de aquí no son los reales</div>
 <div id="app">
 
@@ -509,7 +511,32 @@
 /* ---------------- Team Rhino: raíz de datos, usuario y calendario ---------------- */
 const ROOT = window.__ROOT;
 const D2D = ROOT + "/d2d/";
-let ME = null, MYEMAIL = "", PEOPLE = {}, CAL_LEADS = {}, ADMINS = {};
+let ME = null, MYEMAIL = "", PEOPLE = {}, CAL_LEADS = {}, ADMINS = {}, STATUS = {};
+/* ---- Guardado puerta por puerta + cola local para cuando no hay señal ---- */
+const OUTBOX_KEY = "d2d_outbox_" + ROOT, CACHE_KEY = "d2d_cache_" + ROOT;
+function lsGetJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function lsSetJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function outboxGet() { return lsGetJ(OUTBOX_KEY, {}); }
+function outboxSet(o) { lsSetJ(OUTBOX_KEY, o); updatePendingBadge(); }
+function updatePendingBadge() {
+  const n = Object.keys(outboxGet()).length, b = document.getElementById("pendingBadge");
+  if (!b) return; b.hidden = n === 0; b.textContent = "⏳ " + n + " puerta" + (n === 1 ? "" : "s") + " sin subir";
+}
+function writeOut(id, val) {
+  if (!window.__fbReady || !window.__fb || !ME) return;
+  const { db, ref, set } = window.__fb, snap = JSON.stringify(val);
+  set(ref(db, D2D + "puertasById/" + id), val).then(() => {
+    const o = outboxGet(); if (id in o && JSON.stringify(o[id]) === snap) { delete o[id]; outboxSet(o); }
+  }).catch(() => {});
+}
+function savePuerta(p) { const o = outboxGet(); o[p.id] = JSON.parse(JSON.stringify(p)); outboxSet(o); lsSetJ(CACHE_KEY, puertas); writeOut(p.id, o[p.id]); }
+function removePuerta(id) { const o = outboxGet(); o[id] = null; outboxSet(o); lsSetJ(CACHE_KEY, puertas); writeOut(id, null); }
+function flushOutbox() { const o = outboxGet(); Object.keys(o).forEach(id => writeOut(id, o[id])); }
+function mergeWithOutbox(server) {
+  const obj = Object.assign({}, server || {}), o = outboxGet();
+  Object.keys(o).forEach(id => { if (o[id] === null) delete obj[id]; else obj[id] = o[id]; });
+  return Object.values(obj).filter(Boolean);
+}
 function ekey(e) { return String(e || "").toLowerCase().replace(/\./g, ","); }
 function isAdmin() { return MYEMAIL === window.__ADMIN_EMAIL || !!ADMINS[ekey(MYEMAIL)]; }
 function personName(id) { return (PEOPLE[id] && PEOPLE[id].name) || id; }
@@ -545,7 +572,15 @@ function findLeadByPhone(tel) {
   for (const uid of Object.keys(CAL_LEADS)) { const m = CAL_LEADS[uid] || {}; for (const id of Object.keys(m)) { const l = m[id]; if (l && phone10(l.telefono) === k) return l; } }
   return null;
 }
-function calLeadOf(p) { return p.leadId && p.leadUid && CAL_LEADS[p.leadUid] ? CAL_LEADS[p.leadUid][p.leadId] : null; }
+function calLeadOf(p) {
+  const st = STATUS[p.id]; if (st && st.estado) return st;
+  return p.leadId && p.leadUid && CAL_LEADS[p.leadUid] ? CAL_LEADS[p.leadUid][p.leadId] : null;
+}
+function writeStatus(p, estado) {
+  if (!window.__fb || !p.leadId) return;
+  const { db, ref, set } = window.__fb;
+  set(ref(db, ROOT + "/d2dstatus/" + p.id), { estado: estado, uid: p.leadUid, leadId: p.leadId, u: Date.now() }).catch(() => {});
+}
 const CAL_ESTADO = {
   nuevo: { label: "Nuevo", color: "#3A9D6E", glyph: "✅" },
   contactado: { label: "Contactado", color: "#3A9D6E", glyph: "📞" },
@@ -558,16 +593,12 @@ const CAL_ESTADO = {
 async function syncPuertaLead(p, quiet) {
   if (!ME || !window.__fb || p.contesto !== "si" || p.interes !== "interesado") return false;
   const { db, ref, set } = window.__fb;
-  const cur = calLeadOf(p);
-  if (cur) {
-    const upd = Object.assign({}, cur, { nombre: p.nombre || cur.nombre, telefono: p.telefono || cur.telefono, pueblo: p.pueblo || cur.pueblo, puertaId: p.id, u: Date.now() });
-    try { await set(ref(db, ROOT + "/leads/" + p.leadUid + "/" + p.leadId), upd); } catch (e) {}
-    return false;
-  }
+  if (p.leadId || calLeadOf(p)) return false;
   const m = findLeadByPhone(p.telefono);
   if (m) {
     p.leadUid = m.uid; p.leadId = m.id;
     try { await set(ref(db, ROOT + "/leads/" + m.uid + "/" + m.id), Object.assign({}, m, { puertaId: p.id, lat: p.lat, lng: p.lng, u: Date.now() })); } catch (e) {}
+    writeStatus(p, m.estado || "nuevo");
     if (!quiet) toast("Enlazado con el lead que ya estaba en el calendario de " + personName(m.uid) + " ✓");
     return true;
   }
@@ -579,6 +610,7 @@ async function syncPuertaLead(p, quiet) {
   try {
     await set(ref(db, ROOT + "/leads/" + uid + "/" + id), lead);
     p.leadUid = uid; p.leadId = id;
+    writeStatus(p, "nuevo");
     if (!quiet) toast("Lead enviado al calendario de " + personName(uid) + " ✓");
     return true;
   } catch (e) { if (!quiet) toast("No se pudo enviar el lead al calendario.", true); return false; }
@@ -656,12 +688,19 @@ function initRealtimeSync() {
   window.__fb.onAuth((user) => {
     if (!user) { ME = null; gate("Entra con tu cuenta de Google. Solo pueden entrar las personas autorizadas.", true, false); return; }
     MYEMAIL = String(user.email || "").toLowerCase();
+    const cachedMe = lsGetJ("d2d_me_" + ROOT + "_" + MYEMAIL, null);
+    if (cachedMe && !ME) {
+      ME = cachedMe; ungate();
+      puertas = mergeWithOutbox(Object.fromEntries(lsGetJ(CACHE_KEY, []).map(x => [x.id, x]))); renderPuertas();
+      if (!listening) { listening = true; startListeners(); }
+    }
     onValue(ref(db, ROOT + "/access/" + ekey(MYEMAIL)), (snap) => {
       let pid = snap.val();
       if (!pid && MYEMAIL === window.__ADMIN_EMAIL) pid = "luis";
       if (!pid) { ME = null; gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true); return; }
-      ME = pid; ungate();
+      ME = pid; ungate(); lsSetJ("d2d_me_" + ROOT + "_" + MYEMAIL, pid);
       if (!listening) { listening = true; startListeners(); }
+      flushOutbox();
     }, () => gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true));
   });
   function startListeners() {
@@ -672,12 +711,29 @@ function initRealtimeSync() {
     onValue(ref(db, D2D + "parkingHistory"), (snap) => { parkingHistory = toArr(snap.val()); renderParking(); });
     onValue(ref(db, D2D + "checkins"), (snap) => { checkins = toArr(snap.val()); renderCheckins(); });
     onValue(ref(db, D2D + "historialDias"), (snap) => { historialDias = toArr(snap.val()); renderHistorial(); });
-    onValue(ref(db, D2D + "puertas"), (snap) => { puertas = toArr(snap.val()); renderPuertas(); });
+    let byIdEmpty = null, legacy = null, migrated = false;
+    function maybeMigrate() {
+      if (migrated || byIdEmpty !== true || !legacy || !legacy.length) return;
+      migrated = true; const obj = {}; legacy.forEach(x => { if (x && x.id) obj[x.id] = x; });
+      fbSave("puertasById", obj);
+    }
+    onValue(ref(db, D2D + "puertasById"), (snap) => {
+      const v = snap.val(); byIdEmpty = !v;
+      puertas = mergeWithOutbox(v || (legacy ? Object.fromEntries(legacy.map(x => [x.id, x])) : {}));
+      lsSetJ(CACHE_KEY, puertas); renderPuertas(); maybeMigrate();
+    });
+    onValue(ref(db, D2D + "puertas"), (snap) => { legacy = toArr(snap.val()); if (byIdEmpty) { puertas = mergeWithOutbox(Object.fromEntries(legacy.map(x => [x.id, x]))); renderPuertas(); } maybeMigrate(); });
+    let netT = 0;
+    onValue(ref(db, ".info/connected"), (snap) => {
+      const on = !!snap.val(), c = document.getElementById("netBadge"); clearTimeout(netT);
+      if (on) { flushOutbox(); if (c) c.hidden = true; } else netT = setTimeout(() => { if (c) c.hidden = false; }, 4000);
+    });
+    onValue(ref(db, ROOT + "/d2dstatus"), (snap) => { STATUS = snap.val() || {}; renderPuertas(); });
     onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
     onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); });
     onValue(ref(db, ROOT + "/people"), (snap) => { PEOPLE = snap.val() || {}; });
-    onValue(ref(db, ROOT + "/admins"), (snap) => { ADMINS = snap.val() || {}; document.getElementById("btnImportOld").hidden = !isAdmin(); });
-    onValue(ref(db, ROOT + "/leads"), (snap) => { CAL_LEADS = snap.val() || {}; renderPuertas(); });
+    onValue(ref(db, ROOT + "/admins"), (snap) => { ADMINS = snap.val() || {}; document.getElementById("btnImportOld").hidden = !isAdmin(); }, () => { document.getElementById("btnImportOld").hidden = !isAdmin(); });
+    onValue(ref(db, ROOT + "/leads"), (snap) => { CAL_LEADS = snap.val() || {}; renderPuertas(); }, () => { CAL_LEADS = {}; });
   }
 }
 function toArr(val) {
@@ -693,7 +749,7 @@ async function saveParking() { await fbSave("parking", parking); }
 async function saveParkingHistory() { await fbSave("parkingHistory", parkingHistory); }
 async function saveCheckins() { await fbSave("checkins", checkins); }
 async function saveHistorialDias() { await fbSave("historialDias", historialDias); }
-async function savePuertas() { await fbSave("puertas", puertas); }
+async function savePuertas() { /* reemplazado: se guarda puerta por puerta con savePuerta() */ }
 async function savePizarra() { await fbSave("pizarra", pizarraItems); }
 async function saveDiaInicio() { await fbSave("diaInicio", diaInicio); }
 
@@ -1240,7 +1296,7 @@ async function openPuertaEditModal(id) {
   p.pueblo = (res.pueblo || "").trim();
   if (res.asignado) p.asignado = res.asignado;
   await syncPuertaLead(p);
-  await savePuertas();
+  savePuerta(p);
   renderPuertas();
   toast("Puerta actualizada ✓");
 }
@@ -1274,7 +1330,7 @@ function renderPuertas() {
       const dl = document.querySelector(`[data-del-puerta="${p.id}"]`);
       if (dl) dl.addEventListener("click", async () => {
         puertas = puertas.filter(x => x.id !== p.id);
-        await savePuertas();
+        removePuerta(p.id);
         renderPuertas();
       });
     });
@@ -1889,7 +1945,7 @@ map.on("click", async (e) => {
       const entry = { id: "puerta_" + Date.now(), lat: e.latlng.lat, lng: e.latlng.lng, nombre: res.nombre.trim(), telefono: res.telefono.trim(), contesto: res.contesto, interes: res.interes, duoId: res.duoId, nota: res.nota.trim(), pueblo: res.pueblo.trim(), asignado: res.asignado || ME, por: ME, timestamp: new Date().toISOString() };
       puertas.push(entry);
       await syncPuertaLead(entry);
-      await savePuertas();
+      savePuerta(entry);
       renderPuertas();
       toast(`Puerta registrada ✓ (${puertas.length} en total)`);
     }
@@ -2443,7 +2499,7 @@ document.getElementById("btnReset").addEventListener("click", async () => {
   const ok = await openModal({ title: "¿Confirmar borrado total?", message: "Última confirmación: se va a borrar todo, sin poder deshacerlo.", confirmText: "Sí, borrar todo", danger: true });
   if (!ok) return;
   duos = []; areas = DEFAULT_AREAS.slice(); rutas = []; parking = null; parkingHistory = []; checkins = []; historialDias = []; puertas = []; pizarraItems = []; diaInicio = null;
-  await saveDuos(); await saveAreas(); await saveRutas(); await saveParking(); await saveParkingHistory(); await saveCheckins(); await saveHistorialDias(); await savePuertas(); await savePizarra(); await saveDiaInicio();
+  await saveDuos(); await saveAreas(); await saveRutas(); await saveParking(); await saveParkingHistory(); await saveCheckins(); await saveHistorialDias(); await fbSave("puertasById", null); await fbSave("puertas", null); outboxSet({}); await savePizarra(); await saveDiaInicio();
   renderAreas(); renderDuoList(); renderRoutes(); renderRouteList(); renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList(); runCalculator();
   toast("Todos los datos fueron borrados.");
 });
@@ -2471,7 +2527,8 @@ document.getElementById("fileImportOld").addEventListener("change", function () 
       }
     }
     puertas = imp;
-    await savePuertas();
+    const obj = {}; imp.forEach(x => { if (x && x.id) obj[x.id] = x; });
+    await fbSave("puertasById", obj);
     renderPuertas();
     toast("Mapa importado ✓ · " + nuevos + " leads nuevos en el calendario · " + enl + " enlazados por teléfono");
   };
@@ -2480,6 +2537,7 @@ document.getElementById("fileImportOld").addEventListener("change", function () 
 
 /* ---------------- Init ---------------- */
 (function init() {
+  updatePendingBadge();
   // El bootstrap de Firebase corre en paralelo (script type=module); esperamos su señal
   // pero si ya se resolvió antes de llegar aquí (o nunca se pudo cargar), arrancamos igual.
   if (window.__fbReady !== undefined) {

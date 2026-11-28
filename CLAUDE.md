@@ -27,7 +27,8 @@ Nunca correr `firebase init` (sobrescribe la configuración).
 - Los archivos exportados (`leads_power_solar_*.json`) tienen datos de clientes. Nunca subirlos al repo.
 
 ## Reglas de negocio
-- EPC = costo total de la venta. Comisión = EPC × 5% (novata) o 6% (experto). EcoFlow siempre 9%.
+- EPC = costo total de la venta. Comisión = EPC × 5% (novata) o 6% (experto). EcoFlow siempre 9%. Danosa = misma comisión que solar.
+- CAMBIO PENDIENTE (Luis, nov 2026): ahora novato 4% y experto 5%, más bono de $250 al consultor por venta D2D. Falta confirmar desde qué fecha aplica antes de programarlo.
 - Venta válida: tipo venta, no cancelada, no declinada (las "agendada" cuentan, así lo hacía la app original).
 - Un equipo = líder + quien le reporta directo. El EPC de una persona cuenta para su equipo y el de su líder directo, no más arriba. El gerente ve todo.
 - Admin (Luis, `luislopezpowersolar@gmail.com`) ve toda la oficina y da acceso poniendo el Gmail de cada persona en Resumen → Estructura → Editar.
@@ -50,7 +51,19 @@ Presupuesto: $0.
 - Puerta con contestó = sí e interés = Interesado → crea lead en `ROOT/leads/{asignado}` con fuente D2D, `puertaId`, lat/lng y link de Google Maps en la nota. Asignado por defecto = quien usa el mapa; se puede escoger otro consultor. Si el teléfono ya existe en el calendario, se enlaza en vez de duplicar.
 - El pin toma el color/ícono del estado del lead en el calendario (cita, orientado, vendido, perdido).
 - Admin: botón "Importar mapa viejo" (JSON exportado de `power-solar-moca-d2d`); las puertas interesadas viejas se asignan a Luis.
-- La página de promotores (`promotores.html`) NO se sube todavía.
+- La página de promotores (`promotores.html`) NO se sube; se quiere conectar con el formulario de Zoho (forms.zohopublic.com/powersolar/form/PuertaaPuertaIsaac/...) vía copiar/pegar (no hay acceso a la URL prellenada).
+- Puertas se guardan una por una en `ROOT/d2d/puertasById/{id}` con cola local (`localStorage d2d_outbox_*`) para cuando no hay señal. El arreglo viejo `d2d/puertas` se migra solo.
+- El estado del lead para los pins va en `ROOT/d2dstatus/{puertaId}` (lo escribe el calendario al guardar un lead con `puertaId`). Los promotores NO pueden leer el calendario.
+- Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
+
+## Plan D2D (acordado nov 2026)
+1. Guardado puerta por puerta + sin señal + seguridad de promotores. HECHO (en prueba).
+2. Formulario de la puerta igual al de Zoho (calificación opcional: casa propia, techo cemento, LUMA $, dirección automática por OpenStreetMap, pueblo, tipo de orientación: Sistema Solar / Danosa / Sistema Solar & Danosa / EcoFlow, cita coordinada sí/no + fecha y hora). Nota 1–10: casa propia +3, techo cemento +2, LUMA >150 +3 / 100–150 +2 / <100 +1, cita +2. Botón copiar a Zoho.
+3. Cita en la puerta: "Cita por confirmar · 🚪 promotor" en el calendario del consultor; 4 horas sin confirmar → rojo para consultor y Marcelino; el promotor solo ve confirmada/reprogramada; WhatsApp de confirmación al cliente.
+4. Volver a tocar: "No contestó" a los 3 días, máximo 3 intentos. No tocar: No interesado 90 días, LUMA Lover 60, otra empresa 180, ya tiene PS siempre (referido).
+5. Embudo puerta→venta por promotor/duo/área/día/hora. 6. Territorios y mapa de calor. 7. Entrada GPS, horas, ranking.
+- Venta acreditada al promotor que registró la puerta y al consultor. Solo conteos, sin dinero para promotores.
+- Meta: que los promotores dejen SalesRabbit cuando estén 1–3. Sin importar historial de SalesRabbit.
 - Link viejo: estrategiapuertapuerta.netlify.app, sigue en uso hasta el lanzamiento.
 
 ## Cómo trabajar

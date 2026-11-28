@@ -11,20 +11,24 @@ def build(R):
         return (f"({v} == {me} || root.child('{R}/people/' + {v} + '/parent').val() == {me} || "
                 f"({adminOf} != null && {adminOf} != '' && ({v} == {adminOf} || root.child('{R}/people/' + {v} + '/parent').val() == {adminOf})))")
     boss = f"({admin} || ({member} && {gerente}))"
+    titulo = f"root.child('{R}/people/' + {me} + '/titulo').val()"
+    promo = f"({titulo} == 'promotor' || {titulo} == 'lider_prom')"
+    staff = f"({member} && !{promo})"
     same = lambda f: f"newData.child('{f}').val() == data.child('{f}').val()"
     return {
-        ".read": member,
-        "access": {".write": admin},
+        ".read": f"{admin} || {staff}",
+        "access": {".write": admin, "$k": {".read": f"auth != null && $k == {K}"}},
         "admins": {".write": admin},
         "pins": {".write": False},
-        "people": {"$pid": {".write":
+        "people": {".read": member, "$pid": {".write":
             f"{boss} || ({member} && $pid == {me} && {same('titulo')} && {same('adminOf')} && {same('email')} && {same('removed')}) || "
             f"({member} && $pid != {me} && (data.child('parent').val() == {me} || newData.child('parent').val() == {me}) && newData.child('titulo').val() != 'gerente' && {same('adminOf')} && {same('email')})"}},
         "leads": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})",
             "$lid": {".write": f"{member} && !data.exists() && newData.child('fuente').val() == 'D2D' && newData.child('puertaId').exists() && newData.child('uid').val() == $uid"}}},
-        "d2d": {".write": member},
+        "d2d": {".read": member, ".write": member},
+        "d2dstatus": {".read": member, ".write": member},
         "events": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}},
-        "goals": {".write": member},
+        "goals": {".write": staff},
         "config": {"levels": {"$uid": {".write": f"{boss} || ({member} && $uid != {me} && {over('$uid')})"}}},
     }
 print(json.dumps({"rules": {".read": False, ".write": False, "leadsapp": build("leadsapp"), "prueba": build("prueba")}}, indent=2))
