@@ -30,6 +30,15 @@
   .tab { flex:1; padding:13px 4px; border:none; background:transparent; color:rgba(255,255,255,.65); font-size:14px;
     font-weight:700; font-family:inherit; cursor:pointer; border-bottom:3px solid transparent; }
   .tab.active { color:#fff; border-bottom-color:var(--orange); }
+  .tab i { font-style:normal; margin-right:4px; }
+  .tab .tb { background:var(--orange); color:var(--navy-dark); border-radius:9px; padding:0 6px; font-size:11px; margin-left:3px; }
+  @media (max-width:560px) { .tab { font-size:11px; padding:8px 1px 7px; white-space:nowrap; } .tab i { display:block; margin:0 0 2px; font-size:18px; } }
+  .hoy-acts { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .hoy-acts a, .hoy-acts button { text-decoration:none; }
+  .btn-small.btn-wa { background:#25D366; color:#fff; border-color:#1DA851; }
+  .why { font-size:12px; font-weight:800; color:var(--orange-dark); text-transform:uppercase; letter-spacing:.3px; }
+  details.msg { margin-top:6px; font-size:13px; } details.msg summary { cursor:pointer; color:var(--muted); font-weight:700; }
+  details.msg div { white-space:pre-wrap; background:var(--ice); border-radius:10px; padding:10px; margin-top:6px; line-height:1.4; }
 
   .card { background:var(--white); border-radius:16px; padding:14px; margin:12px 14px; box-shadow:0 2px 10px rgba(19,32,58,.08); }
   .card h2 { font-size:17px; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
@@ -195,14 +204,26 @@
 </header>
 
 <nav id="tabs">
-  <button class="tab active" data-tab="leads">📋 Leads</button>
-  <button class="tab" data-tab="cal">📅 Citas</button>
-  <button class="tab" data-tab="ven">🎯 Ventas</button>
-  <button class="tab" data-tab="res">📊 Resumen</button>
+  <button class="tab active" data-tab="hoy"><i>☀️</i>Hoy<span class="tb" id="hoyBadge" hidden></span></button>
+  <button class="tab" data-tab="leads"><i>📋</i>Leads</button>
+  <button class="tab" data-tab="cal"><i>📅</i>Citas</button>
+  <button class="tab" data-tab="ven"><i>🎯</i>Ventas</button>
+  <button class="tab" data-tab="res"><i>📊</i>Resumen</button>
+  <button class="tab" data-tab="eq" id="tabEq" hidden><i>👥</i>Equipo</button>
 </nav>
 
+<!-- HOY -->
+<main id="vHoy">
+  <section class="card"><h2 id="hoyTitle">Hoy</h2><div id="hoyCitas"></div></section>
+  <section class="card"><h2>Hoy toca enviar <span class="badge" id="hoySendCount">0</span></h2>
+    <div class="hint" style="margin:0 0 8px">Toca <b>Enviar por WhatsApp</b>: se abre el chat con el mensaje listo; revísalo y dale enviar. Mejor entre 8am y 7pm.</div>
+    <div id="hoySend"></div></section>
+  <section class="card"><h2>Mañana</h2><div id="hoyManana"></div>
+    <div class="hint">Toca 📅 Google Calendar o 🍎 Calendario iPhone para guardar la cita en tu teléfono.</div></section>
+</main>
+
 <!-- LEADS -->
-<main id="vLeads">
+<main id="vLeads" hidden>
   <div class="toolbar" id="scopeBar" hidden>
     <div class="seg mini" id="leadScope">
       <button data-scope="mine" class="on">Mis leads</button>
@@ -311,21 +332,35 @@
     <div class="legend"><span><i style="background:var(--navy)"></i><span id="dTrendA">Este mes</span></span><span><i style="background:var(--orange)"></i><span id="dTrendB">Mes pasado</span></span></div>
     <div class="dash-sub">EPC</div><div id="dTrendEpc"></div><div class="dash-sub">Cierres</div><div id="dTrendN"></div></section>
   <section class="card" id="dRankCard" hidden><h2>Ranking de cierres</h2><div id="dRank"></div></section>
-  <section class="card" id="teamCard" hidden>
-    <h2>Equipo</h2>
-    <div class="scroll"><table id="teamTable"></table></div>
-  </section>
-  <section class="card" id="orgCard" hidden>
-    <h2>Estructura del equipo</h2>
-    <div class="hint" style="margin-top:0">Quién reporta a quién. El EPC de cada persona cuenta para su equipo y para el equipo de su líder directo. El gerente ve todo.</div>
-    <div id="orgList"></div>
-    <div class="toolbar" style="margin:10px 0 0"><button class="btn-small" id="btnAddPerson">＋ Añadir persona</button></div>
-  </section>
   <section class="card"><h2>Ventas del período <span class="badge" id="salesCount">0</span></h2><div class="toolbar" style="margin:0 0 8px"><button class="btn-small" id="btnPrint">🖨 PDF / imprimir</button><button class="btn-small" id="btnXlsx">⬇ Excel</button></div><div id="salesList"></div></section>
   <section class="card"><h2>Copia de seguridad / mover datos</h2>
     <div class="hint" style="margin-bottom:8px">Exporta todo lo que tú puedes ver (leads, citas, ventas, metas, personas y PINs) a un archivo, e impórtalo en otro enlace. Importar no borra nada: solo agrega o actualiza.</div>
     <div class="toolbar" style="margin:0"><button class="btn-small" id="btnExport">⬇ Exportar datos</button><button class="btn-small" id="btnImport">⬆ Importar datos</button><input type="file" id="impFile" accept=".json,application/json" hidden></div>
     <div class="hint" id="impMsg" style="margin-top:8px"></div>
+  </section>
+</main>
+
+<!-- EQUIPO -->
+<main id="vEq" hidden>
+  <div class="filters">
+    <select id="eqPeriod" aria-label="Período">
+      <option value="mes">Este mes</option>
+      <option value="mespas">Mes pasado</option>
+      <option value="semana">Esta semana</option>
+      <option value="hoy">Hoy</option>
+      <option value="ano">Este año</option>
+      <option value="todo">Todo</option>
+    </select>
+  </div>
+  <section class="card" id="teamCard">
+    <h2>Equipo</h2>
+    <div class="scroll"><table id="teamTable"></table></div>
+  </section>
+  <section class="card" id="orgCard">
+    <h2>Estructura del equipo</h2>
+    <div class="hint" style="margin-top:0">Quién reporta a quién. El EPC de cada persona cuenta para su equipo y para el equipo de su líder directo. El gerente ve todo.</div>
+    <div id="orgList"></div>
+    <div class="toolbar" style="margin:10px 0 0"><button class="btn-small" id="btnAddPerson">＋ Añadir persona</button></div>
   </section>
 </main>
 
@@ -389,7 +424,7 @@
     { id: 'joshuat', name: 'Joshuat', titulo: 'consultor', parent: 'jose', teamName: '' }
   ];
   var FUENTES = ['D2D', 'ZoHo', 'Redes Sociales', 'Referido', 'WhatsApp', 'Oficina', 'Mayaguez Mall'];
-  var ESTADOS = [['nuevo', '🆕 Nuevo'], ['contactado', '📞 Contactado'], ['cita', '📅 Cita agendada'], ['orientado', '✅ Orientación dada'], ['vendido', '💰 Vendido'], ['perdido', '✖ Perdido']];
+  var ESTADOS = [['nuevo', '🆕 Nuevo'], ['nocontesta', '📵 No contestó'], ['contactado', '📞 Contactado'], ['cita', '📅 Cita agendada'], ['orientado', '✅ Orientación dada'], ['pensando', '🤔 Lo va a pensar'], ['vendido', '💰 Vendido'], ['perdido', '✖ Perdido']];
   var TIPOS = [['orientacion', 'Orientación'], ['visita', 'Visita'], ['venta', 'Venta']];
   var EV_ESTADOS = [['agendada', 'Agendada'], ['realizada', 'Realizada'], ['cancelada', 'Cancelada']];
   var ECO_RATE = 0.09;
@@ -481,7 +516,7 @@
   var ME = null;
   var DB = { leads: {}, events: {}, levels: {}, goals: {}, pins: {}, people: {}, access: {}, admins: {} };
   var fb = null, firstSnap = true, snapReady = false, merging = false, tries = 0, lockUntil = 0;
-  var ui = { tab: 'leads', scope: 'mine', calY: 0, calM: 0, selDay: '', calWho: '', venY: 0, venM: 0, venDay: '', venWho: '' };
+  var ui = { tab: 'hoy', scope: 'mine', calY: 0, calM: 0, selDay: '', calWho: '', venY: 0, venM: 0, venDay: '', venWho: '' };
 
   var MYEMAIL = '', MYKEY = '';
   function ekey(e) { return String(e || '').toLowerCase().replace(/\./g, ','); }
@@ -507,6 +542,11 @@
   function put(kind, rec) {
     rec = JSON.parse(JSON.stringify(rec));
     rec.u = Date.now();
+    if (kind === 'leads') {
+      /* Guarda cuándo cambió el estado: de ahí se cuentan los días del seguimiento (1-3-7-14) */
+      var old = DB.leads[rec.uid] && DB.leads[rec.uid][rec.id];
+      if (!old || old.estado !== rec.estado) { rec.estTs = Date.now(); delete rec.seg; }
+    }
     DB[kind][rec.uid] = DB[kind][rec.uid] || {};
     DB[kind][rec.uid][rec.id] = rec;
     persist();
@@ -571,6 +611,17 @@
   function phoneDigits(p) { return String(p || '').replace(/\D/g, ''); }
   function waLink(p) { var d = phoneDigits(p); if (d.length === 10) d = '1' + d; return d ? 'https://wa.me/' + d : ''; }
 
+  /* Coordenadas: acepta "18.39, -67.15", "18.39 -67.15" o un link de Google Maps. Devuelve "lat,lng" o null */
+  function parseCoords(t) {
+    t = String(t || '').trim(); if (!t) return '';
+    var m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)/);
+    if (!m) return null;
+    var la = +m[1], lo = +m[2];
+    if (!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180)) return null;
+    return la.toFixed(6) + ',' + lo.toFixed(6);
+  }
+  function navLink(coords) { return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(coords); }
+
   /* ---------------- Hoja de formulario genérica ---------------- */
   var formCfg = null, formVals = null;
   function openForm(cfg) {
@@ -584,6 +635,10 @@
         html += '<div class="seg">' + f.options.map(function (o) { return '<button type="button" data-seg="' + f.id + '" data-v="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
       } else if (f.type === 'select') {
         html += '<select data-in="' + f.id + '">' + f.options.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+      } else if (f.type === 'geo') {
+        html += '<div style="display:flex;gap:6px"><input type="text" data-in="' + f.id + '" placeholder="18.3972, -67.1543 o link de Google Maps" autocomplete="off" style="flex:1" />' +
+          '<button type="button" class="btn-small" data-geo="' + f.id + '" style="white-space:nowrap">📍 Aquí</button></div>' +
+          '<div class="hint">Toca “📍 Aquí” estando frente a la casa, o pega las coordenadas o un link de Google Maps.</div>';
       } else if (f.type === 'pin') {
         html += '<input type="tel" class="pin" maxlength="4" inputmode="numeric" data-in="' + f.id + '" placeholder="••••" autocomplete="off" />';
       } else if (f.type === 'textarea') {
@@ -611,6 +666,21 @@
     });
   }
   $('fBody').addEventListener('click', function (e) {
+    var g = e.target.closest('[data-geo]');
+    if (g) {
+      var gid = g.getAttribute('data-geo');
+      if (!navigator.geolocation) { toast('Este teléfono no da la ubicación.', true); return; }
+      g.textContent = '⏳';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var v = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+        if (formVals) { formVals[gid] = v; var el = $('fBody').querySelector('[data-in="' + gid + '"]'); if (el) el.value = v; }
+        g.textContent = '📍 Aquí'; toast('Ubicación puesta ✓ (±' + Math.round(pos.coords.accuracy) + ' m)');
+      }, function (err) {
+        g.textContent = '📍 Aquí';
+        toast(err && err.code === 1 ? 'Permite la ubicación para esta página en los ajustes del teléfono.' : 'No se pudo sacar la ubicación. Trata otra vez.', true);
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      return;
+    }
     var b = e.target.closest('[data-seg]'); if (!b) return;
     formVals[b.getAttribute('data-seg')] = b.getAttribute('data-v'); syncSeg(); syncVis();
   });
@@ -655,13 +725,15 @@
         { id: 'nombre', label: 'Nombre', type: 'text', value: lead.nombre, placeholder: 'Nombre y apellidos' },
         { id: 'telefono', label: 'Número de teléfono', type: 'tel', value: lead.telefono, placeholder: '787-000-0000', inputmode: 'tel' },
         { id: 'pueblo', label: 'Pueblo', type: 'text', value: lead.pueblo, placeholder: 'Pueblo' },
+        { id: 'coords', label: 'Coordenadas de la casa (para el GPS)', type: 'geo', value: lead.coords ? lead.coords.replace(',', ', ') : '' },
         { id: 'fuente', label: 'Fuente', type: 'select', options: FUENTES.map(function (f) { return [f, f]; }), value: lead.fuente || 'D2D' },
         { id: 'estado', label: 'Estado / seguimiento', type: 'select', options: ESTADOS, value: lead.estado || 'nuevo' },
         { id: 'nota', label: 'Notas', type: 'textarea', value: lead.nota, placeholder: 'Interés, mejor hora para llamar, tipo de techo, factura de LUMA…' }
       ].concat(uidField(lead.uid || ME)),
       onSave: function (v) {
         if (!v.nombre && !v.telefono) return 'Pon al menos un nombre o un teléfono.';
-        var rec = Object.assign({}, lead, { nombre: v.nombre, telefono: v.telefono, pueblo: v.pueblo, fuente: v.fuente, estado: v.estado, nota: v.nota });
+        var co = parseCoords(v.coords); if (co === null) return 'No entiendo las coordenadas. Ejemplo: 18.3972, -67.1543';
+        var rec = Object.assign({}, lead, { nombre: v.nombre, telefono: v.telefono, pueblo: v.pueblo, coords: co, fuente: v.fuente, estado: v.estado, nota: v.nota });
         rec.uid = (isLeader() && v.uid) || lead.uid || ME;
         if (isNew) { rec.id = 'l_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
         else if (rec.uid !== lead.uid) { del('leads', lead); }
@@ -705,6 +777,7 @@
         '<div class="lead-actions">' +
         (canEdit(l) ? '<select data-lest="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">' + ESTADOS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === l.estado ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '<span class="tag">' + esc(lbl(ESTADOS, l.estado)) + '</span>') +
         (wa ? '<a class="btn-small" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+        (l.coords ? '<a class="btn-small" href="' + navLink(l.coords) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : '') +
         (canEdit(l) ? '<button class="btn-small" data-lcal="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">📅 Agendar</button>' : '') +
         '</div></div>';
     }).join('') : '<div class="hint">No hay leads' + ($('qLead').value || $('fSrc').value || $('fEst').value ? ' con esos filtros.' : ' todavía. Toca “Añadir lead”.') + '</div>';
@@ -724,7 +797,7 @@
       if (await confirmBox('Eliminar lead', '¿Eliminar a ' + (l.nombre || 'este lead') + '? No se puede deshacer.')) { del('leads', l); toast('Lead eliminado'); }
     } else if (ca) {
       var lead = findRec('leads', uid, ca); if (!lead) return;
-      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
+      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, pueblo: lead.pueblo || '', coords: lead.coords || '', leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
     }
   });
   $('leadList').addEventListener('change', function (e) {
@@ -765,15 +838,20 @@
         { id: 'pueblo', label: 'Pueblo', type: 'text', value: base.pueblo || (lk && lk.pueblo) || '', placeholder: 'Ej. Aguadilla', showIf: function (v) { return v.tipo === 'venta'; } },
         { id: 'epc', label: 'EPC (costo total de la venta, $)', type: 'number', value: base.epc, placeholder: '0', inputmode: 'decimal', showIf: function (v) { return v.tipo === 'venta'; } },
         { id: 'aprob', label: 'Aprobación', type: 'seg', options: [['', 'Pendiente'], ['aprobado', 'Aprobado'], ['declinado', 'Declinado']], value: base.aprob || '', showIf: function (v) { return v.tipo !== 'visita'; } },
-        { id: 'nota', label: 'Nota', type: 'textarea', value: base.nota, placeholder: 'Dirección, detalles de la cita…' }
+        { id: 'instal', label: 'Fecha de instalación (si ya la sabes)', type: 'date', value: base.instal || '', showIf: function (v) { return v.tipo === 'venta' && v.producto !== 'ecoflow'; } },
+        { id: 'dir', label: 'Dirección', type: 'text', value: base.dir || '', placeholder: 'Calle, barrio, pueblo', showIf: function (v) { return v.tipo !== 'venta'; } },
+        { id: 'coords', label: 'Coordenadas de la casa (para el GPS)', type: 'geo', value: String(base.coords || (lk && lk.coords) || '').replace(',', ', '), showIf: function (v) { return v.tipo !== 'venta'; } },
+        { id: 'nota', label: 'Nota', type: 'textarea', value: base.nota, placeholder: 'Detalles de la cita…' }
       ].concat(base.porConfirmar !== undefined ? [{ id: 'confirm', label: 'Cita del promotor' + (base.promotor ? ' (' + userName(base.promotor) + ')' : ''), type: 'seg', options: [['no', '⏳ Por confirmar'], ['si', '✓ Confirmada']], value: base.porConfirmar ? 'no' : 'si' }] : []).concat(uidField(base.uid || ME)),
       onSave: function (v) {
         if (!v.fecha) return 'Escoge la fecha.';
         if (!v.persona && !v.nota) return 'Pon el nombre del cliente o una nota.';
+        var co = v.tipo !== 'venta' ? parseCoords(v.coords) : (base.coords || '');
+        if (co === null) return 'No entiendo las coordenadas. Ejemplo: 18.3972, -67.1543';
         var epc = v.tipo === 'venta' ? parseFloat(String(v.epc).replace(/[^\d.]/g, '')) || 0 : 0;
         if (v.tipo === 'venta' && v.estado !== 'cancelada' && v.aprob !== 'declinado' && !epc) return 'Una venta necesita el EPC (costo total).';
         if (v.tipo === 'venta' && (isNew || base.tipo !== 'venta') && (!v.fuente || !String(v.pueblo || '').trim())) return 'Pon la fuente y el pueblo de la venta.';
-        var rec = Object.assign({}, base, { tipo: v.tipo, fecha: v.fecha, hora: v.hora, persona: v.persona, telefono: v.telefono, estado: v.estado, epc: epc, producto: v.tipo === 'venta' ? (v.producto || 'sistema') : '', aprob: v.tipo === 'visita' ? '' : (v.aprob || ''), nota: v.nota, fuente: v.tipo === 'venta' ? (v.fuente || base.fuente || '') : (base.fuente || ''), pueblo: v.tipo === 'venta' ? normTown(v.pueblo) : (base.pueblo || '') });
+        var rec = Object.assign({}, base, { tipo: v.tipo, fecha: v.fecha, hora: v.hora, persona: v.persona, telefono: v.telefono, estado: v.estado, epc: epc, producto: v.tipo === 'venta' ? (v.producto || 'sistema') : '', aprob: v.tipo === 'visita' ? '' : (v.aprob || ''), nota: v.nota, fuente: v.tipo === 'venta' ? (v.fuente || base.fuente || '') : (base.fuente || ''), pueblo: v.tipo === 'venta' ? normTown(v.pueblo) : (base.pueblo || ''), dir: v.tipo !== 'venta' ? (v.dir || '') : (base.dir || ''), coords: co || '', instal: v.tipo === 'venta' && v.producto !== 'ecoflow' ? (v.instal || '') : '' });
         rec.uid = (isLeader() && v.uid) || base.uid || ME;
         if (base.porConfirmar !== undefined) {
           rec.porConfirmar = v.confirm !== 'si';
@@ -807,7 +885,9 @@
         '<div class="lead-meta">👤 ' + esc(userName(e.uid)) + (e.telefono ? ' · <a href="tel:' + esc(phoneDigits(e.telefono)) + '">' + esc(e.telefono) + '</a>' : '') + '</div></div>' +
         '<div>' + (canEdit(e) ? '<button class="icon" data-eedit="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">✎</button><button class="icon" data-edel="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">🗑</button>' : '') + '</div></div>' +
         '<div style="margin-top:6px"><span class="tag">' + esc(lbl(EV_ESTADOS, e.estado)) + '</span>' + (e.aprob ? '<span class="tag">' + (e.aprob === 'aprobado' ? '✓ Aprobado' : '✗ Declinado') + '</span>' : '') + (e.tipo === 'venta' ? '<span class="tag src">' + esc(prodLbl(e)) + '</span><span class="tag src">EPC ' + money(e.epc) + '</span>' : '') + '</div>' +
-        (e.nota ? '<div class="note">' + esc(e.nota) + '</div>' : '') + '</div>';
+        (e.dir ? '<div class="lead-meta" style="margin-top:4px">📍 ' + esc(e.dir) + '</div>' : '') +
+        (e.instal ? '<div class="lead-meta" style="margin-top:4px">🔧 Instalación: ' + esc(fmtDay(e.instal)) + '</div>' : '') +
+        (e.nota ? '<div class="note">' + esc(e.nota) + '</div>' : '') + evActs(e) + '</div>';
   }
   function initials(name) {
     var w = String(name || '').trim().split(/\s+/).filter(Boolean);
@@ -996,6 +1076,21 @@
       return '<div class="kpi' + (k[2] && tot.can ? ' red' : '') + '"><b>' + k[0] + '</b><span>' + k[1] + '</span></div>';
     }).join('');
 
+    var all2 = flat('events').filter(function (e) { return e.tipo === 'venta' && uids.indexOf(e.uid) > -1 && inPeriod(e.fecha, per) && (e.estado === 'cancelada' || e.aprob !== 'declinado'); })
+      .sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+    var sales = all2.filter(function (e) { return e.estado !== 'cancelada'; });
+    $('salesCount').textContent = sales.length + (all2.length - sales.length ? ' + ' + (all2.length - sales.length) + ' canc.' : '');
+    $('salesList').innerHTML = all2.length ? all2.map(function (e) {
+      var c = e.estado === 'cancelada';
+      return '<div class="lead"' + (c ? ' style="border-color:var(--red);background:#FDF1F1"' : '') + '><div class="lead-top"><div><div class="lead-name"' + (c ? ' style="color:var(--red)"' : '') + '>' + esc(e.persona || 'Sin nombre') + (c ? ' · CANCELADA' : '') + '</div><div class="lead-meta">' + esc(fmtDay(e.fecha)) + ' · ' + esc(prodLbl(e)) + ' · 👤 ' + esc(userName(e.uid)) + '</div></div>' +
+        '<div class="lead-name" style="color:' + (c ? 'var(--red);text-decoration:line-through' : 'var(--green)') + '">' + money(e.epc) + '</div></div></div>';
+    }).join('') : '<div class="hint">No hay ventas en este período.</div>';
+    renderDash(uids, per, wv, tot);
+  }
+  /* Pestaña Equipo: tabla del equipo y estructura (solo líderes y gerente) */
+  function canSeeTeam() { return isMgr() || isLeader(); }
+  function renderEq() {
+    var per = $('eqPeriod').value, leader = isLeader(), v = V();
     $('teamCard').hidden = !leader;
     if (leader) {
       var ord = treeOrder(v).filter(function (id) { return !isPromo(id); });
@@ -1014,25 +1109,15 @@
     }
     var isMgr2 = isMgr(), showOrg = isMgr2 || leader, orgIds = isMgr2 ? ORDER : v;
     $('orgCard').hidden = !showOrg;
-    $('btnAddPerson').textContent = isMgr ? '＋ Añadir persona' : '＋ Añadir miembro a mi equipo';
+    $('btnAddPerson').textContent = isMgr2 ? '＋ Añadir persona' : '＋ Añadir miembro a mi equipo';
     if (showOrg) {
       $('orgList').innerHTML = treeOrder(orgIds).map(function (id) {
         var u = P[id], pa = u.parent && P[u.parent] ? P[u.parent] : null;
         return '<div class="lead" style="margin-left:' + (depthIn(id, orgIds) * 12) + 'px"><div class="lead-top"><div><div class="lead-name">' + esc(u.name) + '<span class="tt">' + esc(tituloLbl(u.titulo)) + '</span></div>' +
           '<div class="lead-meta">' + (pa ? 'Reporta a ' + esc(pa.name) : (u.titulo === 'gerente' ? 'Cabeza de la oficina' : '⚠ Sin equipo todavía')) + (u.teamName ? ' · 🏷 ' + esc(u.teamName) : '') + (u.adminOf && P[u.adminOf] ? ' · admin de ' + esc(P[u.adminOf].teamName || P[u.adminOf].name) : '') + '</div></div>' +
-          (isMgr || id !== ME ? '<button class="icon" data-pedit="' + esc(id) + '">✎</button>' : '') + '</div></div>';
+          (isMgr2 || id !== ME ? '<button class="icon" data-pedit="' + esc(id) + '">✎</button>' : '') + '</div></div>';
       }).join('');
     }
-    var all2 = flat('events').filter(function (e) { return e.tipo === 'venta' && uids.indexOf(e.uid) > -1 && inPeriod(e.fecha, per) && (e.estado === 'cancelada' || e.aprob !== 'declinado'); })
-      .sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
-    var sales = all2.filter(function (e) { return e.estado !== 'cancelada'; });
-    $('salesCount').textContent = sales.length + (all2.length - sales.length ? ' + ' + (all2.length - sales.length) + ' canc.' : '');
-    $('salesList').innerHTML = all2.length ? all2.map(function (e) {
-      var c = e.estado === 'cancelada';
-      return '<div class="lead"' + (c ? ' style="border-color:var(--red);background:#FDF1F1"' : '') + '><div class="lead-top"><div><div class="lead-name"' + (c ? ' style="color:var(--red)"' : '') + '>' + esc(e.persona || 'Sin nombre') + (c ? ' · CANCELADA' : '') + '</div><div class="lead-meta">' + esc(fmtDay(e.fecha)) + ' · ' + esc(prodLbl(e)) + ' · 👤 ' + esc(userName(e.uid)) + '</div></div>' +
-        '<div class="lead-name" style="color:' + (c ? 'var(--red);text-decoration:line-through' : 'var(--green)') + '">' + money(e.epc) + '</div></div></div>';
-    }).join('') : '<div class="hint">No hay ventas en este período.</div>';
-    renderDash(uids, per, wv, tot);
   }
   function perLabel(per) { return { mes: 'Este mes', mespas: 'Mes pasado', semana: 'Esta semana', hoy: 'Hoy', ano: 'Este año', rango: 'Rango ' + (ui.rFrom || '…') + ' a ' + (ui.rTo || '…'), todo: 'Todo' }[per] || per; }
 
@@ -1079,7 +1164,7 @@
     $('dGoalsBody').innerHTML = gHtml;
 
     /* Embudo */
-    var steps = [['Nuevo', ['nuevo', 'contactado', 'cita', 'orientado', 'vendido', 'perdido']], ['Contactado', ['contactado', 'cita', 'orientado', 'vendido']], ['Cita', ['cita', 'orientado', 'vendido']], ['Orientado', ['orientado', 'vendido']], ['Vendido', ['vendido']]];
+    var steps = [['Nuevo', ['nuevo', 'nocontesta', 'contactado', 'cita', 'orientado', 'pensando', 'vendido', 'perdido']], ['Contactado', ['contactado', 'cita', 'orientado', 'pensando', 'vendido']], ['Cita', ['cita', 'orientado', 'pensando', 'vendido']], ['Orientado', ['orientado', 'pensando', 'vendido']], ['Vendido', ['vendido']]];
     var counts = steps.map(function (st) { return leads.filter(function (l) { return st[1].indexOf(l.estado) > -1; }).length; });
     var lost = leads.filter(function (l) { return l.estado === 'perdido'; }).length;
     $('dFunnel').innerHTML = bars(steps.map(function (st, i) {
@@ -1240,6 +1325,7 @@
   });
   $('resPeriod').addEventListener('change', renderRes);
   $('resWho').addEventListener('change', renderRes);
+  $('eqPeriod').addEventListener('change', renderEq);
   $('teamTable').addEventListener('click', async function (e) {
     var u = e.target.getAttribute('data-rpin'); if (!u || !inV(u) || u === ME) return;
     if (await confirmBox('Restablecer PIN', userName(u) + ' tendrá que crear un PIN nuevo la próxima vez que entre y se cerrará su sesión actual.')) {
@@ -1261,11 +1347,12 @@
     var fields = [];
     if (!isG) fields.push({ id: 'parent', label: '¿A qué equipo perteneces?', type: 'select', options: parentOptions(uid), value: me.parent || '' });
     fields.push({ id: 'teamName', label: isG ? 'Nombre de tu equipo' : 'Nombre de tu equipo (déjalo vacío si todavía no lideras uno)', type: 'text', value: me.teamName || '', placeholder: 'Ej. Juice by Gang' });
+    fields.push({ id: 'tel', label: 'Tu teléfono / WhatsApp (va en el mensaje de referidos)', type: 'tel', value: me.tel || '', placeholder: '787-000-0000', inputmode: 'tel' });
     openForm({
       title: first ? 'Bienvenido(a), ' + me.name.split(' ')[0] : 'Mi equipo', saveText: 'Guardar',
       fields: fields,
       onSave: function (v) {
-        var patch = { setup: true, teamName: v.teamName };
+        var patch = { setup: true, teamName: v.teamName, tel: v.tel || '' };
         if (!isG) {
           if (!v.parent) return 'Escoge a qué equipo perteneces.';
           if (subtree(uid).indexOf(v.parent) > -1) return 'Ese equipo está debajo de ti; escoge otro.';
@@ -1322,18 +1409,188 @@
   $('btnAddPerson').addEventListener('click', function () { openPerson(null); });
   $('orgList').addEventListener('click', function (e) { var b = e.target.closest('[data-pedit]'); if (b) openPerson(b.getAttribute('data-pedit')); });
 
+  /* ---------------- Hoy: citas, mensajes de WhatsApp y calendario ---------------- */
+  /* Mensajes aprobados por Luis (nov 2026). Lo que va entre {llaves} se llena solo. */
+  var MSG = {
+    r24: '¡Saludos, {nombre}! Te habla {consultor} de Power Solar. Te escribo para confirmar tu {tipo} de mañana, {dia}{a_las}. ☀️\n\nPara aprovechar bien el tiempo, ten a la mano tu última factura de LUMA. Si hay alguien más en la casa que decide contigo, lo ideal es que también esté.\n\n¿Te sigue funcionando la hora? Contéstame *Sí* o dime si prefieres moverla.',
+    r2: 'Hola, {nombre}. Ya voy preparando todo para nuestra cita de hoy{a_las}. 👍 Si surge algo, avísame por aquí y la movemos sin problema. ¡Nos vemos!',
+    pensando: {
+      1: '{nombre}, gracias por tu tiempo ayer. Sé que es una decisión importante y está bien pensarlo con calma. Si te surgió alguna pregunta después de la orientación, escríbeme por aquí, que para eso estoy.',
+      3: 'Hola, {nombre}. Mucha gente me pregunta después de la orientación: "¿y si el pago fijo sube?". Si es tu caso, te lo explico en 2 minutos por llamada o por aquí, como prefieras. 😊',
+      7: '{nombre}, te escribo porque LUMA cambia la tarifa cada tres meses y nadie sabe para dónde va la próxima. Con el sistema, tu pago se queda fijo. Si quieres, te actualizo los números con tu factura más reciente, sin compromiso.',
+      14: 'Hola, {nombre}. No te quiero estar molestando. 🙏 ¿Sigues considerando el sistema, o lo dejamos para más adelante? Cualquiera de las dos está bien, solo dime para saber cómo ayudarte.'
+    },
+    nocontesta: {
+      1: '¡Saludos, {nombre}! Te habla {consultor} de Power Solar. Te escribo por la orientación gratis que pediste para tu casa{en_pueblo}. ¿Cuándo te viene bien que hablemos?',
+      3: 'Hola, {nombre}. Sé que el día se va rápido. ¿Qué te funciona mejor, que te llame o que te explique por aquí por mensaje?',
+      7: '{nombre}, con una foto de tu factura de LUMA te puedo decir cuánto te ahorrarías, sin que tengas que separar tiempo para una cita. Si te interesa, envíamela por aquí. 📸',
+      14: 'Hola, {nombre}. Este es mi último mensaje para no llenarte el WhatsApp. Si más adelante quieres ver cuánto te ahorrarías en la luz, guarda mi número y escríbeme cuando quieras. ¡Que tengas buen día! ☀️'
+    },
+    firma: '¡Felicidades, {nombre}! 🎉 Bienvenido(a) a la familia de Power Solar. Gracias por la confianza.\n\nTe quedo a la orden para lo que necesites en el proceso. Y si en algún momento piensas en alguien que también esté cansado de pagar tanto de luz, me encantaría ayudarle igual que a ti.',
+    instal: '{nombre}, ¡ya tienes tu sistema instalado! ☀️ Gracias otra vez por confiar en mí.\n\nTe quiero pedir un favor: ¿hay 1 o 2 personas (familia, vecinos, compañeros de trabajo) a quienes les vendría bien una orientación gratis? Por cada persona que refieras y se ponga un sistema solar, puedes recibir hasta $300 (sujeto a los términos del programa de referidos). 💵\n\nSi me das su nombre, yo les escribo de tu parte, sin presión. O si prefieres, te envío un mensaje para que se lo reenvíes.',
+    reenvio: 'Yo me puse placas con {consultor} de Power Solar y me fue bien. Si quieres saber cuánto te ahorrarías en la luz, escríbele, que la orientación es gratis{wa_consultor}'
+  };
+  var SEG_DIAS = [1, 3, 7, 14];
+  var DIAS_L = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  function firstName(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+  function addDays(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); }
+  function daysBetween(a, b) { return Math.round((parseKey(b) - parseKey(a)) / 86400000); }
+  function fillMsg(t, v) { return t.replace(/\{(\w+)\}/g, function (_, k) { return v[k] != null ? v[k] : ''; }).replace(/, ([!.?])/g, '$1').replace(/^, /, '').replace(/^./, function (c) { return c.toUpperCase(); }); }
+  function msgVars(name, extra) {
+    var me = P[ME] || {}, d = phoneDigits(me.tel);
+    if (d.length === 10) d = '1' + d;
+    return Object.assign({ nombre: firstName(name), consultor: firstName(me.name), wa_consultor: d ? ': wa.me/' + d : '.' }, extra || {});
+  }
+  function evVars(e) {
+    var d = parseKey(e.fecha);
+    return msgVars(e.persona, { tipo: e.tipo === 'visita' ? 'visita' : 'orientación', dia: DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()], a_las: e.hora ? ' a las ' + fmtTime(e.hora) : '' });
+  }
+  function evPhone(e) { if (e.telefono) return e.telefono; var l = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null; return l ? l.telefono : ''; }
+  function myEvents() { return Object.keys(DB.events[ME] || {}).map(function (k) { return DB.events[ME][k]; }).filter(Boolean); }
+  function myLeads() { return Object.keys(DB.leads[ME] || {}).map(function (k) { return DB.leads[ME][k]; }).filter(Boolean); }
+  function nowHM() { var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  /* Lista "Hoy toca enviar": cada cosa sale una sola vez; al enviarla o saltarla se marca y desaparece */
+  function hoyItems() {
+    if (!ME) return [];
+    var tk = todayKey(), tm = addDays(tk, 1), now = nowHM(), out = [];
+    myEvents().forEach(function (e) {
+      var r = e.rec || {}, cita = (e.tipo === 'orientacion' || e.tipo === 'visita') && e.estado === 'agendada';
+      if (cita && e.fecha === tm && !r.d1) out.push({ k: 'ev', rec: e, mark: 'd1', why: 'Recordatorio · ' + (e.tipo === 'visita' ? 'visita' : 'orientación') + ' mañana' + (e.hora ? ' ' + fmtTime(e.hora) : ''), name: e.persona, tel: evPhone(e), text: fillMsg(MSG.r24, evVars(e)), ord: 2 });
+      if (cita && e.fecha === tk && !r.h2 && (!e.hora || e.hora > now)) out.push({ k: 'ev', rec: e, mark: 'h2', why: 'Recordatorio · cita hoy' + (e.hora ? ' ' + fmtTime(e.hora) + ' (envíalo unas 2 horas antes)' : ''), name: e.persona, tel: evPhone(e), text: fillMsg(MSG.r2, evVars(e)), ord: 1 });
+      var venta = e.tipo === 'venta' && e.estado !== 'cancelada' && e.aprob !== 'declinado';
+      if (venta && !r.firma && e.fecha <= tk && daysBetween(e.fecha, tk) <= 3) out.push({ k: 'ev', rec: e, mark: 'firma', why: 'Referidos · firmó ' + (e.fecha === tk ? 'hoy' : fmtDay(e.fecha)), name: e.persona, tel: evPhone(e), text: fillMsg(MSG.firma, msgVars(e.persona)), ord: 3 });
+      if (venta && e.instal && !r.inst && e.instal <= tk && daysBetween(e.instal, tk) <= 3) out.push({ k: 'ev', rec: e, mark: 'inst', why: 'Referidos · instalación ' + (e.instal === tk ? 'hoy' : fmtDay(e.instal)), name: e.persona, tel: evPhone(e), text: fillMsg(MSG.instal, msgVars(e.persona)), extra: fillMsg(MSG.reenvio, msgVars(e.persona)), ord: 3 });
+    });
+    myLeads().forEach(function (l) {
+      var set = MSG[l.estado]; if (!set || typeof set !== 'object') return;
+      var base = dkey(new Date(l.estTs || l.ts || Date.now())), days = daysBetween(base, tk), seg = l.seg || {};
+      if (days > 21) return;
+      var due = 0; SEG_DIAS.forEach(function (d) { if (d <= days) due = d; });
+      if (!due || SEG_DIAS.some(function (d) { return d >= due && seg[d]; })) return;
+      out.push({ k: 'lead', rec: l, mark: due, why: 'Seguimiento día ' + due + ' · ' + lbl(ESTADOS, l.estado).replace(/^\S+\s/, ''), name: l.nombre, tel: l.telefono, text: fillMsg(set[due], msgVars(l.nombre, { en_pueblo: l.pueblo ? ' en ' + l.pueblo : '' })), ord: 4 });
+    });
+    return out.sort(function (a, b) { return a.ord - b.ord; });
+  }
+  function markItem(it) {
+    var stamp = Date.now();
+    if (it.k === 'ev') { var r = Object.assign({}, it.rec.rec || {}); r[it.mark] = stamp; put('events', Object.assign({}, it.rec, { rec: r })); }
+    else { var s2 = Object.assign({}, it.rec.seg || {}); s2[it.mark] = stamp; put('leads', Object.assign({}, it.rec, { seg: s2 })); }
+  }
+  function waText(tel, text) { var w = waLink(tel); return w ? w + '?text=' + encodeURIComponent(text) : ''; }
+  function mapsLink(e) {
+    var lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = e.coords || (lead && lead.coords);
+    if (co) return navLink(co);
+    var q = e.dir || e.pueblo || (lead && lead.pueblo) || '';
+    if (!q) return '';
+    if (!/puerto rico|\bpr\b/i.test(q)) q += ', Puerto Rico';
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+  }
+  function evActs(e) {
+    if (e.estado === 'cancelada') return '';
+    var m = mapsLink(e), tel = evPhone(e), wa = waLink(tel), cita = e.tipo !== 'venta' && e.fecha >= todayKey();
+    var h = (m ? '<a class="btn-small" href="' + m + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : '') +
+      (tel ? '<a class="btn-small" href="tel:' + esc(phoneDigits(tel)) + '">📞 Llamar</a>' : '') +
+      (wa ? '<a class="btn-small" href="' + wa + '" target="_blank" rel="noopener">💬 WhatsApp</a>' : '') +
+      (cita ? '<a class="btn-small" href="' + gcalLink(e) + '" target="_blank" rel="noopener">📅 Google Calendar</a><button class="btn-small" data-ics="' + esc(e.id) + '" data-uid="' + esc(e.uid) + '">🍎 Calendario iPhone</button>' : '');
+    return h ? '<div class="hoy-acts">' + h + '</div>' : '';
+  }
+  function evTimes(e) {
+    var p = e.fecha.split('-');
+    if (!e.hora) return null;
+    var h = e.hora.split(':'), st = new Date(+p[0], +p[1] - 1, +p[2], +h[0], +h[1]);
+    return [st, new Date(st.getTime() + 3600000)];
+  }
+  function evDetails(e) {
+    var tel = evPhone(e), lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = e.coords || (lead && lead.coords);
+    return (tel ? 'Tel: ' + tel + '\n' : '') + (co ? 'GPS: ' + navLink(co) + '\n' : '') + String(e.nota || '').slice(0, 300);
+  }
+  /* Google Calendar: funciona en iPhone, Android y PC. La alerta usa la notificación por defecto de tu calendario. */
+  function gcalLink(e) {
+    var t = evTimes(e), dates = t ? icsUtc(t[0]) + '/' + icsUtc(t[1]) : e.fecha.replace(/-/g, '') + '/' + addDays(e.fecha, 1).replace(/-/g, '');
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(lbl(TIPOS, e.tipo) + ' · ' + (e.persona || 'Cliente')) +
+      '&dates=' + dates + '&details=' + encodeURIComponent(evDetails(e)) + '&location=' + encodeURIComponent(e.dir || e.pueblo || '');
+  }
+  /* Archivo .ics (calendario de Apple): con alerta 1 hora antes */
+  function icsEsc(t) { return String(t || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function icsUtc(d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+  function downloadIcs(e) {
+    var p = e.fecha.split('-'), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Team Rhino//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      'UID:' + e.id + '@team-rhino', 'DTSTAMP:' + icsUtc(new Date())];
+    if (e.hora) {
+      var h = e.hora.split(':'), st = new Date(+p[0], +p[1] - 1, +p[2], +h[0], +h[1]);
+      L.push('DTSTART:' + icsUtc(st), 'DTEND:' + icsUtc(new Date(st.getTime() + 3600000)));
+    } else {
+      L.push('DTSTART;VALUE=DATE:' + p.join(''), 'DTEND;VALUE=DATE:' + addDays(e.fecha, 1).replace(/-/g, ''));
+    }
+    var tel = evPhone(e), loc = e.dir || e.pueblo || '';
+    L.push('SUMMARY:' + icsEsc(lbl(TIPOS, e.tipo) + ' · ' + (e.persona || 'Cliente')));
+    if (loc) L.push('LOCATION:' + icsEsc(loc));
+    L.push('DESCRIPTION:' + icsEsc(evDetails(e)));
+    if (e.hora) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc('En 1 hora: ' + (e.persona || 'cita')), 'TRIGGER:-PT1H', 'END:VALARM');
+    L.push('END:VEVENT', 'END:VCALENDAR');
+    var ics = L.join('\r\n'), ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    /* En iPhone/iPad, abrir el archivo directo (sin "descargar") muestra "Añadir al calendario" en Safari */
+    if (ios) { window.location.href = url; setTimeout(function () { URL.revokeObjectURL(url); }, 60000); return; }
+    var a = document.createElement('a'); a.href = url; a.download = 'cita_' + e.fecha + '.ics';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-ics]'); if (!b) return;
+    var e = findRec('events', b.getAttribute('data-uid'), b.getAttribute('data-ics')); if (e) downloadIcs(e);
+  });
+  var HOY_LIST = [];
+  function hoyEvCard(e) {
+    return '<div class="lead ev t-' + e.tipo + '-b"><div class="lead-top"><div>' +
+      '<div class="when">' + esc(fmtTime(e.hora)) + ' · ' + esc(lbl(TIPOS, e.tipo)) + '</div>' +
+      '<div class="lead-name">' + esc(e.persona || 'Sin nombre') + '</div>' +
+      '<div class="lead-meta">' + esc(e.dir || e.pueblo || 'Sin dirección: toca ✎ para añadirla') + '</div></div>' +
+      '<div><button class="icon" data-hedit="' + esc(e.id) + '">✎</button></div></div>' + evActs(e) + '</div>';
+  }
+  function renderHoy() {
+    var tk = todayKey(), tm = addDays(tk, 1), d = new Date();
+    $('hoyTitle').textContent = 'Hoy · ' + DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+    var evs = myEvents().filter(function (e) { return e.estado !== 'cancelada'; }).sort(function (a, b) { return (a.hora || '99') < (b.hora || '99') ? -1 : 1; });
+    var hoy = evs.filter(function (e) { return e.fecha === tk; }), man = evs.filter(function (e) { return e.fecha === tm && e.tipo !== 'venta'; });
+    $('hoyCitas').innerHTML = hoy.length ? hoy.map(hoyEvCard).join('') : '<div class="hint">No tienes citas para hoy.</div>';
+    $('hoyManana').innerHTML = man.length ? man.map(hoyEvCard).join('') : '<div class="hint">No tienes citas para mañana.</div>';
+    HOY_LIST = hoyItems();
+    $('hoySendCount').textContent = HOY_LIST.length;
+    var noTel = !phoneDigits((P[ME] || {}).tel) && HOY_LIST.some(function (it) { return it.extra; });
+    $('hoySend').innerHTML = (noTel ? '<div class="hint" style="color:var(--orange-dark)">Pon tu teléfono en ⚙ Mi equipo para que salga en el mensaje de referidos.</div>' : '') +
+      (HOY_LIST.length ? HOY_LIST.map(function (it, i) {
+        var wa = waText(it.tel, it.text), wx = it.extra ? waText(it.tel, it.extra) : '';
+        return '<div class="lead"><div class="why">' + esc(it.why) + '</div><div class="lead-name">' + esc(it.name || 'Sin nombre') + '</div>' +
+          '<details class="msg"><summary>Ver mensaje</summary><div>' + esc(it.text) + (it.extra ? '\n\n— Para reenviar —\n' + esc(it.extra) : '') + '</div></details>' +
+          '<div class="hoy-acts">' + (wa ? '<a class="btn-small btn-wa" href="' + wa + '" target="_blank" rel="noopener" data-send="' + i + '">💬 Enviar por WhatsApp</a>' : '<span class="hint">Sin teléfono</span>') +
+          (wx ? '<a class="btn-small" href="' + wx + '" target="_blank" rel="noopener">💬 Mensaje para reenviar</a>' : '') +
+          '<button class="btn-small" data-send="' + i + '">' + (wa ? 'Ya lo envié' : 'Listo') + '</button><button class="btn-small" data-skip="' + i + '">Saltar</button></div></div>';
+      }).join('') : '<div class="hint">No hay mensajes pendientes hoy. 👌</div>');
+  }
+  $('vHoy').addEventListener('click', function (ev) {
+    var t = ev.target, s = t.getAttribute('data-send'), k = t.getAttribute('data-skip'), ed = t.getAttribute('data-hedit');
+    if (ed) { var e = findRec('events', ME, ed); if (e) openEvent(e); return; }
+    var i = s != null ? s : k; if (i == null || !HOY_LIST[+i]) return;
+    var it = HOY_LIST[+i];
+    /* Se marca después de abrir WhatsApp para que el enlace no se pierda al redibujar */
+    setTimeout(function () { markItem(it); toast(s != null ? 'Marcado como enviado ✓' : 'Saltado'); }, 300);
+  });
+
   /* ---------------- Navegación y render ---------------- */
   function showTab(t) {
     ui.tab = t;
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
-    $('vLeads').hidden = t !== 'leads'; $('vCal').hidden = t !== 'cal'; $('vVen').hidden = t !== 'ven'; $('vRes').hidden = t !== 'res';
+    $('vHoy').hidden = t !== 'hoy'; $('vLeads').hidden = t !== 'leads'; $('vCal').hidden = t !== 'cal'; $('vVen').hidden = t !== 'ven'; $('vRes').hidden = t !== 'res'; $('vEq').hidden = t !== 'eq';
     render(); window.scrollTo(0, 0);
   }
   document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
   function render() {
     if (!ME) return;
     $('userLabel').textContent = userName(ME) + ' · ' + tituloLbl(P[ME].titulo);
-    if (ui.tab === 'leads') renderLeads(); else if (ui.tab === 'cal') renderCal(); else if (ui.tab === 'ven') renderVen(); else renderRes();
+    var eqOk = canSeeTeam(); $('tabEq').hidden = !eqOk;
+    if (ui.tab === 'eq' && !eqOk) { showTab('leads'); return; }
+    var nHoy = hoyItems().length; $('hoyBadge').hidden = !nHoy; $('hoyBadge').textContent = nHoy;
+    if (ui.tab === 'hoy') renderHoy(); else if (ui.tab === 'leads') renderLeads(); else if (ui.tab === 'cal') renderCal(); else if (ui.tab === 'ven') renderVen(); else if (ui.tab === 'eq') renderEq(); else renderRes();
   }
   function setSync(mode) { $('syncStatus').textContent = mode === 'online' ? '☁️ Sincronizado' : mode === 'offline' ? '📴 Sin señal: se guarda en el teléfono' : '💾 Solo en este teléfono'; }
 
@@ -1465,9 +1722,12 @@
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
     const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
     const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    /* El login pasa por el mismo dominio de la app: el iPhone (Safari y Chrome) bloquea el login si va por otro dominio.
+       Requiere https://team-rhino-e3495.web.app/__/auth/handler en el cliente OAuth de Google Cloud. */
+    const host = location.hostname;
     const app = initializeApp({
       apiKey: "AIzaSyB819Stb9q2QrCqRb0L3u29iOd9d4k3n2s",
-      authDomain: "team-rhino-e3495.firebaseapp.com",
+      authDomain: /^team-rhino-e3495\.(web\.app|firebaseapp\.com)$/.test(host) ? host : "team-rhino-e3495.firebaseapp.com",
       databaseURL: "https://team-rhino-e3495-default-rtdb.firebaseio.com",
       projectId: "team-rhino-e3495",
       storageBucket: "team-rhino-e3495.firebasestorage.app",

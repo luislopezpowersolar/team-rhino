@@ -18,11 +18,11 @@ firebase deploy
 Nunca correr `firebase init` (sobrescribe la configuración).
 
 ## Datos (`ROOT` = `leadsapp` o `prueba`)
-- `leads/{uid}/{id}`: nombre, telefono, pueblo, fuente, estado (nuevo, contactado, cita, orientado, vendido, perdido), nota, ts
-- `events/{uid}/{id}`: tipo (orientacion, visita, venta), fecha `YYYY-MM-DD`, hora, persona, telefono, estado (agendada, realizada, cancelada), aprob (''/aprobado/declinado), producto (sistema, placa, bateria, ecoflow), epc, fuente, pueblo, leadId
+- `leads/{uid}/{id}`: nombre, telefono, pueblo, coords ("lat,lng", para el GPS), fuente, estado (nuevo, nocontesta, contactado, cita, orientado, pensando, vendido, perdido), nota, ts, estTs (cuándo cambió el estado; de ahí cuenta el seguimiento 1-3-7-14), seg ({1,3,7,14}: cuándo se envió cada seguimiento)
+- `events/{uid}/{id}`: tipo (orientacion, visita, venta), fecha `YYYY-MM-DD`, hora, persona, telefono, estado (agendada, realizada, cancelada), aprob (''/aprobado/declinado), producto (sistema, placa, bateria, ecoflow), epc, fuente, pueblo, leadId, dir (dirección), coords ("lat,lng"; si falta usa la del lead), instal (fecha de instalación), rec ({d1, h2, firma, inst}: recordatorios y referidos ya enviados)
 - `goals/{uid | team:uid}/{YYYY-MM}`: metaMes ($ comisión), metaEpc, ventasObj (texto), principal, accion
 - `config/levels/{uid}`: novata | experto
-- `people/{id}`: name, titulo (gerente, sublider, prosp_sublider, prosp_lider, consultor), parent, teamName, adminOf, email
+- `people/{id}`: name, titulo (gerente, sublider, prosp_sublider, prosp_lider, consultor), parent, teamName, adminOf, email, tel (sale en el mensaje de referidos)
 - `access/{email con . → ,}`: id de persona. `admins/{email}`: true
 - Los archivos exportados (`leads_power_solar_*.json`) tienen datos de clientes. Nunca subirlos al repo.
 
@@ -40,7 +40,7 @@ Nunca correr `firebase init` (sobrescribe la configuración).
 ## Plan (acordado con Luis, nov 2026)
 1. Base: login Google, reglas, prueba, mudanza de datos. HECHO. Falta: poner el Gmail de cada persona y lanzar en el link real (importar el .json en `/leadsapp`).
 3. Dashboard en Resumen: metas, embudo, fuente/pueblo, Solar vs EcoFlow, tendencia semanal, ranking (solo cierres), filtros, Excel. HECHO, en revisión.
-2. Día a día (siguiente): pantalla "Hoy" (citas en orden con botón de Google Maps, lista "Hoy toca enviar"), calendario en el teléfono (.ics, alerta 1 hora antes), botones de WhatsApp con mensaje listo (wa.me, gratis): recordatorio 24h y 2h, seguimiento 1-3-7-14 días para leads "Lo va a pensar"/"No contestó", referidos el día de la firma y de la instalación. Escribir los mensajes con Luis antes de construir.
+2. Día a día: HECHO, en revisión en `?prueba`. Pestaña ☀️ Hoy, mensajes en el objeto `MSG` de `index.html` (aprobados por Luis, de tú; referido: hasta $300 por sistema solar). Pestaña 👥 Equipo separada de Resumen. Pedido original: pantalla "Hoy" (citas en orden con botón de Google Maps, lista "Hoy toca enviar"), calendario en el teléfono (.ics, alerta 1 hora antes), botones de WhatsApp con mensaje listo (wa.me, gratis): recordatorio 24h y 2h, seguimiento 1-3-7-14 días para leads "Lo va a pensar"/"No contestó", referidos el día de la firma y de la instalación. Escribir los mensajes con Luis antes de construir.
 4. Email diario 7:30am a cada consultor (GitHub Actions + Gmail).
 5. Zoho: fuera por ahora.
 
