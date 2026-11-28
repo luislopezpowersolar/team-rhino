@@ -344,6 +344,16 @@
         <div id="citasPend"></div>
       </div>
       <div class="card">
+        <h3>📊 Embudo: de la puerta a la venta</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px;">
+          <select id="embPer"><option value="hoy">Hoy</option><option value="semana">Esta semana</option><option value="mes" selected>Este mes</option><option value="mespas">Mes pasado</option><option value="todo">Todo</option></select>
+          <select id="embBy"><option value="promotor">Por promotor</option><option value="duo">Por duo</option><option value="pueblo">Por pueblo</option><option value="dia">Por día de la semana</option><option value="hora">Por hora</option></select>
+        </div>
+        <div id="embFunnel"></div>
+        <div style="overflow-x:auto;"><table id="embTable" style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;"></table></div>
+        <div class="hint" id="embHint" style="margin-top:6px;"></div>
+      </div>
+      <div class="card">
         <h3>🚪 Conteo de puertas</h3>
         <select id="puertaFiltro" style="width:100%;margin:4px 0 6px;">
           <option value="todas">Ver todas las puertas</option>
@@ -1515,6 +1525,7 @@ function renderPuertas() {
     });
   });
 
+  renderEmbudo();
   const box = document.getElementById("doorStats");
   const puertasHoy = puertasHoyList();
   if (puertasHoy.length === 0) {
@@ -2682,6 +2693,62 @@ document.getElementById("btnReset").addEventListener("click", async () => {
   renderAreas(); renderDuoList(); renderRoutes(); renderRouteList(); renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList(); runCalculator();
   toast("Todos los datos fueron borrados.");
 });
+
+/* ---------------- Embudo D2D ---------------- */
+const DIAS_SEM = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+function embInPer(t, per) {
+  const d = new Date(t), n = new Date(); if (isNaN(d)) return false;
+  const t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  if (per === "hoy") return d >= t0;
+  if (per === "semana") { const s0 = new Date(t0); s0.setDate(t0.getDate() - t0.getDay()); return d >= s0; }
+  if (per === "mes") return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+  if (per === "mespas") { const m = new Date(n.getFullYear(), n.getMonth() - 1, 1); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); }
+  return true;
+}
+function seesAll() { const t = PEOPLE[ME] && PEOPLE[ME].titulo; return isAdmin() || t === "lider_prom" || t === "gerente"; }
+function embStage(p) {
+  const st = calLeadOf(p), e = st && st.estado, c = CITAS[p.id];
+  return {
+    contesto: p.contesto === "si",
+    interes: p.contesto === "si" && p.interes === "interesado",
+    cita: !!c && c.estado !== "cancelada" || ["cita", "orientado", "vendido"].indexOf(e) > -1,
+    orientado: ["orientado", "vendido"].indexOf(e) > -1,
+    vendido: e === "vendido",
+  };
+}
+function embKey(p, by) {
+  const t = new Date(p.timestamp);
+  if (by === "promotor") return p.por ? personName(p.por) : "Sin nombre (mapa viejo)";
+  if (by === "duo") { const d = duoById(p.duoId); return d ? d.nombre : "Sin duo"; }
+  if (by === "pueblo") return p.pueblo || "Sin pueblo";
+  if (by === "dia") return isNaN(t) ? "—" : DIAS_SEM[t.getDay()];
+  if (by === "hora") { if (isNaN(t)) return "—"; const h = t.getHours(); return (h % 12 || 12) + (h < 12 ? "am" : "pm") + "–" + ((h + 1) % 12 || 12) + (h + 1 < 12 || h + 1 === 24 ? "am" : "pm"); }
+  return "—";
+}
+function pct(a, b) { return b ? Math.round(a / b * 100) + "%" : "—"; }
+function renderEmbudo() {
+  const tb = document.getElementById("embTable"); if (!tb) return;
+  const per = document.getElementById("embPer").value, by = document.getElementById("embBy").value, all = seesAll();
+  const list = puertas.filter(p => embInPer(p.timestamp, per) && (all || p.por === ME));
+  const tot = { n: 0, contesto: 0, interes: 0, cita: 0, orientado: 0, vendido: 0 }, G = {};
+  list.forEach(p => {
+    const s = embStage(p), k = embKey(p, by);
+    G[k] = G[k] || { n: 0, contesto: 0, interes: 0, cita: 0, orientado: 0, vendido: 0, h: new Date(p.timestamp).getHours(), d: new Date(p.timestamp).getDay() };
+    [tot, G[k]].forEach(o => { o.n++; ["contesto", "interes", "cita", "orientado", "vendido"].forEach(f => { if (s[f]) o[f]++; }); });
+  });
+  const steps = [["Puertas", tot.n], ["Contestaron", tot.contesto], ["Interesados", tot.interes], ["Citas", tot.cita], ["Orientados", tot.orientado], ["Ventas", tot.vendido]];
+  const mx = tot.n || 1;
+  document.getElementById("embFunnel").innerHTML = steps.map((st, i) => `<div style="display:grid;grid-template-columns:92px 1fr 70px;gap:6px;align-items:center;font-size:12px;margin:3px 0;">
+    <b>${st[0]}</b><div style="background:var(--ice);border-radius:5px;height:12px;overflow:hidden;"><div style="height:100%;width:${(st[1] / mx * 100).toFixed(1)}%;background:${i === steps.length - 1 ? "#3A9D6E" : "#1B2A4A"};min-width:2px;"></div></div>
+    <span style="text-align:right;font-weight:800;">${st[1]}${i ? ` <small style="color:var(--muted);font-weight:600;">${pct(st[1], steps[i - 1][1])}</small>` : ""}</span></div>`).join("");
+  let keys = Object.keys(G);
+  if (by === "hora") keys.sort((a, b) => G[a].h - G[b].h); else if (by === "dia") keys.sort((a, b) => G[a].d - G[b].d); else keys.sort((a, b) => G[b].vendido - G[a].vendido || G[b].interes - G[a].interes || G[b].n - G[a].n);
+  const th = "padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;", td = "padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;";
+  tb.innerHTML = `<tr><th style="${th}text-align:left;">${{ promotor: "Promotor", duo: "Duo", pueblo: "Pueblo", dia: "Día", hora: "Hora" }[by]}</th><th style="${th}">Puertas</th><th style="${th}">Contestó</th><th style="${th}">Interés</th><th style="${th}">Citas</th><th style="${th}">Ventas</th><th style="${th}">Puerta→venta</th></tr>` +
+    keys.map(k => { const g = G[k]; return `<tr><td style="${td}text-align:left;font-weight:700;">${k}</td><td style="${td}">${g.n}</td><td style="${td}">${pct(g.contesto, g.n)}</td><td style="${td}">${g.interes}</td><td style="${td}">${g.cita}</td><td style="${td}font-weight:800;color:#3A9D6E;">${g.vendido}</td><td style="${td}">${g.vendido ? "1 de cada " + Math.round(g.n / g.vendido) : "—"}</td></tr>`; }).join("");
+  document.getElementById("embHint").textContent = (all ? "Todo el equipo." : "Solo tus puertas.") + (by === "hora" || by === "dia" ? " Mira la columna Contestó para saber cuándo abre más la gente." : "") + " Citas, orientados y ventas salen del calendario.";
+}
+["embPer", "embBy"].forEach(id => document.getElementById(id).addEventListener("change", renderEmbudo));
 
 document.getElementById("puertaFiltro").addEventListener("change", function () { puertaFiltro = this.value; renderPuertas(); });
 
