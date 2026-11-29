@@ -1512,6 +1512,26 @@ async function openPuertaEditModal(id, reknock) {
   renderPuertas();
   toast("Puerta actualizada ✓");
 }
+/* Privacidad de leads: completo para el promotor que lo registró, el consultor asignado, el líder de ese equipo,
+   el gerente, el líder de promotores y el admin. Los demás ven solo nombre, interés, coordenadas y nota. */
+function esLead(p) { return !!p && (!!p.leadId || (p.contesto === "si" && p.interes === "interesado")); }
+function equipoDe(id) {
+  const t = new Set(), P = PEOPLE || {};
+  Object.keys(P).forEach(k => { if (P[k] && P[k].parent === id) t.add(k); });
+  const a = P[id] && P[id].adminOf;
+  if (a) { t.add(a); Object.keys(P).forEach(k => { if (P[k] && P[k].parent === a) t.add(k); }); }
+  return t;
+}
+function verCompleto(p) {
+  if (!esLead(p)) return true;
+  if (!ME) return false;
+  if (seesAll()) return true;
+  const owners = [p.por, p.asignado, p.leadUid].filter(Boolean);
+  if (owners.indexOf(ME) > -1) return true;
+  const t = equipoDe(ME);
+  return owners.some(x => t.has(x));
+}
+function dueñoLead(p) { return personName(p.leadUid || p.asignado || p.por || ""); }
 function renderPuertas() {
   puertasLayer.clearLayers();
   let nRetocar = 0;
@@ -1524,6 +1544,16 @@ function renderPuertas() {
     const m = L.marker([p.lat, p.lng], { icon: puertaIcon(p) }).addTo(puertasLayer);
     const duo = duoById(p.duoId);
     const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
+    if (!verCompleto(p)) {
+      m.bindPopup(`<div class="popup-card">
+        <h4>🚪 ${p.nombre ? p.nombre : "Lead"}</h4>
+        <div class="field"><b>Interés:</b> ${interesTxt}</div>
+        <div class="field"><b>Coordenadas:</b> ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
+        ${p.nota ? `<div class="field"><b>Nota:</b> ${p.nota}</div>` : ""}
+        <div class="hint" style="font-size:11px;margin-top:4px;">🔒 La información completa solo la ven el promotor, el consultor asignado y sus líderes.</div>
+      </div>`);
+      return;
+    }
     m.bindPopup(`<div class="popup-card">
       <h4>🚪 ${p.nombre ? p.nombre : "Puerta"}</h4>
       <div class="role">${fmtTime(p.timestamp)}${duo ? " · " + duo.nombre : ""}</div>
@@ -2693,7 +2723,7 @@ document.querySelectorAll("#viewTabs button").forEach(b => {
 function renderMisLeads() {
   const soloHoy = document.getElementById("misLeadsSoloHoy").checked;
   const base = soloHoy ? puertasHoyList() : puertas;
-  const leads = base.filter(p => p.interes === "interesado");
+  const leads = base.filter(p => p.interes === "interesado" && verCompleto(p));
   document.getElementById("misLeadsCount").textContent = `${leads.length} lead(s) interesado(s)${soloHoy ? " hoy" : " en total"}`;
   document.getElementById("misLeadsPrintDate").textContent = new Date().toLocaleDateString("es-PR", { dateStyle: "long" });
   const tbody = document.getElementById("misLeadsBody");
@@ -2705,7 +2735,7 @@ function renderMisLeads() {
     const duo = duoById(p.duoId);
     return `<tr>
       <td>${p.nombre || "—"}</td>
-      <td>${p.telefono || "—"}</td>
+      <td>${verCompleto(p) ? (p.telefono || "—") : "🔒 " + (dueñoLead(p) || "")}</td>
       <td>${duo ? duo.nombre : "—"}</td>
       <td>${p.nota || "—"}</td>
       <td>${fmtTime(p.timestamp)}</td>

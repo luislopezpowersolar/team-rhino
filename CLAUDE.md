@@ -57,6 +57,7 @@ Presupuesto: $0.
 - Citas de promotor: evento en `ROOT/events/{consultor}` con `porConfirmar: true`, `promotor`, `puertaId`; estado espejo en `ROOT/d2dcita/{puertaId}` (por_confirmar / confirmada / reprogramada / cancelada) que escribe el calendario al guardar el evento.
 - Lead del calendario con coordenadas (cualquier fuente) → puerta `puerta_cal_{leadId}` en el mapa con `origen: 'calendario'` (`syncLeadDoor`); no cuenta como puerta tocada (conteos, embudo, número del día, calor).
 - El mensaje de WhatsApp de la puerta dice "🚪 Puerta #N del día" (`puertaNumDelDia`).
+- Privacidad de leads en el mapa (`verCompleto`): completo para promotor que lo registró, consultor asignado, su líder directo (o el equipo que administra), gerente, lider_prom y admin. Los demás ven solo nombre, interés, coordenadas y nota. "Mis Leads" usa la misma regla. Es privacidad de pantalla, no de base de datos.
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
 ## Plan D2D (acordado nov 2026)
