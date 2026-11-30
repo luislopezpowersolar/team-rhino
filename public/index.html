@@ -1738,7 +1738,7 @@
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
     const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
-    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    const { initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
     /* El login pasa por el mismo dominio de la app: el iPhone (Safari y Chrome) bloquea el login si va por otro dominio.
        Requiere https://team-rhino-e3495.web.app/__/auth/handler en el cliente OAuth de Google Cloud. */
     const host = location.hostname;
@@ -1751,7 +1751,12 @@
       messagingSenderId: "167519979638",
       appId: "1:167519979638:web:eba570c6733c665a393757",
     });
-    const auth = getAuth(app);
+    /* Sesión en localStorage, no en IndexedDB: Chrome en Android cierra IndexedDB al abrir la ventana de Google
+       ("Database is closing/hidden") y el login se pierde. */
+    const auth = initializeAuth(app, {
+      persistence: [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
     const showAuthErr = (e) => {
