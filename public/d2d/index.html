@@ -502,10 +502,12 @@
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
     const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
-    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    const { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    /* Login por el mismo dominio de la app: Chrome/Safari en tablet y celular bloquean el login si va por otro dominio. */
+    const host = location.hostname;
     const app = initializeApp({
       apiKey: "AIzaSyB819Stb9q2QrCqRb0L3u29iOd9d4k3n2s",
-      authDomain: "team-rhino-e3495.firebaseapp.com",
+      authDomain: /^team-rhino-e3495\.(web\.app|firebaseapp\.com)$/.test(host) ? host : "team-rhino-e3495.firebaseapp.com",
       databaseURL: "https://team-rhino-e3495-default-rtdb.firebaseio.com",
       projectId: "team-rhino-e3495",
       storageBucket: "team-rhino-e3495.firebasestorage.app",
@@ -515,13 +517,21 @@
     const auth = getAuth(app);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
+    const showAuthErr = (e) => {
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;padding:10px 12px;border-radius:8px;font:14px system-ui";
+      d.textContent = "Error de login: " + ((e && (e.code || e.message)) || e) + " — mándale screenshot a Luis.";
+      d.onclick = () => d.remove();
+      document.body.appendChild(d);
+    };
+    getRedirectResult(auth).catch(showAuthErr);
     window.__fb = {
       db: getDatabase(app), ref, set,
       onValue: (r, ok, bad) => onValue(r, ok, bad || (() => {})),
       onAuth: (cb) => onAuthStateChanged(auth, cb),
       signIn: () => signInWithPopup(auth, provider).catch((e) => {
         if (e && /popup-blocked|operation-not-supported|cancelled-popup/.test(e.code || "")) return signInWithRedirect(auth, provider);
-        throw e;
+        showAuthErr(e); throw e;
       }),
       signOut: () => signOut(auth),
     };
