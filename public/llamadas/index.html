@@ -218,6 +218,7 @@
         <button class="btn" id="copyBtn" style="flex:1">📋 Copiar resumen</button>
         <button class="btn" id="waBtn" style="flex:1">💬 WhatsApp</button>
       </div>
+      <button class="btn ora full" id="pdfBtn" style="margin-top:10px">📄 Enviar PDF</button>
       <button class="btn pri full" id="closeBtn" style="margin-top:10px">✅ Cerrar el día</button>
       <div id="closedNote" class="closed" hidden></div>
     </div>
@@ -763,6 +764,105 @@ function summaryText() {
 }
 $("copyBtn").onclick = () => { const t = summaryText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Resumen copiado"), () => { prompt("Copia el resumen:", t); }); };
 $("waBtn").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(summaryText()), "_blank"); };
+
+/* ---------- PDF del cierre (jsPDF, se carga solo cuando se usa) ---------- */
+function loadPDF() {
+  if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+  return new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"; sc.onload = () => ok(window.jspdf.jsPDF); sc.onerror = () => bad(new Error("sin conexión")); document.head.appendChild(sc); });
+}
+async function buildPDF(uid, k) {
+  const JsPDF = await loadPDF();
+  const doc = new JsPDF({ unit: "pt", format: "letter" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40;
+  const NAVY = [27, 42, 74], ORANGE = [242, 153, 74], MUTED = [107, 122, 153], LINE = [220, 227, 238];
+  const s1 = statsOf(uid, [k], 1), s2 = statsOf(uid, [k], 2), st = statsOf(uid, [k]), g = METAS[uid] || {};
+  const d = (DIAS[k] && DIAS[k][uid]) || {};
+  let y = 0;
+  const newPage = () => { doc.addPage(); y = M; };
+  const need = (h) => { if (y + h > H - M) newPage(); };
+  /* encabezado */
+  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 92, "F");
+  doc.setFillColor(...ORANGE); doc.rect(0, 92, W, 4, "F");
+  doc.setTextColor(...ORANGE); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text("TEAM RHINO · POWER SOLAR", M, 32);
+  doc.setTextColor(255, 255, 255); doc.setFontSize(22); doc.text("Cierre del día · Llamadas", M, 58);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(12);
+  doc.text(nameOf(uid) + "  ·  " + longDate(k)[0].toUpperCase() + longDate(k).slice(1) + (ROOT === "prueba" ? "  ·  PRUEBA" : ""), M, 78);
+  y = 126;
+  /* tarjetas grandes */
+  const boxes = [["Marcadas", st.m, g.marcadas], ["Conversaciones", st.c, g.conversaciones], ["Citas", st.ci, g.citas]];
+  const bw = (W - 2 * M - 20) / 3;
+  boxes.forEach(([lab, v, meta], i) => {
+    const x = M + i * (bw + 10);
+    doc.setDrawColor(...LINE); doc.setFillColor(244, 246, 250); doc.roundedRect(x, y, bw, 70, 8, 8, "FD");
+    doc.setTextColor(...NAVY); doc.setFont("helvetica", "bold"); doc.setFontSize(26); doc.text(String(v), x + bw / 2, y + 34, { align: "center" });
+    doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...MUTED);
+    doc.text(lab + (meta ? "  ·  meta " + meta + (v >= meta ? " (lograda)" : "") : ""), x + bw / 2, y + 54, { align: "center" });
+  });
+  y += 96;
+  /* tabla */
+  const cols = [M, M + 200, M + 280, M + 360, M + 450], heads = ["", "Ola 1", "Ola 2", "Total", "Meta"];
+  const rows = [
+    ["Marcadas", s1.m, s2.m, st.m, g.marcadas || "–"], ["Conversaciones", s1.c, s2.c, st.c, g.conversaciones || "–"],
+    ["Citas", s1.ci, s2.ci, st.ci, g.citas || "–"], ["No interesados", s1.no, s2.no, st.no, "–"],
+    ["Más tarde", s1.t, s2.t, st.t, "–"], ["No contestó", s1.nc, s2.nc, st.nc, "–"],
+    ["% contacto", pct(s1.c, s1.m) + "%", pct(s2.c, s2.m) + "%", pct(st.c, st.m) + "%", "25%"],
+    ["% cita", pct(s1.ci, s1.c) + "%", pct(s2.ci, s2.c) + "%", pct(st.ci, st.c) + "%", "8–25%"],
+  ];
+  doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(...MUTED);
+  heads.forEach((t, i) => i && doc.text(t, cols[i] + 30, y, { align: "center" }));
+  y += 8; doc.setDrawColor(...LINE); doc.line(M, y, W - M, y); y += 18;
+  rows.forEach(r => {
+    doc.setTextColor(...NAVY);
+    r.forEach((t, i) => { doc.setFont("helvetica", i === 3 ? "bold" : "normal"); doc.setFontSize(11); i ? doc.text(String(t), cols[i] + 30, y, { align: "center" }) : doc.text(String(t), M, y); });
+    y += 8; doc.line(M, y, W - M, y); y += 16;
+  });
+  /* listas de clientes */
+  const section = (title, list, fmt) => {
+    need(50); y += 10;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...NAVY); doc.text(title + " (" + list.length + ")", M, y); y += 8;
+    doc.setDrawColor(...ORANGE); doc.setLineWidth(1.5); doc.line(M, y, M + 40, y); doc.setLineWidth(0.5); y += 16;
+    doc.setFontSize(11);
+    if (!list.length) { doc.setFont("helvetica", "normal"); doc.setTextColor(...MUTED); doc.text("Ninguno.", M, y); y += 16; return; }
+    list.forEach(x => {
+      need(20); const [a, b, c] = fmt(x);
+      doc.setFont("helvetica", "bold"); doc.setTextColor(...NAVY); doc.text(doc.splitTextToSize(a, 200)[0], M, y);
+      doc.setFont("helvetica", "normal"); doc.text(b, M + 210, y); doc.setTextColor(...MUTED); doc.text(doc.splitTextToSize(c, W - M - (M + 330))[0], M + 330, y);
+      y += 18;
+    });
+  };
+  section("Citas agendadas", clientsFor(uid, k, "cita"), x => [x.nombre || "Sin nombre", x.tel || "sin tel.", (x.dia ? niceDate(x.dia) : "falta el día") + (x.hora ? " · " + hora12(x.hora) : "")]);
+  section("Llámame más tarde", clientsFor(uid, k, "tarde"), x => [x.nombre || "Sin nombre", x.tel || "sin tel.", x.hora ? "llamar " + hora12(x.hora) + (x.dia && x.dia !== k ? " · " + niceDate(x.dia) : "") : "falta la hora"]);
+  const ot = ["nc", "hablo", "no"].flatMap(r => clientsFor(uid, k, r).filter(x => x.nombre || x.tel).map(x => Object.assign(x, { r }))).sort((a, b) => a.t - b.t);
+  section("Otros anotados (llamar otra semana)", ot, x => [x.nombre || "Sin nombre", x.tel || "sin tel.", RES[x.r].label + " · " + hhmm(x.t)]);
+  /* seguimiento */
+  need(50); y += 10;
+  doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(...NAVY); doc.text("Seguimiento para mañana", M, y); y += 8;
+  doc.setDrawColor(...ORANGE); doc.setLineWidth(1.5); doc.line(M, y, M + 40, y); doc.setLineWidth(0.5); y += 16;
+  doc.setFont("helvetica", "normal"); doc.setFontSize(11);
+  const seg = doc.splitTextToSize((d.seguimiento || "").trim() || "—", W - 2 * M);
+  seg.forEach(l => { need(16); doc.setTextColor(...NAVY); doc.text(l, M, y); y += 15; });
+  /* pie */
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFontSize(9); doc.setTextColor(...MUTED); doc.setFont("helvetica", "normal");
+    doc.text((d.cerrado ? "Día cerrado a las " + hhmm(d.cerrado) + " · " : "") + "Generado " + new Date().toLocaleString("es-PR"), M, H - 20);
+    doc.text(i + " / " + n, W - M, H - 20, { align: "right" });
+  }
+  return doc;
+}
+$("pdfBtn").onclick = async () => {
+  const b = $("pdfBtn"); b.disabled = true; b.textContent = "Preparando PDF…";
+  try {
+    const doc = await buildPDF(VIEW, DATE);
+    const fname = "Cierre_" + nameOf(VIEW).replace(/[^A-Za-z0-9]+/g, "_") + "_" + DATE + (ROOT === "prueba" ? "_PRUEBA" : "") + ".pdf";
+    const file = new File([doc.output("blob")], fname, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Cierre del día", text: "Cierre del día · " + nameOf(VIEW) + " · " + longDate(DATE) }); }
+      catch (e) { if (e && e.name !== "AbortError") doc.save(fname); }
+    } else { doc.save(fname); toast("PDF descargado. Búscalo en Descargas para enviarlo."); }
+  } catch (e) { toast("No se pudo crear el PDF: " + (e && e.message || e), true); }
+  b.disabled = false; b.textContent = "📄 Enviar PDF";
+};
 $("closeBtn").onclick = () => { if (!canEdit(VIEW)) return; setDayField(VIEW, DATE, "cerrado", Date.now()); toast("Día cerrado. ¡Buen trabajo!"); render(); };
 
 function rankRows(keys, ola) {

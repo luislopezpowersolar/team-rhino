@@ -72,5 +72,5 @@ Presupuesto: $0.
 
 ## Cómo trabajar
 - Hacer cambios primero para la versión de prueba y pedirle a Luis que pruebe en `?prueba`.
-- Mantener el archivo único y sin dependencias externas (excepto Firebase y SheetJS para el Excel).
+- Mantener el archivo único y sin dependencias externas (excepto Firebase, SheetJS para el Excel y jsPDF para el PDF del cierre en `llamadas`).
 - Probar la sintaxis de los scripts antes de hacer commit.
