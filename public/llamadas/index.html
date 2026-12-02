@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1B2A4A">
+<title>Llamadas · Team Rhino</title>
+<style>
+  :root { --navy:#1B2A4A; --navy2:#26385F; --orange:#F2994A; --ink:#13203A; --muted:#6B7A99; --line:#DCE3EE; --bg:#F4F6FA; --card:#fff; --red:#C24E4E; --green:#2E8B57; --amber:#E0A800; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:15px; }
+  body { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  [hidden] { display:none !important; }
+  header { background:var(--navy); color:#fff; padding:10px 12px 12px; position:sticky; top:0; z-index:50; }
+  .hrow { display:flex; align-items:center; gap:8px; }
+  .htitle { font-weight:900; font-size:18px; flex:1; }
+  .htitle small { color:var(--orange); font-weight:800; font-size:12px; display:block; letter-spacing:.3px; }
+  #personSel { max-width:52%; background:var(--navy2); color:#fff; border:1px solid #3A4E7A; border-radius:10px; padding:8px; font-weight:700; }
+  .datenav { display:flex; align-items:center; gap:6px; margin-top:10px; }
+  .datenav button { background:var(--navy2); border:0; color:#fff; border-radius:10px; min-width:44px; height:40px; font-size:18px; font-weight:900; }
+  .datenav .dlabel { flex:1; text-align:center; font-weight:800; }
+  .datenav .dlabel input { position:absolute; opacity:0; pointer-events:none; width:1px; }
+  #todayBtn { font-size:13px; padding:0 10px; }
+  #testBanner { background:#f59e0b; color:#111; font-weight:800; text-align:center; padding:5px; font-size:12px; }
+  main { padding:12px; max-width:640px; margin:0 auto; }
+  .card { background:var(--card); border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(19,32,58,.08); }
+  .card h3 { margin:0 0 10px; font-size:15px; }
+  .muted { color:var(--muted); }
+  .small { font-size:12px; }
+  .seg { display:flex; background:#E7ECF4; border-radius:12px; padding:3px; gap:3px; margin-bottom:12px; }
+  .seg button { flex:1; border:0; background:transparent; border-radius:9px; padding:10px 4px; font-weight:800; color:var(--muted); }
+  .seg button.on { background:#fff; color:var(--navy); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .seg button.on.ola { background:var(--navy); color:#fff; }
+  .order { font-size:12px; color:var(--muted); margin:-4px 0 12px; text-align:center; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .big { border:0; border-radius:18px; min-height:92px; padding:10px; color:#fff; font-weight:900; font-size:17px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow:0 2px 6px rgba(19,32,58,.18); transition:transform .06s; user-select:none; }
+  .big:active { transform:scale(.96); }
+  .big .n { font-size:26px; line-height:1; }
+  .big .lab { font-size:14px; opacity:.95; }
+  .b-nc { background:#7C879C; }
+  .b-hablo { background:var(--navy); }
+  .b-no { background:var(--red); }
+  .b-tarde { background:var(--amber); color:var(--ink); }
+  .b-cita { background:var(--orange); color:var(--ink); grid-column:1 / -1; min-height:100px; font-size:20px; }
+  .big:disabled { opacity:.45; }
+  .rowbtns { display:flex; gap:10px; margin-top:10px; }
+  .btn { border:0; border-radius:12px; padding:12px 14px; font-weight:800; background:#E7ECF4; color:var(--navy); }
+  .btn.pri { background:var(--navy); color:#fff; }
+  .btn.ora { background:var(--orange); color:var(--ink); }
+  .btn.full { width:100%; }
+  .btn:disabled { opacity:.5; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
+  .stat .v { font-size:24px; font-weight:900; color:var(--navy); }
+  .stat .k { font-size:12px; color:var(--muted); }
+  .pcts { display:flex; flex-wrap:wrap; justify-content:space-around; gap:4px 12px; margin-top:10px; font-size:13px; }
+  .pcts b { font-size:16px; color:var(--navy); }
+  .goal { margin-top:10px; }
+  .goal .gl { display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
+  .bar { height:10px; background:#E7ECF4; border-radius:6px; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--orange); border-radius:6px; }
+  .bar > i.done { background:var(--green); }
+  .calls { list-style:none; margin:0; padding:0; }
+  .calls li { display:flex; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px solid var(--line); }
+  .calls li:last-child { border-bottom:0; }
+  .dot { width:12px; height:12px; border-radius:50%; flex:none; }
+  .calls .t { width:62px; color:var(--muted); font-size:13px; flex:none; }
+  .calls .r { flex:1; font-weight:700; }
+  .calls .x { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:8px 4px; text-align:center; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  th { font-size:12px; color:var(--muted); font-weight:800; }
+  td.tot { font-weight:900; color:var(--navy); }
+  .clist { list-style:none; margin:0; padding:0; }
+  .clist li { padding:10px 0; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:center; }
+  .clist li:last-child { border-bottom:0; }
+  .clist .who { flex:1; }
+  .clist .who b { display:block; }
+  .clist a { color:var(--navy); font-weight:800; text-decoration:none; }
+  textarea { width:100%; min-height:90px; border:1.5px solid var(--line); border-radius:12px; padding:10px; resize:vertical; }
+  .rank { list-style:none; margin:0; padding:0; }
+  .rank li { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .rank li:last-child { border-bottom:0; }
+  .rank .pos { width:30px; text-align:center; font-weight:900; font-size:16px; color:var(--muted); flex:none; }
+  .rank li.top .pos { color:var(--orange); }
+  .rank li.me { background:#FFF4EA; border-radius:10px; }
+  .rank .nm { flex:1; min-width:0; }
+  .rank .nm b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rank .nm span { font-size:12px; color:var(--muted); }
+  .rank .citas { text-align:center; flex:none; min-width:48px; }
+  .rank .citas b { display:block; font-size:22px; color:var(--navy); line-height:1; }
+  .rank .citas span { font-size:11px; color:var(--muted); }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .chip { border:1.5px solid var(--line); background:#fff; border-radius:20px; padding:8px 12px; font-weight:800; font-size:13px; color:var(--muted); }
+  .chip.on { border-color:var(--navy); background:var(--navy); color:#fff; }
+  .chart { position:relative; }
+  .chart svg { display:block; width:100%; height:auto; overflow:visible; }
+  .tip { position:absolute; pointer-events:none; background:var(--ink); color:#fff; font-size:12px; padding:6px 8px; border-radius:8px; white-space:nowrap; transform:translate(-50%,-100%); }
+  .field { margin-bottom:12px; }
+  .field label { display:block; font-size:13px; font-weight:800; color:var(--muted); margin-bottom:4px; }
+  .field input, .field select { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:12px; background:#fff; font-size:16px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  nav#tabs { position:fixed; left:0; right:0; bottom:0; z-index:60; background:#fff; border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); }
+  nav#tabs button { flex:1; border:0; background:transparent; padding:9px 2px 10px; font-size:12px; font-weight:800; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px; }
+  nav#tabs button .i { font-size:21px; }
+  nav#tabs button.on { color:var(--navy); }
+  nav#tabs button.on .i { filter:none; }
+  #modal { position:fixed; inset:0; background:rgba(19,32,58,.55); z-index:200; display:flex; align-items:flex-end; justify-content:center; }
+  #modalBox { background:#fff; width:100%; max-width:520px; border-radius:20px 20px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); max-height:90vh; overflow:auto; }
+  #modalBox h3 { margin:0 0 12px; }
+  .mbtns { display:flex; gap:10px; margin-top:6px; }
+  .mbtns .btn { flex:1; }
+  #toast { position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 14px; border-radius:12px; font-weight:700; font-size:14px; z-index:300; max-width:92vw; text-align:center; }
+  #toast.err { background:var(--red); }
+  #netBadge { position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:400; background:var(--red); color:#fff; padding:6px 12px; border-radius:20px; font-weight:800; font-size:12px; }
+  #authGate { position:fixed; inset:0; background:var(--navy); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; }
+  #authGate .box { background:#fff; border-radius:18px; padding:22px; max-width:380px; width:100%; }
+  #authGate h3 { margin:0 0 6px; font-size:20px; }
+  .ref { font-size:11px; color:var(--muted); margin-top:8px; text-align:center; }
+  .closed { background:#E8F5EE; color:var(--green); font-weight:800; padding:10px; border-radius:12px; text-align:center; margin-top:10px; }
+  .empty { color:var(--muted); text-align:center; padding:12px 0; font-size:14px; }
+  .ro { background:#FFF4EA; color:#8A4B12; font-size:13px; font-weight:700; padding:8px 10px; border-radius:10px; margin-bottom:10px; text-align:center; }
+</style>
+</head>
+<body>
+
+<div id="authGate">
+  <div class="box">
+    <h3>📞 Llamadas · Team Rhino</h3>
+    <div id="authMsg" class="muted" style="font-size:14px;margin-bottom:12px;">Conectando…</div>
+    <button id="authGoogle" hidden style="display:block;width:100%;padding:14px;border-radius:12px;border:1.5px solid #DCE3EE;background:#fff;font-weight:800;font-size:15px;">Entrar con Google</button>
+    <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #DCE3EE;background:#fff;color:#6B7A99;">Usar otra cuenta</button>
+  </div>
+</div>
+<div id="testBanner" hidden>VERSIÓN DE PRUEBA · los datos de aquí no son los reales</div>
+<div id="netBadge" hidden>📴 Sin señal · se sube cuando vuelva</div>
+
+<header>
+  <div class="hrow">
+    <div class="htitle"><small>TEAM RHINO</small>📞 Llamadas</div>
+    <select id="personSel" hidden aria-label="Persona"></select>
+    <a id="calLink" href="../" title="Calendario" style="background:var(--navy2);color:#fff;border-radius:10px;width:40px;height:38px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:18px">📅</a>
+  </div>
+  <div class="datenav">
+    <button id="dPrev" aria-label="Día anterior">‹</button>
+    <div class="dlabel"><label for="dPick" id="dLabel">Hoy</label><input type="date" id="dPick"></div>
+    <button id="dNext" aria-label="Día siguiente">›</button>
+    <button id="todayBtn">Hoy</button>
+  </div>
+</header>
+
+<main>
+  <!-- CONTAR -->
+  <section id="v-contar">
+    <div id="roNote" class="ro" hidden></div>
+    <div class="seg" id="olaSeg">
+      <button data-ola="1" class="ola">Ola 1 · 11–1</button>
+      <button data-ola="2" class="ola">Ola 2 · 5:30–7</button>
+    </div>
+    <div class="order" id="olaOrder"></div>
+    <div class="grid" id="btnGrid">
+      <button class="big b-nc" data-r="nc"><span class="n" id="n-nc">0</span><span class="lab">📵 No contestó</span></button>
+      <button class="big b-hablo" data-r="hablo"><span class="n" id="n-hablo">0</span><span class="lab">🗣️ Habló</span></button>
+      <button class="big b-no" data-r="no"><span class="n" id="n-no">0</span><span class="lab">✋ No interesado</span></button>
+      <button class="big b-tarde" data-r="tarde"><span class="n" id="n-tarde">0</span><span class="lab">⏰ Más tarde</span></button>
+      <button class="big b-cita" data-r="cita"><span class="n" id="n-cita">0</span><span class="lab">📅 Cita</span></button>
+    </div>
+    <div class="rowbtns"><button class="btn full" id="undoBtn">↩︎ Deshacer última</button></div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 id="olaStatsTitle">Esta ola</h3>
+      <div class="stats" id="olaStats"></div>
+      <div class="pcts" id="olaPcts"></div>
+    </div>
+    <div class="card">
+      <h3>El día completo</h3>
+      <div class="stats" id="dayStats"></div>
+      <div class="pcts" id="dayPcts"></div>
+      <div id="dayGoals"></div>
+      <div class="ref">Referencia (estimada): contacto 25% · cita 8% en frío, 25% en leads tibios.</div>
+    </div>
+    <div class="card">
+      <h3 id="callsTitle">Llamadas del día</h3>
+      <ul class="calls" id="callsList"></ul>
+    </div>
+  </section>
+
+  <!-- CIERRE -->
+  <section id="v-cierre" hidden>
+    <div class="card">
+      <h3 id="cierreTitle">Cierre del día</h3>
+      <table id="cierreTable"></table>
+    </div>
+    <div class="card">
+      <h3>📅 Citas agendadas</h3>
+      <ul class="clist" id="citasList"></ul>
+    </div>
+    <div class="card">
+      <h3>⏰ Llámame más tarde</h3>
+      <ul class="clist" id="tardeList"></ul>
+    </div>
+    <div class="card">
+      <h3>Leads para seguimiento mañana</h3>
+      <textarea id="segText" placeholder="Nombres, qué quedó pendiente, a qué hora llamar…"></textarea>
+      <div class="small muted" id="segSaved" style="margin-top:4px"></div>
+    </div>
+    <div class="card">
+      <div class="rowbtns" style="margin-top:0">
+        <button class="btn" id="copyBtn" style="flex:1">📋 Copiar resumen</button>
+        <button class="btn" id="waBtn" style="flex:1">💬 WhatsApp</button>
+      </div>
+      <button class="btn pri full" id="closeBtn" style="margin-top:10px">✅ Cerrar el día</button>
+      <div id="closedNote" class="closed" hidden></div>
+    </div>
+  </section>
+
+  <!-- RANKING -->
+  <section id="v-ranking" hidden>
+    <div class="seg" id="rankSeg">
+      <button data-p="dia" class="on">Día</button>
+      <button data-p="ola1">Ola 1 (reunión)</button>
+      <button data-p="semana">Semana</button>
+    </div>
+    <div class="card">
+      <h3 id="rankTitle">Ranking</h3>
+      <ol class="rank" id="rankList"></ol>
+    </div>
+    <div class="card">
+      <h3>Equipos</h3>
+      <table id="teamTable"></table>
+      <div class="small muted" style="margin-top:6px">Un equipo = el líder y quien le reporta directo (igual que en el calendario). Team Rhino = toda la oficina.</div>
+    </div>
+  </section>
+
+  <!-- NÚMEROS -->
+  <section id="v-numeros" hidden>
+    <div class="seg" id="chartSeg">
+      <button data-p="semana" class="on">Semana</button>
+      <button data-p="mes">Mes</button>
+    </div>
+    <div class="card">
+      <div class="chips" id="seriesChips">
+        <button class="chip on" data-s="m">Marcadas</button>
+        <button class="chip" data-s="c">Conversaciones</button>
+        <button class="chip" data-s="ci">Citas</button>
+      </div>
+      <h3 id="chartTitle"></h3>
+      <div class="chart" id="chart"></div>
+      <div class="stats" id="periodStats" style="margin-top:12px"></div>
+      <div class="pcts" id="periodPcts"></div>
+    </div>
+    <div class="card">
+      <h3 id="metasTitle">Metas diarias</h3>
+      <div class="two">
+        <div class="field"><label for="gM">Marcadas</label><input id="gM" type="number" inputmode="numeric" min="0"></div>
+        <div class="field"><label for="gC">Conversaciones</label><input id="gC" type="number" inputmode="numeric" min="0"></div>
+      </div>
+      <div class="field"><label for="gCi">Citas</label><input id="gCi" type="number" inputmode="numeric" min="0"></div>
+      <button class="btn pri full" id="gSave">Guardar metas</button>
+    </div>
+    <div class="card" id="exportCard" hidden>
+      <h3>📥 Exportar a Excel</h3>
+      <div class="field"><label for="exPer">Período</label>
+        <select id="exPer">
+          <option value="semana">Semana del día escogido</option>
+          <option value="mes">Mes del día escogido</option>
+          <option value="mesant">Mes anterior a ese</option>
+          <option value="dia">Solo el día escogido</option>
+        </select>
+      </div>
+      <button class="btn ora full" id="exBtn">Descargar .xlsx</button>
+      <div class="small muted" style="margin-top:6px">Incluye tu equipo: números por persona y por día, y la hoja de citas y "más tarde" con nombre y teléfono.</div>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs">
+  <button data-v="contar" class="on"><span class="i">➕</span>Contar</button>
+  <button data-v="cierre"><span class="i">🧾</span>Cierre</button>
+  <button data-v="ranking"><span class="i">🏆</span>Ranking</button>
+  <button data-v="numeros"><span class="i">📈</span>Números</button>
+</nav>
+
+<div id="modal" hidden><div id="modalBox"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+  window.__ROOT = (/--/.test(location.hostname) || /[?&]prueba/.test(location.search)) ? 'prueba' : 'leadsapp';
+  window.__ADMIN_EMAIL = 'luislopezpowersolar@gmail.com';
+</script>
+<script type="module">
+/* Firebase: mismo proyecto que Team Rhino (calendario y D2D) + login con Google */
+(async () => {
+  try {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
+    const { getDatabase, ref, set, update, onValue, query, orderByKey, startAt } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
+    const { initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    /* Login por el mismo dominio de la app: Chrome/Safari en tablet y celular bloquean el login si va por otro dominio. */
+    const host = location.hostname;
+    const app = initializeApp({
+      apiKey: "AIzaSyB819Stb9q2QrCqRb0L3u29iOd9d4k3n2s",
+      authDomain: /^team-rhino-e3495\.(web\.app|firebaseapp\.com)$/.test(host) ? host : "team-rhino-e3495.firebaseapp.com",
+      databaseURL: "https://team-rhino-e3495-default-rtdb.firebaseio.com",
+      projectId: "team-rhino-e3495",
+      storageBucket: "team-rhino-e3495.firebasestorage.app",
+      messagingSenderId: "167519979638",
+      appId: "1:167519979638:web:eba570c6733c665a393757",
+    });
+    /* Sesión en localStorage, no en IndexedDB: Chrome en Android cierra IndexedDB al abrir la ventana de Google. */
+    const auth = initializeAuth(app, {
+      persistence: [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence],
+      popupRedirectResolver: browserPopupRedirectResolver,
+    });
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    const showAuthErr = (e) => {
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;padding:10px 12px;border-radius:8px;font:14px system-ui";
+      d.textContent = "Error de login: " + ((e && (e.code || e.message)) || e) + " — mándale screenshot a Luis.";
+      d.onclick = () => d.remove();
+      document.body.appendChild(d);
+    };
+    getRedirectResult(auth).catch(showAuthErr);
+    window.__fb = {
+      db: getDatabase(app), ref, set, update,
+      onValue: (r, ok, bad) => onValue(r, ok, bad || (() => {})),
+      rangeFrom: (path, fromKey) => query(ref(getDatabase(app), path), orderByKey(), startAt(fromKey)),
+      onAuth: (cb) => onAuthStateChanged(auth, cb),
+      signIn: () => signInWithPopup(auth, provider).catch((e) => {
+        if (e && /popup-blocked|operation-not-supported|cancelled-popup/.test(e.code || "")) return signInWithRedirect(auth, provider);
+        showAuthErr(e); throw e;
+      }),
+      signOut: () => signOut(auth),
+    };
+    window.__fbReady = true;
+  } catch (e) {
+    console.error("Firebase no disponible:", e);
+    window.__fbReady = false;
+  }
+  window.dispatchEvent(new Event("fb-settled"));
+})();
+</script>
+
+<script>
+/* =================== Llamadas · Team Rhino =================== */
+const ROOT = window.__ROOT;
+const L = ROOT + "/llamadas/";
+const RES = {
+  nc:    { label: "No contestó",   icon: "📵", color: "#7C879C" },
+  hablo: { label: "Habló",         icon: "🗣️", color: "#1B2A4A" },
+  no:    { label: "No interesado", icon: "✋", color: "#C24E4E" },
+  tarde: { label: "Más tarde",     icon: "⏰", color: "#E0A800" },
+  cita:  { label: "Cita",          icon: "📅", color: "#F2994A" },
+};
+const ORDERS = {
+  1: "Orden: cancelaciones → llámame más tarde → leads viejos → cold calls",
+  2: "Orden: no contestaron en la Ola 1 → cancelaciones → llámame más tarde",
+};
+/* Igual que el calendario: se usa si la persona todavía no está en la base de datos */
+const SEED = [
+  { id: 'isaac', name: 'Isaac Soto', titulo: 'gerente', parent: '', teamName: 'Team Rhino' },
+  { id: 'wilson', name: 'Wilson Ramírez', titulo: 'sublider', parent: 'isaac', teamName: 'Juice by Gang' },
+  { id: 'jose', name: 'José Taveras', titulo: 'prosp_sublider', parent: 'wilson', teamName: 'Jukeo Power' },
+  { id: 'luis', name: 'Luis López', titulo: 'prosp_lider', parent: 'jose', teamName: '', adminOf: 'jose' },
+];
+
+let ME = null, MYEMAIL = "", DBPEOPLE = {}, P = {}, KIDS = {}, ADMINS = {};
+let DIAS = {}, METAS = {}, CLI = {};
+let VIEW = null, DATE = todayKey(), OLA = null, TAB = "contar", RANKP = "dia", CHARTP = "semana", SERIES = "m";
+let LOADED_FROM = null, unsubDias = null, diasWaiters = [];
+const cliSubs = {};
+
+/* ---------- utilidades ---------- */
+function pad(n) { return String(n).padStart(2, "0"); }
+function dkey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function todayKey() { return dkey(new Date()); }
+function parseKey(k) { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); }
+function addDays(k, n) { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); }
+function weekStart(k) { const d = parseKey(k); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dkey(d); }
+function monthStart(k) { return k.slice(0, 8) + "01"; }
+function monthDays(k) { const d = parseKey(k); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); }
+function rangeKeys(a, n) { const out = []; for (let i = 0; i < n; i++) out.push(addDays(a, i)); return out; }
+const DIAS_N = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+function niceDate(k) { const d = parseKey(k); return DIAS_N[d.getDay()] + " " + d.getDate() + " " + MESES[d.getMonth()].slice(0, 3); }
+function longDate(k) { const d = parseKey(k); return DIAS_N[d.getDay()] + " " + d.getDate() + " de " + MESES[d.getMonth()]; }
+function hhmm(ts) { const d = new Date(ts); let h = d.getHours(), m = d.getMinutes(); const ap = h < 12 ? "am" : "pm"; h = h % 12 || 12; return h + ":" + pad(m) + " " + ap; }
+function hora12(s) { if (!s) return ""; const [h, m] = s.split(":").map(Number); return ((h % 12) || 12) + ":" + pad(m) + (h < 12 ? " am" : " pm"); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function ekey(e) { return String(e || "").toLowerCase().replace(/\./g, ","); }
+function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
+function newId() { return "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function lsGetJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function lsSetJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function $(id) { return document.getElementById(id); }
+let toastT = 0;
+function toast(msg, err) { const t = $("toast"); t.textContent = msg; t.className = err ? "err" : ""; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 4500 : 2200); }
+function buzz() { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} }
+
+/* ---------- personas y permisos (mismas reglas que la base de datos) ---------- */
+function rebuildPeople() {
+  P = {};
+  SEED.forEach(s => { const r = Object.assign({}, s, DBPEOPLE[s.id] || {}); if (!r.removed) P[s.id] = Object.assign({ id: s.id }, r); });
+  Object.keys(DBPEOPLE).forEach(id => { const r = DBPEOPLE[id]; if (!P[id] && r && r.name && !r.removed) P[id] = Object.assign({ id }, r); });
+  KIDS = {};
+  Object.keys(P).forEach(id => { const p = P[id].parent; if (p) (KIDS[p] = KIDS[p] || []).push(id); });
+}
+function nameOf(id) { return (P[id] && P[id].name) || (DBPEOPLE[id] && DBPEOPLE[id].name) || id; }
+function firstName(id) { return nameOf(id).split(" ")[0]; }
+function isAdmin() { return MYEMAIL === window.__ADMIN_EMAIL || !!ADMINS[ekey(MYEMAIL)]; }
+function isBoss() { return isAdmin() || (P[ME] && P[ME].titulo === "gerente"); }
+function parentOf(id) { return (DBPEOPLE[id] && DBPEOPLE[id].parent) || (P[id] && P[id].parent) || ""; }
+function over(v) {
+  if (v === ME) return true;
+  if (parentOf(v) === ME) return true;
+  const a = P[ME] && P[ME].adminOf;
+  return !!(a && (v === a || parentOf(v) === a));
+}
+function canEdit(v) { return isBoss() || over(v); }
+function teamMembers(id) {
+  if (!P[id]) return [];
+  if (P[id].titulo === "gerente") return Object.keys(P);
+  return [id].concat((KIDS[id] || []).filter(k => k !== id));
+}
+function visible() {
+  if (!ME) return [];
+  if (isBoss()) return Object.keys(P);
+  const s = teamMembers(ME); if (!s.length) s.push(ME);
+  const a = P[ME] && P[ME].adminOf;
+  if (a && P[a]) teamMembers(a).forEach(x => { if (s.indexOf(x) < 0) s.push(x); });
+  return s;
+}
+function isLeader() { return isBoss() || (KIDS[ME] || []).length > 0 || !!(P[ME] && P[ME].adminOf); }
+function teamLabel(id) {
+  let x = id, guard = 0;
+  while (x && P[x] && guard++ < 10) { if (P[x].teamName && P[x].titulo !== "gerente") return P[x].teamName; x = P[x].parent; }
+  return "Team Rhino";
+}
+
+/* ---------- cálculos ---------- */
+function callsOf(uid, k) { const d = DIAS[k] && DIAS[k][uid]; return (d && d.calls) || {}; }
+function blank() { return { m: 0, c: 0, ci: 0, no: 0, t: 0, nc: 0, h: 0 }; }
+function addCall(s, r) { s.m++; if (r !== "nc") s.c++; if (r === "cita") s.ci++; if (r === "no") s.no++; if (r === "tarde") s.t++; if (r === "nc") s.nc++; if (r === "hablo") s.h++; }
+function statsOf(uid, keys, ola) {
+  const s = blank();
+  keys.forEach(k => Object.values(callsOf(uid, k)).forEach(c => { if (c && (!ola || c.o === ola)) addCall(s, c.r); }));
+  return s;
+}
+function sumStats(list) { const s = blank(); list.forEach(x => Object.keys(s).forEach(k => s[k] += x[k])); return s; }
+function sortedCalls(uid, k) { const c = callsOf(uid, k); return Object.keys(c).map(id => Object.assign({ id }, c[id])).filter(x => x.r).sort((a, b) => a.t - b.t); }
+
+/* ---------- guardado con cola local (por si no hay señal) ---------- */
+const OUT_KEY = "llam_outbox_" + ROOT;
+function writeOp(path, val) {
+  const o = lsGetJ(OUT_KEY, {}); o[path] = val; lsSetJ(OUT_KEY, o);
+  send(path, val);
+}
+function send(path, val) {
+  if (!window.__fbReady || !ME) return;
+  const { db, ref, set } = window.__fb, snap = JSON.stringify(val);
+  set(ref(db, path), val).then(() => {
+    const o = lsGetJ(OUT_KEY, {}); if (path in o && JSON.stringify(o[path]) === snap) { delete o[path]; lsSetJ(OUT_KEY, o); }
+  }).catch(e => {
+    if (e && /permission/i.test(e.code || e.message || "")) { const o = lsGetJ(OUT_KEY, {}); delete o[path]; lsSetJ(OUT_KEY, o); toast("No tienes permiso para guardar eso.", true); }
+  });
+}
+function flushOut() { const o = lsGetJ(OUT_KEY, {}); Object.keys(o).forEach(p => send(p, o[p])); }
+/* aplica lo pendiente en pantalla también */
+function setLocal(uid, k, id, val) {
+  DIAS[k] = DIAS[k] || {}; DIAS[k][uid] = DIAS[k][uid] || {}; DIAS[k][uid].calls = DIAS[k][uid].calls || {};
+  if (val === null) delete DIAS[k][uid].calls[id]; else DIAS[k][uid].calls[id] = val;
+}
+function setCall(uid, k, id, val) { setLocal(uid, k, id, val); writeOp(L + "dias/" + k + "/" + uid + "/calls/" + id, val); }
+function setCli(uid, id, val) {
+  CLI[uid] = CLI[uid] || {}; if (val === null) delete CLI[uid][id]; else CLI[uid][id] = val;
+  writeOp(L + "clientes/" + uid + "/" + id, val);
+}
+function setDayField(uid, k, f, val) {
+  DIAS[k] = DIAS[k] || {}; DIAS[k][uid] = DIAS[k][uid] || {}; DIAS[k][uid][f] = val;
+  writeOp(L + "dias/" + k + "/" + uid + "/" + f, val);
+}
+
+/* ---------- carga de datos ---------- */
+function ensureFrom(k) {
+  return new Promise(ok => {
+    if (LOADED_FROM && LOADED_FROM <= k) return ok();
+    diasWaiters.push(ok);
+    LOADED_FROM = k;
+    if (unsubDias) unsubDias();
+    unsubDias = window.__fb.onValue(window.__fb.rangeFrom(L + "dias", k), snap => {
+      DIAS = snap.val() || {};
+      const o = lsGetJ(OUT_KEY, {}); /* lo que no ha subido */
+      Object.keys(o).forEach(p => { const m = p.match(/llamadas\/dias\/([^/]+)\/([^/]+)\/calls\/([^/]+)$/); if (m) setLocal(m[2], m[1], m[3], o[p]); });
+      const w = diasWaiters; diasWaiters = []; w.forEach(f => f());
+      render();
+    }, e => { toast("No se pudieron leer los números: " + (e && e.code || e), true); });
+  });
+}
+function neededFrom() { const a = weekStart(DATE), b = monthStart(DATE); return a < b ? a : b; }
+function subscribeClientes() {
+  visible().forEach(uid => {
+    if (cliSubs[uid]) return;
+    cliSubs[uid] = window.__fb.onValue(window.__fb.ref(window.__fb.db, L + "clientes/" + uid), s => { CLI[uid] = s.val() || {}; render(); }, () => {});
+  });
+}
+
+/* ---------- arranque y login ---------- */
+function gate(msg, btn, out) { $("authMsg").textContent = msg; $("authGoogle").hidden = !btn; $("authOut").hidden = !out; $("authGate").style.display = "flex"; }
+function ungate() { $("authGate").style.display = "none"; }
+$("authGoogle").addEventListener("click", () => { window.__fb && window.__fb.signIn().catch(e => toast("No se pudo entrar: " + (e && e.code || e), true)); });
+$("authOut").addEventListener("click", () => { window.__fb && window.__fb.signOut(); });
+if (ROOT === "prueba") $("testBanner").hidden = false;
+
+function start() {
+  if (!window.__fbReady) { gate("No se pudo conectar con la base de datos. Revisa la señal y vuelve a abrir la página.", false, false); return; }
+  const { db, ref, onValue } = window.__fb;
+  let started = false;
+  window.__fb.onAuth(user => {
+    if (!user) { ME = null; gate("Entra con tu cuenta de Google. Solo pueden entrar las personas autorizadas.", true, false); return; }
+    MYEMAIL = String(user.email || "").toLowerCase();
+    onValue(ref(db, ROOT + "/access/" + ekey(MYEMAIL)), snap => {
+      let pid = snap.val();
+      if (!pid && MYEMAIL === window.__ADMIN_EMAIL) pid = "luis";
+      if (!pid) { ME = null; gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true); return; }
+      ME = pid; if (!VIEW) VIEW = pid; ungate();
+      if (!started) { started = true; listeners(); }
+      flushOut();
+    }, () => gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true));
+  });
+  function listeners() {
+    onValue(ref(db, ROOT + "/people"), s => { DBPEOPLE = s.val() || {}; rebuildPeople(); subscribeClientes(); render(); });
+    onValue(ref(db, ROOT + "/admins"), s => { ADMINS = s.val() || {}; subscribeClientes(); render(); });
+    onValue(ref(db, L + "metas"), s => { METAS = s.val() || {}; render(); });
+    let netT = 0;
+    onValue(ref(db, ".info/connected"), s => { clearTimeout(netT); if (s.val()) { flushOut(); $("netBadge").hidden = true; } else netT = setTimeout(() => $("netBadge").hidden = false, 4000); });
+    ensureFrom(neededFrom());
+  }
+}
+if (window.__fbReady !== undefined) start(); else window.addEventListener("fb-settled", start, { once: true });
+
+/* ---------- navegación ---------- */
+document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
+  TAB = b.dataset.v;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["contar", "cierre", "ranking", "numeros"].forEach(v => $("v-" + v).hidden = v !== TAB);
+  window.scrollTo(0, 0); render();
+}));
+function setDate(k) { DATE = k; OLA = null; if (window.__fbReady && ME) ensureFrom(neededFrom()); render(); }
+$("dPrev").onclick = () => setDate(addDays(DATE, -1));
+$("dNext").onclick = () => setDate(addDays(DATE, 1));
+$("todayBtn").onclick = () => setDate(todayKey());
+$("dLabel").onclick = (e) => { e.preventDefault(); const i = $("dPick"); i.value = DATE; if (i.showPicker) { try { i.showPicker(); return; } catch (x) {} } i.style.pointerEvents = "auto"; i.focus(); i.click(); };
+$("dPick").onchange = (e) => { if (e.target.value) setDate(e.target.value); };
+$("personSel").onchange = (e) => { VIEW = e.target.value; render(); };
+document.querySelectorAll("#olaSeg button").forEach(b => b.onclick = () => { OLA = Number(b.dataset.ola); render(); });
+document.querySelectorAll("#rankSeg button").forEach(b => b.onclick = () => { RANKP = b.dataset.p; document.querySelectorAll("#rankSeg button").forEach(x => x.classList.toggle("on", x === b)); render(); });
+document.querySelectorAll("#chartSeg button").forEach(b => b.onclick = () => { CHARTP = b.dataset.p; document.querySelectorAll("#chartSeg button").forEach(x => x.classList.toggle("on", x === b)); render(); });
+document.querySelectorAll("#seriesChips .chip").forEach(b => b.onclick = () => { SERIES = b.dataset.s; document.querySelectorAll("#seriesChips .chip").forEach(x => x.classList.toggle("on", x === b)); render(); });
+function curOla() { if (OLA) return OLA; if (DATE !== todayKey()) return 1; return new Date().getHours() < 15 ? 1 : 2; }
+
+/* ---------- contar ---------- */
+document.querySelectorAll("#btnGrid .big").forEach(b => b.addEventListener("click", () => count(b.dataset.r)));
+function count(r) {
+  if (!ME || !canEdit(VIEW)) return;
+  buzz();
+  const id = newId(), call = { o: curOla(), r, t: Date.now() };
+  if (DATE !== todayKey()) { const d = parseKey(DATE), n = new Date(); d.setHours(n.getHours(), n.getMinutes(), n.getSeconds()); call.t = d.getTime(); }
+  setCall(VIEW, DATE, id, call);
+  render();
+  if (r === "cita" || r === "tarde") clientForm(VIEW, DATE, id, r);
+  else toast(RES[r].icon + " " + RES[r].label + " · Ola " + call.o);
+}
+$("undoBtn").onclick = () => {
+  if (!canEdit(VIEW)) return;
+  const list = sortedCalls(VIEW, DATE); if (!list.length) return toast("No hay llamadas que deshacer.");
+  const last = list[list.length - 1];
+  setCall(VIEW, DATE, last.id, null);
+  if (CLI[VIEW] && CLI[VIEW][last.id]) setCli(VIEW, last.id, null);
+  buzz(); toast("Deshecha: " + RES[last.r].label + " de las " + hhmm(last.t)); render();
+};
+
+/* ---------- ventanitas ---------- */
+function openModal(html) { $("modalBox").innerHTML = html; $("modal").hidden = false; }
+function closeModal() { $("modal").hidden = true; $("modalBox").innerHTML = ""; }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+function clientForm(uid, k, id, r) {
+  const c = (CLI[uid] && CLI[uid][id]) || {};
+  const isCita = r === "cita";
+  openModal(
+    "<h3>" + (isCita ? "📅 Cita agendada" : "⏰ Llámame más tarde") + "</h3>" +
+    '<div class="small muted" style="margin:-6px 0 12px">Ya se contó. Llena esto ahora o después desde la lista.</div>' +
+    '<div class="field"><label for="fN">Nombre</label><input id="fN" autocomplete="off" value="' + esc(c.nombre) + '"></div>' +
+    '<div class="field"><label for="fT">Teléfono</label><input id="fT" type="tel" inputmode="tel" value="' + esc(c.tel) + '"></div>' +
+    '<div class="two">' +
+    (isCita ? '<div class="field"><label for="fD">Día</label><input id="fD" type="date" value="' + esc(c.dia || "") + '"></div>' : '<div class="field"><label for="fD">Día</label><input id="fD" type="date" value="' + esc(c.dia || k) + '"></div>') +
+    '<div class="field"><label for="fH">Hora</label><input id="fH" type="time" value="' + esc(c.hora) + '"></div></div>' +
+    '<div class="mbtns"><button class="btn" id="fLater">Después</button><button class="btn pri" id="fSave">Guardar</button></div>'
+  );
+  $("fLater").onclick = closeModal;
+  $("fSave").onclick = () => {
+    const v = { tipo: r, nombre: $("fN").value.trim(), tel: $("fT").value.trim(), dia: $("fD").value, hora: $("fH").value, fecha: k };
+    if (!v.nombre && !v.tel && !v.hora && (!v.dia || v.dia === k && !isCita)) { closeModal(); return; }
+    setCli(uid, id, v); closeModal(); toast("Guardado"); render();
+  };
+}
+function editCall(uid, k, id) {
+  const c = callsOf(uid, k)[id]; if (!c) return;
+  const ro = !canEdit(uid);
+  openModal(
+    "<h3>Llamada de las " + hhmm(c.t) + "</h3>" +
+    (ro ? '<div class="ro">Solo puedes ver esta llamada.</div>' : "") +
+    '<div class="field"><label>Resultado</label><div class="chips" id="eR">' +
+    Object.keys(RES).map(r => '<button class="chip' + (r === c.r ? " on" : "") + '" data-r="' + r + '"' + (ro ? " disabled" : "") + ">" + RES[r].icon + " " + RES[r].label + "</button>").join("") + "</div></div>" +
+    '<div class="field"><label>Ola</label><div class="chips" id="eO">' +
+    [1, 2].map(o => '<button class="chip' + (o === c.o ? " on" : "") + '" data-o="' + o + '"' + (ro ? " disabled" : "") + ">Ola " + o + "</button>").join("") + "</div></div>" +
+    '<div class="mbtns">' + (ro ? "" : '<button class="btn" id="eDel" style="color:#C24E4E">🗑 Borrar</button>') +
+    ((c.r === "cita" || c.r === "tarde") ? '<button class="btn" id="eCli">✎ Cliente</button>' : "") +
+    '<button class="btn pri" id="eOk">Listo</button></div>'
+  );
+  if (!ro) {
+    $("eR").querySelectorAll(".chip").forEach(b => b.onclick = () => {
+      const r = b.dataset.r; const nc = Object.assign({}, c, { r });
+      setCall(uid, k, id, nc);
+      if (r !== "cita" && r !== "tarde" && CLI[uid] && CLI[uid][id]) setCli(uid, id, null);
+      else if ((r === "cita" || r === "tarde") && CLI[uid] && CLI[uid][id]) setCli(uid, id, Object.assign({}, CLI[uid][id], { tipo: r }));
+      closeModal(); render();
+      if (r === "cita" || r === "tarde") clientForm(uid, k, id, r);
+    });
+    $("eO").querySelectorAll(".chip").forEach(b => b.onclick = () => { setCall(uid, k, id, Object.assign({}, c, { o: Number(b.dataset.o) })); closeModal(); render(); });
+    $("eDel").onclick = () => { setCall(uid, k, id, null); if (CLI[uid] && CLI[uid][id]) setCli(uid, id, null); closeModal(); toast("Llamada borrada"); render(); };
+  }
+  if ($("eCli")) $("eCli").onclick = () => { closeModal(); if (ro) showClient(uid, id); else clientForm(uid, k, id, c.r); };
+  $("eOk").onclick = closeModal;
+}
+function showClient(uid, id) {
+  const c = (CLI[uid] && CLI[uid][id]) || {};
+  openModal("<h3>" + esc(c.nombre || "Sin nombre") + "</h3><p>" + (c.tel ? '<a href="tel:' + esc(c.tel) + '">' + esc(c.tel) + "</a>" : "Sin teléfono") + "</p><p>" + esc(c.dia ? longDate(c.dia) : "") + " " + esc(hora12(c.hora)) + '</p><div class="mbtns"><button class="btn pri" id="sOk">Cerrar</button></div>');
+  $("sOk").onclick = closeModal;
+}
+
+/* ---------- render ---------- */
+function statBoxes(s) {
+  return '<div class="stat"><div class="v">' + s.m + '</div><div class="k">Marcadas</div></div>' +
+         '<div class="stat"><div class="v">' + s.c + '</div><div class="k">Conversaciones</div></div>' +
+         '<div class="stat"><div class="v">' + s.ci + '</div><div class="k">Citas</div></div>';
+}
+function pctLine(s) { return "<span>% contacto <b>" + pct(s.c, s.m) + "%</b></span><span>% cita <b>" + pct(s.ci, s.c) + "%</b></span>"; }
+function goalBar(label, v, g) {
+  if (!g) return "";
+  const p = Math.min(100, Math.round(v / g * 100));
+  return '<div class="goal"><div class="gl"><span>' + label + "</span><b>" + v + " / " + g + '</b></div><div class="bar"><i class="' + (v >= g ? "done" : "") + '" style="width:' + p + '%"></i></div></div>';
+}
+function render() {
+  if (!ME) return;
+  /* encabezado */
+  const vis = visible();
+  if (vis.indexOf(VIEW) < 0) VIEW = ME;
+  const sel = $("personSel");
+  if (vis.length > 1) {
+    const ids = vis.slice().sort((a, b) => a === ME ? -1 : b === ME ? 1 : nameOf(a).localeCompare(nameOf(b)));
+    const html = ids.map(id => '<option value="' + esc(id) + '"' + (id === VIEW ? " selected" : "") + ">" + esc(id === ME ? "Yo (" + firstName(id) + ")" : nameOf(id)) + "</option>").join("");
+    if (sel.innerHTML !== html) sel.innerHTML = html;
+    sel.value = VIEW; sel.hidden = false;
+  } else sel.hidden = true;
+  $("dLabel").textContent = (DATE === todayKey() ? "Hoy · " : "") + longDate(DATE);
+  $("todayBtn").hidden = DATE === todayKey();
+  if (TAB === "contar") renderContar();
+  if (TAB === "cierre") renderCierre();
+  if (TAB === "ranking") renderRanking();
+  if (TAB === "numeros") renderNumeros();
+}
+function renderContar() {
+  const ola = curOla(), ed = canEdit(VIEW);
+  document.querySelectorAll("#olaSeg button").forEach(b => b.classList.toggle("on", Number(b.dataset.ola) === ola));
+  $("olaOrder").textContent = ORDERS[ola];
+  $("roNote").hidden = ed && VIEW === ME;
+  $("roNote").textContent = !ed ? "Estás viendo los números de " + nameOf(VIEW) + " (solo lectura)." : (VIEW !== ME ? "Estás contando para " + nameOf(VIEW) + "." : "");
+  document.querySelectorAll("#btnGrid .big").forEach(b => b.disabled = !ed);
+  $("undoBtn").disabled = !ed;
+  const so = statsOf(VIEW, [DATE], ola), sd = statsOf(VIEW, [DATE]);
+  ["nc", "hablo", "no", "tarde", "cita"].forEach(r => $("n-" + r).textContent = sortedCalls(VIEW, DATE).filter(c => c.o === ola && c.r === r).length);
+  $("olaStatsTitle").textContent = "Ola " + ola;
+  $("olaStats").innerHTML = statBoxes(so); $("olaPcts").innerHTML = pctLine(so);
+  $("dayStats").innerHTML = statBoxes(sd); $("dayPcts").innerHTML = pctLine(sd);
+  const g = METAS[VIEW] || {};
+  $("dayGoals").innerHTML = (g.marcadas || g.conversaciones || g.citas)
+    ? goalBar("Meta de marcadas", sd.m, g.marcadas) + goalBar("Meta de conversaciones", sd.c, g.conversaciones) + goalBar("Meta de citas", sd.ci, g.citas)
+    : '<div class="small muted" style="margin-top:10px">Pon tus metas diarias en 📈 Números.</div>';
+  const list = sortedCalls(VIEW, DATE).reverse();
+  $("callsTitle").textContent = "Llamadas del día (" + list.length + ")";
+  $("callsList").innerHTML = list.length ? list.map(c => {
+    const cl = CLI[VIEW] && CLI[VIEW][c.id];
+    const extra = cl ? esc([cl.nombre, cl.hora ? hora12(cl.hora) : ""].filter(Boolean).join(" · ")) : ((c.r === "cita" || c.r === "tarde") ? "falta el cliente" : "");
+    return '<li data-id="' + c.id + '"><span class="t">' + hhmm(c.t) + '</span><span class="dot" style="background:' + RES[c.r].color + '"></span><span class="r">' + RES[c.r].label + (extra ? '<div class="x">' + extra + "</div>" : "") + '</span><span class="x">Ola ' + c.o + "</span></li>";
+  }).join("") : '<li class="empty">Todavía no hay llamadas este día.</li>';
+  $("callsList").querySelectorAll("li[data-id]").forEach(li => li.onclick = () => editCall(VIEW, DATE, li.dataset.id));
+}
+function clientsFor(uid, k, tipo) {
+  const calls = callsOf(uid, k), c = CLI[uid] || {};
+  return Object.keys(calls).filter(id => calls[id] && calls[id].r === tipo).map(id => Object.assign({ id, t: calls[id].t }, c[id] || {})).sort((a, b) => a.t - b.t);
+}
+function renderCierre() {
+  const s1 = statsOf(VIEW, [DATE], 1), s2 = statsOf(VIEW, [DATE], 2), st = statsOf(VIEW, [DATE]), g = METAS[VIEW] || {};
+  $("cierreTitle").textContent = "Cierre · " + longDate(DATE) + (VIEW !== ME ? " · " + nameOf(VIEW) : "");
+  const row = (lab, k, meta) => "<tr><td>" + lab + "</td><td>" + s1[k] + "</td><td>" + s2[k] + '</td><td class="tot">' + st[k] + "</td><td>" + (meta || "–") + "</td></tr>";
+  $("cierreTable").innerHTML = "<tr><th></th><th>Ola 1</th><th>Ola 2</th><th>Total</th><th>Meta</th></tr>" +
+    row("Marcadas", "m", g.marcadas) + row("Conversaciones", "c", g.conversaciones) + row("Citas", "ci", g.citas) +
+    row("No interesados", "no") + row("Más tarde", "t") + row("No contestó", "nc") +
+    "<tr><td>% contacto</td><td>" + pct(s1.c, s1.m) + "%</td><td>" + pct(s2.c, s2.m) + '%</td><td class="tot">' + pct(st.c, st.m) + "%</td><td>25%</td></tr>" +
+    "<tr><td>% cita</td><td>" + pct(s1.ci, s1.c) + "%</td><td>" + pct(s2.ci, s2.c) + '%</td><td class="tot">' + pct(st.ci, st.c) + "%</td><td>8–25%</td></tr>";
+  const li = (x, isCita) => '<li data-id="' + x.id + '"><div class="who"><b>' + esc(x.nombre || "Sin nombre") + "</b>" +
+    (isCita ? esc(x.dia ? niceDate(x.dia) : "Falta el día") + (x.hora ? " · " + esc(hora12(x.hora)) : "") : (x.hora ? "Llamar a las " + esc(hora12(x.hora)) : "Falta la hora") + (x.dia && x.dia !== DATE ? " · " + esc(niceDate(x.dia)) : "")) +
+    "</div>" + (x.tel ? '<a href="tel:' + esc(x.tel) + '">📞 ' + esc(x.tel) + "</a>" : '<span class="small muted">sin tel.</span>') + "</li>";
+  const ci = clientsFor(VIEW, DATE, "cita"), ta = clientsFor(VIEW, DATE, "tarde");
+  $("citasList").innerHTML = ci.length ? ci.map(x => li(x, true)).join("") : '<li class="empty">Sin citas este día.</li>';
+  $("tardeList").innerHTML = ta.length ? ta.map(x => li(x, false)).join("") : '<li class="empty">Nadie pidió que lo llamaras más tarde.</li>';
+  [["citasList", "cita"], ["tardeList", "tarde"]].forEach(([el, r]) => $(el).querySelectorAll("li[data-id]").forEach(l => l.querySelector(".who").onclick = () => canEdit(VIEW) ? clientForm(VIEW, DATE, l.dataset.id, r) : showClient(VIEW, l.dataset.id)));
+  const d = (DIAS[DATE] && DIAS[DATE][VIEW]) || {}, ta2 = $("segText");
+  if (document.activeElement !== ta2) ta2.value = d.seguimiento || "";
+  ta2.disabled = !canEdit(VIEW);
+  $("closeBtn").disabled = !canEdit(VIEW);
+  $("closedNote").hidden = !d.cerrado;
+  if (d.cerrado) $("closedNote").textContent = "✅ Día cerrado a las " + hhmm(d.cerrado);
+  $("closeBtn").textContent = d.cerrado ? "✅ Volver a cerrar (actualizar hora)" : "✅ Cerrar el día";
+}
+let segT = 0;
+$("segText").addEventListener("input", () => {
+  clearTimeout(segT); $("segSaved").textContent = "Escribiendo…";
+  segT = setTimeout(() => { setDayField(VIEW, DATE, "seguimiento", $("segText").value); $("segSaved").textContent = "Guardado"; }, 700);
+});
+function summaryText() {
+  const s1 = statsOf(VIEW, [DATE], 1), s2 = statsOf(VIEW, [DATE], 2), st = statsOf(VIEW, [DATE]), g = METAS[VIEW] || {};
+  const d = (DIAS[DATE] && DIAS[DATE][VIEW]) || {};
+  const m = (v, gg) => v + (gg ? " / " + gg : "");
+  return "📞 *Cierre del día · " + nameOf(VIEW) + "*\n" + longDate(DATE) + "\n\n" +
+    "Ola 1: " + s1.m + " marcadas · " + s1.c + " conv. · " + s1.ci + " citas\n" +
+    "Ola 2: " + s2.m + " marcadas · " + s2.c + " conv. · " + s2.ci + " citas\n\n" +
+    "*Total*\nMarcadas: " + m(st.m, g.marcadas) + "\nConversaciones: " + m(st.c, g.conversaciones) + "\nCitas: " + m(st.ci, g.citas) +
+    "\nNo interesados: " + st.no + "\nMás tarde: " + st.t + "\n% contacto: " + pct(st.c, st.m) + "% · % cita: " + pct(st.ci, st.c) + "%" +
+    (d.seguimiento ? "\n\n*Seguimiento mañana:*\n" + d.seguimiento : "");
+}
+$("copyBtn").onclick = () => { const t = summaryText(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Resumen copiado"), () => { prompt("Copia el resumen:", t); }); };
+$("waBtn").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(summaryText()), "_blank"); };
+$("closeBtn").onclick = () => { if (!canEdit(VIEW)) return; setDayField(VIEW, DATE, "cerrado", Date.now()); toast("Día cerrado. ¡Buen trabajo!"); render(); };
+
+function rankRows(keys, ola) {
+  const ids = Object.keys(P);
+  return ids.map(id => ({ id, s: statsOf(id, keys, ola) }))
+    .sort((a, b) => b.s.ci - a.s.ci || b.s.c - a.s.c || b.s.m - a.s.m || nameOf(a.id).localeCompare(nameOf(b.id)));
+}
+function renderRanking() {
+  let keys, ola = 0, title;
+  if (RANKP === "dia") { keys = [DATE]; title = "Ranking del día · " + niceDate(DATE); }
+  else if (RANKP === "ola1") { keys = [DATE]; ola = 1; title = "Ola 1 · " + niceDate(DATE) + " (para la reunión)"; }
+  else { const a = weekStart(DATE); keys = rangeKeys(a, 7); title = "Semana del " + niceDate(a) + " al " + niceDate(addDays(a, 6)); }
+  $("rankTitle").textContent = title;
+  const rows = rankRows(keys, ola);
+  const active = rows.filter(r => r.s.m > 0), idle = rows.filter(r => r.s.m === 0);
+  let pos = 0, prev = null;
+  const li = (r, i) => {
+    const key = r.s.ci + "|" + r.s.c + "|" + r.s.m; if (key !== prev) { pos = i + 1; prev = key; }
+    const closed = RANKP === "dia" && DIAS[DATE] && DIAS[DATE][r.id] && DIAS[DATE][r.id].cerrado;
+    return '<li class="' + (pos <= 3 ? "top " : "") + (r.id === ME ? "me" : "") + '"><span class="pos">' + (pos === 1 ? "🥇" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : pos) + '</span><span class="nm"><b>' + esc(nameOf(r.id)) + (closed ? " ✅" : "") + "</b><span>" +
+      r.s.c + " conv. · " + r.s.m + " marcadas · " + pct(r.s.ci, r.s.c) + "% cita</span></span>" +
+      '<span class="citas"><b>' + r.s.ci + "</b><span>citas</span></span></li>";
+  };
+  $("rankList").innerHTML = (active.length ? active.map(li).join("") : '<li class="empty">Nadie ha contado llamadas en este período.</li>') +
+    (idle.length ? '<li class="small muted" style="display:block">Sin llamadas: ' + idle.map(r => esc(firstName(r.id))).join(", ") + "</li>" : "");
+  /* equipos */
+  const leaders = Object.keys(P).filter(id => P[id].teamName).sort((a, b) => (P[a].titulo === "gerente" ? -1 : 0) - (P[b].titulo === "gerente" ? -1 : 0) || P[a].teamName.localeCompare(P[b].teamName));
+  $("teamTable").innerHTML = "<tr><th>Equipo</th><th>Citas</th><th>Conv.</th><th>Marcadas</th></tr>" + leaders.map(id => {
+    const s = sumStats(teamMembers(id).map(m => statsOf(m, keys, ola)));
+    return "<tr><td><b>" + esc(P[id].teamName) + '</b><div class="small muted">' + esc(firstName(id)) + '</div></td><td class="tot">' + s.ci + "</td><td>" + s.c + "</td><td>" + s.m + "</td></tr>";
+  }).join("");
+}
+
+function renderNumeros() {
+  let keys, title;
+  if (CHARTP === "semana") { const a = weekStart(DATE); keys = rangeKeys(a, 7); title = "Semana del " + niceDate(a) + " al " + niceDate(addDays(a, 6)); }
+  else { const a = monthStart(DATE); keys = rangeKeys(a, monthDays(DATE)); title = MESES[parseKey(a).getMonth()] + " " + a.slice(0, 4); title = title[0].toUpperCase() + title.slice(1); }
+  const sname = { m: "Marcadas", c: "Conversaciones", ci: "Citas" }[SERIES];
+  $("chartTitle").textContent = sname + " por día · " + title + (VIEW !== ME ? " · " + nameOf(VIEW) : "");
+  const g = METAS[VIEW] || {}, goal = { m: g.marcadas, c: g.conversaciones, ci: g.citas }[SERIES] || 0;
+  const vals = keys.map(k => statsOf(VIEW, [k])[SERIES]);
+  drawChart(keys, vals, goal, sname);
+  const s = statsOf(VIEW, keys), worked = keys.filter(k => statsOf(VIEW, [k]).m > 0).length;
+  $("periodStats").innerHTML = statBoxes(s);
+  $("periodPcts").innerHTML = pctLine(s) + "<span>Días con llamadas <b>" + worked + "</b></span>";
+  /* metas */
+  $("metasTitle").textContent = "Metas diarias" + (VIEW !== ME ? " · " + nameOf(VIEW) : "");
+  ["gM", "gC", "gCi"].forEach(i => { if (document.activeElement !== $(i)) $(i).value = { gM: g.marcadas, gC: g.conversaciones, gCi: g.citas }[i] || ""; $(i).disabled = !canEdit(VIEW); });
+  $("gSave").disabled = !canEdit(VIEW);
+  $("exportCard").hidden = !isLeader();
+}
+$("gSave").onclick = () => {
+  if (!canEdit(VIEW)) return;
+  const n = (i) => Math.max(0, parseInt($(i).value, 10) || 0);
+  const v = { marcadas: n("gM"), conversaciones: n("gC"), citas: n("gCi") };
+  METAS[VIEW] = v; writeOp(L + "metas/" + VIEW, v); toast("Metas guardadas"); render();
+};
+
+/* gráfica de barras (una serie a la vez, con línea de meta y tooltip al tocar) */
+function drawChart(keys, vals, goal, sname) {
+  const W = 340, H = 190, pl = 28, pr = 6, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  const max = Math.max(1, goal, ...vals), step = niceStep(max), top = Math.ceil(max / step) * step;
+  const n = keys.length, bw = iw / n, barW = Math.max(3, Math.min(26, bw - 2));
+  const y = v => pt + ih - v / top * ih;
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(sname) + ' por día">';
+  for (let v = 0; v <= top; v += step) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E7ECF4" stroke-width="1"/><text x="' + (pl - 5) + '" y="' + (y(v) + 3.5) + '" text-anchor="end" font-size="9" fill="#6B7A99">' + v + "</text>";
+  const today = todayKey();
+  keys.forEach((k, i) => {
+    const v = vals[i], x = pl + i * bw + (bw - barW) / 2, h = Math.max(0, y(0) - y(v));
+    const met = goal && v >= goal, fill = met ? "#2E8B57" : (k === DATE ? "#F2994A" : "#1B2A4A");
+    if (v > 0) s += '<path d="' + roundTop(x, y(v), barW, h, Math.min(4, barW / 2)) + '" fill="' + fill + '"' + (k > today ? ' opacity=".35"' : "") + "/>";
+    const d = parseKey(k), lab = n <= 7 ? DIAS_N[d.getDay()] : ((d.getDate() === 1 || d.getDate() % 5 === 0) ? d.getDate() : "");
+    if (lab !== "") s += '<text x="' + (pl + i * bw + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="9.5" fill="' + (k === DATE ? "#13203A" : "#6B7A99") + '" font-weight="' + (k === DATE ? 800 : 400) + '">' + lab + "</text>";
+    s += '<rect class="hit" data-i="' + i + '" x="' + (pl + i * bw) + '" y="' + pt + '" width="' + bw + '" height="' + (ih + pb) + '" fill="transparent"/>';
+  });
+  if (goal) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(goal) + '" y2="' + y(goal) + '" stroke="#F2994A" stroke-width="2" stroke-dasharray="5 4"/><text x="' + (W - pr) + '" y="' + (y(goal) - 4) + '" text-anchor="end" font-size="9.5" font-weight="800" fill="#13203A">Meta ' + goal + "</text>";
+  s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#B9C3D6" stroke-width="1"/></svg><div class="tip" hidden></div>';
+  const el = $("chart"); el.innerHTML = s;
+  const tip = el.querySelector(".tip"), svg = el.querySelector("svg");
+  const show = (i) => {
+    const r = svg.getBoundingClientRect(), sc = r.width / W;
+    tip.innerHTML = "<b>" + niceDate(keys[i]) + "</b> · " + vals[i] + " " + sname.toLowerCase() + (goal ? (vals[i] >= goal ? " ✓ meta" : " · meta " + goal) : "");
+    tip.hidden = false;
+    const half = tip.offsetWidth / 2 + 2;
+    tip.style.left = Math.min(r.width - half, Math.max(half, (pl + i * bw + bw / 2) * sc)) + "px";
+    tip.style.top = (y(vals[i]) * sc - 6) + "px";
+  };
+  el.querySelectorAll(".hit").forEach(h => { h.addEventListener("mouseenter", () => show(+h.dataset.i)); h.addEventListener("click", () => show(+h.dataset.i)); });
+  svg.addEventListener("mouseleave", () => tip.hidden = true);
+}
+function niceStep(max) { const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p); }
+function roundTop(x, y, w, h, r) { r = Math.min(r, h); return "M" + x + "," + (y + h) + "V" + (y + r) + "Q" + x + "," + y + " " + (x + r) + "," + y + "H" + (x + w - r) + "Q" + (x + w) + "," + y + " " + (x + w) + "," + (y + r) + "V" + (y + h) + "Z"; }
+
+/* ---------- Excel ---------- */
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((ok, bad) => { const sc = document.createElement("script"); sc.src = "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"; sc.onload = () => ok(window.XLSX); sc.onerror = () => bad(new Error("sin conexión")); document.head.appendChild(sc); });
+}
+$("exBtn").onclick = async () => {
+  if (!isLeader()) return;
+  const per = $("exPer").value; let a, n, label;
+  if (per === "dia") { a = DATE; n = 1; label = DATE; }
+  else if (per === "semana") { a = weekStart(DATE); n = 7; label = "semana_" + a; }
+  else if (per === "mes") { a = monthStart(DATE); n = monthDays(DATE); label = a.slice(0, 7); }
+  else { const pm = addDays(monthStart(DATE), -1); a = monthStart(pm); n = monthDays(pm); label = a.slice(0, 7); }
+  const keys = rangeKeys(a, n);
+  $("exBtn").disabled = true; $("exBtn").textContent = "Preparando…";
+  try {
+    await ensureFrom(a);
+    const X = await loadXLSX();
+    const ids = visible().sort((x, y) => nameOf(x).localeCompare(nameOf(y)));
+    const resumen = [["Persona", "Equipo", "Marcadas", "Conversaciones", "Citas", "No interesados", "Más tarde", "No contestó", "% contacto", "% cita", "Meta marcadas/día", "Meta conversaciones/día", "Meta citas/día"]];
+    const porDia = [["Fecha", "Persona", "Equipo", "Ola", "Marcadas", "Conversaciones", "Citas", "No interesados", "Más tarde", "No contestó", "% contacto", "% cita", "Día cerrado", "Seguimiento"]];
+    const clientes = [["Fecha de la llamada", "Persona", "Tipo", "Nombre", "Teléfono", "Día", "Hora"]];
+    ids.forEach(id => {
+      const s = statsOf(id, keys), g = METAS[id] || {};
+      resumen.push([nameOf(id), teamLabel(id), s.m, s.c, s.ci, s.no, s.t, s.nc, pct(s.c, s.m), pct(s.ci, s.c), g.marcadas || "", g.conversaciones || "", g.citas || ""]);
+      keys.forEach(k => {
+        const d = (DIAS[k] && DIAS[k][id]) || {};
+        [1, 2].forEach(o => {
+          const so = statsOf(id, [k], o); if (!so.m) return;
+          porDia.push([k, nameOf(id), teamLabel(id), "Ola " + o, so.m, so.c, so.ci, so.no, so.t, so.nc, pct(so.c, so.m), pct(so.ci, so.c), d.cerrado ? hhmm(d.cerrado) : "", o === 1 ? (d.seguimiento || "") : ""]);
+        });
+        ["cita", "tarde"].forEach(t => clientsFor(id, k, t).forEach(c => clientes.push([k, nameOf(id), t === "cita" ? "Cita" : "Más tarde", c.nombre || "", c.tel || "", c.dia || "", c.hora ? hora12(c.hora) : ""])));
+      });
+    });
+    const wb = X.utils.book_new();
+    [["Resumen", resumen], ["Por día", porDia], ["Citas y más tarde", clientes]].forEach(([nm, rows]) => {
+      const ws = X.utils.aoa_to_sheet(rows); ws["!cols"] = rows[0].map(h => ({ wch: Math.max(10, String(h).length + 2) })); X.utils.book_append_sheet(wb, ws, nm);
+    });
+    X.writeFile(wb, "Llamadas_" + label + (ROOT === "prueba" ? "_PRUEBA" : "") + ".xlsx");
+    toast("Excel descargado");
+  } catch (e) { toast("No se pudo crear el Excel: " + (e && e.message || e), true); }
+  $("exBtn").disabled = false; $("exBtn").textContent = "Descargar .xlsx";
+};
+
+/* refresca la ola automática y el "hoy" cada minuto */
+let lastToday = todayKey();
+setInterval(() => { const t = todayKey(); if (t !== lastToday) { if (DATE === lastToday) setDate(t); lastToday = t; } else if (TAB === "contar") render(); }, 60000);
+
+/* enlace de vuelta al calendario */
+$("calLink").href = "../" + (ROOT === "prueba" ? "?prueba" : "");
+</script>
+</body>
+</html>

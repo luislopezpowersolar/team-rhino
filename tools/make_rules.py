@@ -32,5 +32,11 @@ def build(R):
         "d2dcita": {".read": member, ".write": member},
         "goals": {".write": staff},
         "config": {"levels": {"$uid": {".write": f"{boss} || ({member} && $uid != {me} && {over('$uid')})"}}},
+        # Conteo de llamadas (public/llamadas): los números los leen todos (ranking); los clientes, solo la persona, su líder y boss.
+        "llamadas": {
+            "dias": {".read": member, "$fecha": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}}},
+            "metas": {".read": member, "$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}},
+            "clientes": {"$uid": {".read": f"{boss} || ({member} && {over('$uid')})", ".write": f"{boss} || ({member} && {over('$uid')})"}},
+        },
     }
 print(json.dumps({"rules": {".read": False, ".write": False, "leadsapp": build("leadsapp"), "prueba": build("prueba")}}, indent=2))
