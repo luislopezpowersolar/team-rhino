@@ -112,7 +112,10 @@
   #modalBox h3 { margin:0 0 12px; }
   .mbtns { display:flex; gap:10px; margin-top:6px; }
   .mbtns .btn { flex:1; }
-  #toast { position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 14px; border-radius:12px; font-weight:700; font-size:14px; z-index:300; max-width:92vw; text-align:center; }
+  #toast { position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 14px; border-radius:12px; font-weight:700; font-size:14px; z-index:300; max-width:92vw; text-align:center; display:flex; align-items:center; gap:10px; }
+  #toast .tact { border:0; background:var(--orange); color:var(--ink); font-weight:900; border-radius:9px; padding:8px 10px; white-space:nowrap; }
+  .calls a.tel { color:var(--navy); font-weight:800; text-decoration:none; }
+  .calls .add { border:0; background:#E7ECF4; color:var(--navy); border-radius:9px; padding:6px 9px; font-weight:800; font-size:12px; flex:none; }
   #toast.err { background:var(--red); }
   #netBadge { position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:400; background:var(--red); color:#fff; padding:6px 12px; border-radius:20px; font-weight:800; font-size:12px; }
   #authGate { position:fixed; inset:0; background:var(--navy); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; }
@@ -202,6 +205,10 @@
       <ul class="clist" id="tardeList"></ul>
     </div>
     <div class="card">
+      <h3>📒 Otros anotados (para llamar otra semana)</h3>
+      <ul class="clist" id="otrosList"></ul>
+    </div>
+    <div class="card">
       <h3>Leads para seguimiento mañana</h3>
       <textarea id="segText" placeholder="Nombres, qué quedó pendiente, a qué hora llamar…"></textarea>
       <div class="small muted" id="segSaved" style="margin-top:4px"></div>
@@ -271,7 +278,7 @@
         </select>
       </div>
       <button class="btn ora full" id="exBtn">Descargar .xlsx</button>
-      <div class="small muted" style="margin-top:6px">Incluye tu equipo: números por persona y por día, y la hoja de citas y "más tarde" con nombre y teléfono.</div>
+      <div class="small muted" style="margin-top:6px">Incluye tu equipo: números por persona y por día, y la hoja de clientes anotados (citas, más tarde y los demás) con nombre y teléfono.</div>
     </div>
   </section>
 </main>
@@ -396,7 +403,11 @@ function lsGetJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); ret
 function lsSetJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function $(id) { return document.getElementById(id); }
 let toastT = 0;
-function toast(msg, err) { const t = $("toast"); t.textContent = msg; t.className = err ? "err" : ""; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, err ? 4500 : 2200); }
+function toast(msg, err, action) {
+  const t = $("toast"); t.textContent = msg; t.className = err ? "err" : ""; t.hidden = false; clearTimeout(toastT);
+  if (action) { const b = document.createElement("button"); b.className = "tact"; b.textContent = action.label; b.onclick = () => { t.hidden = true; action.fn(); }; t.appendChild(b); }
+  toastT = setTimeout(() => t.hidden = true, err ? 4500 : action ? 4500 : 2200);
+}
 function buzz() { try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} }
 
 /* ---------- personas y permisos (mismas reglas que la base de datos) ---------- */
@@ -542,7 +553,7 @@ if (window.__fbReady !== undefined) start(); else window.addEventListener("fb-se
 
 /* ---------- navegación ---------- */
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => {
-  TAB = b.dataset.v;
+  TAB = b.dataset.v; $("toast").hidden = true;
   document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
   ["contar", "cierre", "ranking", "numeros"].forEach(v => $("v-" + v).hidden = v !== TAB);
   window.scrollTo(0, 0); render();
@@ -570,7 +581,7 @@ function count(r) {
   setCall(VIEW, DATE, id, call);
   render();
   if (r === "cita" || r === "tarde") clientForm(VIEW, DATE, id, r);
-  else toast(RES[r].icon + " " + RES[r].label + " · Ola " + call.o);
+  else toast(RES[r].icon + " " + RES[r].label + " · Ola " + call.o, false, { label: "✎ Anotar", fn: () => clientForm(VIEW, DATE, id, r) });
 }
 $("undoBtn").onclick = () => {
   if (!canEdit(VIEW)) return;
@@ -587,21 +598,21 @@ function closeModal() { $("modal").hidden = true; $("modalBox").innerHTML = ""; 
 $("modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
 function clientForm(uid, k, id, r) {
   const c = (CLI[uid] && CLI[uid][id]) || {};
-  const isCita = r === "cita";
+  const isCita = r === "cita", withTime = r === "cita" || r === "tarde";
   openModal(
-    "<h3>" + (isCita ? "📅 Cita agendada" : "⏰ Llámame más tarde") + "</h3>" +
-    '<div class="small muted" style="margin:-6px 0 12px">Ya se contó. Llena esto ahora o después desde la lista.</div>' +
+    "<h3>" + (isCita ? "📅 Cita agendada" : r === "tarde" ? "⏰ Llámame más tarde" : RES[r].icon + " " + RES[r].label + " · anotar") + "</h3>" +
+    '<div class="small muted" style="margin:-6px 0 12px">' + (withTime ? "Ya se contó. Llena esto ahora o después desde la lista." : "Ya se contó. Anota el nombre y el número para volver a llamarlo otra semana.") + "</div>" +
     '<div class="field"><label for="fN">Nombre</label><input id="fN" autocomplete="off" value="' + esc(c.nombre) + '"></div>' +
     '<div class="field"><label for="fT">Teléfono</label><input id="fT" type="tel" inputmode="tel" value="' + esc(c.tel) + '"></div>' +
-    '<div class="two">' +
+    (withTime ? '<div class="two">' +
     (isCita ? '<div class="field"><label for="fD">Día</label><input id="fD" type="date" value="' + esc(c.dia || "") + '"></div>' : '<div class="field"><label for="fD">Día</label><input id="fD" type="date" value="' + esc(c.dia || k) + '"></div>') +
-    '<div class="field"><label for="fH">Hora</label><input id="fH" type="time" value="' + esc(c.hora) + '"></div></div>' +
+    '<div class="field"><label for="fH">Hora</label><input id="fH" type="time" value="' + esc(c.hora) + '"></div></div>' : "") +
     '<div class="mbtns"><button class="btn" id="fLater">Después</button><button class="btn pri" id="fSave">Guardar</button></div>'
   );
   $("fLater").onclick = closeModal;
   $("fSave").onclick = () => {
-    const v = { tipo: r, nombre: $("fN").value.trim(), tel: $("fT").value.trim(), dia: $("fD").value, hora: $("fH").value, fecha: k };
-    if (!v.nombre && !v.tel && !v.hora && (!v.dia || v.dia === k && !isCita)) { closeModal(); return; }
+    const v = { tipo: r, nombre: $("fN").value.trim(), tel: $("fT").value.trim(), dia: withTime ? $("fD").value : "", hora: withTime ? $("fH").value : "", fecha: k };
+    if (!v.nombre && !v.tel && !v.hora && (!v.dia || v.dia === k && !isCita)) { if (c.nombre || c.tel) setCli(uid, id, null); closeModal(); render(); return; }
     setCli(uid, id, v); closeModal(); toast("Guardado"); render();
   };
 }
@@ -616,15 +627,14 @@ function editCall(uid, k, id) {
     '<div class="field"><label>Ola</label><div class="chips" id="eO">' +
     [1, 2].map(o => '<button class="chip' + (o === c.o ? " on" : "") + '" data-o="' + o + '"' + (ro ? " disabled" : "") + ">Ola " + o + "</button>").join("") + "</div></div>" +
     '<div class="mbtns">' + (ro ? "" : '<button class="btn" id="eDel" style="color:#C24E4E">🗑 Borrar</button>') +
-    ((c.r === "cita" || c.r === "tarde") ? '<button class="btn" id="eCli">✎ Cliente</button>' : "") +
+    '<button class="btn" id="eCli">✎ Nombre y tel.</button>' +
     '<button class="btn pri" id="eOk">Listo</button></div>'
   );
   if (!ro) {
     $("eR").querySelectorAll(".chip").forEach(b => b.onclick = () => {
       const r = b.dataset.r; const nc = Object.assign({}, c, { r });
       setCall(uid, k, id, nc);
-      if (r !== "cita" && r !== "tarde" && CLI[uid] && CLI[uid][id]) setCli(uid, id, null);
-      else if ((r === "cita" || r === "tarde") && CLI[uid] && CLI[uid][id]) setCli(uid, id, Object.assign({}, CLI[uid][id], { tipo: r }));
+      if (CLI[uid] && CLI[uid][id]) setCli(uid, id, Object.assign({}, CLI[uid][id], { tipo: r }));
       closeModal(); render();
       if (r === "cita" || r === "tarde") clientForm(uid, k, id, r);
     });
@@ -692,10 +702,16 @@ function renderContar() {
   $("callsTitle").textContent = "Llamadas del día (" + list.length + ")";
   $("callsList").innerHTML = list.length ? list.map(c => {
     const cl = CLI[VIEW] && CLI[VIEW][c.id];
-    const extra = cl ? esc([cl.nombre, cl.hora ? hora12(cl.hora) : ""].filter(Boolean).join(" · ")) : ((c.r === "cita" || c.r === "tarde") ? "falta el cliente" : "");
-    return '<li data-id="' + c.id + '"><span class="t">' + hhmm(c.t) + '</span><span class="dot" style="background:' + RES[c.r].color + '"></span><span class="r">' + RES[c.r].label + (extra ? '<div class="x">' + extra + "</div>" : "") + '</span><span class="x">Ola ' + c.o + "</span></li>";
+    const has = cl && (cl.nombre || cl.tel);
+    const txt = has ? [esc(cl.nombre), cl.tel ? '<a class="tel" href="tel:' + esc(cl.tel) + '">' + esc(cl.tel) + "</a>" : "", cl.hora ? esc(hora12(cl.hora)) : ""].filter(Boolean).join(" · ") : ((c.r === "cita" || c.r === "tarde") ? "falta el cliente" : "");
+    return '<li data-id="' + c.id + '"><span class="t">' + hhmm(c.t) + '</span><span class="dot" style="background:' + RES[c.r].color + '"></span><span class="r">' + RES[c.r].label + (txt ? '<div class="x">' + txt + "</div>" : "") + '<div class="x">Ola ' + c.o + "</div></span>" +
+      (!has && canEdit(VIEW) ? '<button class="add" data-add="' + c.id + '">✎ Anotar</button>' : "") + "</li>";
   }).join("") : '<li class="empty">Todavía no hay llamadas este día.</li>';
-  $("callsList").querySelectorAll("li[data-id]").forEach(li => li.onclick = () => editCall(VIEW, DATE, li.dataset.id));
+  $("callsList").querySelectorAll("li[data-id]").forEach(li => li.onclick = (e) => {
+    if (e.target.closest("a.tel")) return;
+    const add = e.target.closest("[data-add]"), c = callsOf(VIEW, DATE)[li.dataset.id];
+    if (add && c) clientForm(VIEW, DATE, li.dataset.id, c.r); else editCall(VIEW, DATE, li.dataset.id);
+  });
 }
 function clientsFor(uid, k, tipo) {
   const calls = callsOf(uid, k), c = CLI[uid] || {};
@@ -716,6 +732,10 @@ function renderCierre() {
   const ci = clientsFor(VIEW, DATE, "cita"), ta = clientsFor(VIEW, DATE, "tarde");
   $("citasList").innerHTML = ci.length ? ci.map(x => li(x, true)).join("") : '<li class="empty">Sin citas este día.</li>';
   $("tardeList").innerHTML = ta.length ? ta.map(x => li(x, false)).join("") : '<li class="empty">Nadie pidió que lo llamaras más tarde.</li>';
+  const ot = ["nc", "hablo", "no"].flatMap(r => clientsFor(VIEW, DATE, r).filter(x => x.nombre || x.tel).map(x => Object.assign(x, { r }))).sort((a, b) => a.t - b.t);
+  $("otrosList").innerHTML = ot.length ? ot.map(x => '<li data-id="' + x.id + '" data-r="' + x.r + '"><div class="who"><b>' + esc(x.nombre || "Sin nombre") + "</b>" + RES[x.r].icon + " " + RES[x.r].label + " · " + hhmm(x.t) + "</div>" +
+    (x.tel ? '<a href="tel:' + esc(x.tel) + '">📞 ' + esc(x.tel) + "</a>" : '<span class="small muted">sin tel.</span>') + "</li>").join("") : '<li class="empty">No anotaste a nadie más este día.</li>';
+  $("otrosList").querySelectorAll("li[data-id]").forEach(l => l.querySelector(".who").onclick = () => canEdit(VIEW) ? clientForm(VIEW, DATE, l.dataset.id, l.dataset.r) : showClient(VIEW, l.dataset.id));
   [["citasList", "cita"], ["tardeList", "tarde"]].forEach(([el, r]) => $(el).querySelectorAll("li[data-id]").forEach(l => l.querySelector(".who").onclick = () => canEdit(VIEW) ? clientForm(VIEW, DATE, l.dataset.id, r) : showClient(VIEW, l.dataset.id)));
   const d = (DIAS[DATE] && DIAS[DATE][VIEW]) || {}, ta2 = $("segText");
   if (document.activeElement !== ta2) ta2.value = d.seguimiento || "";
@@ -866,11 +886,11 @@ $("exBtn").onclick = async () => {
           const so = statsOf(id, [k], o); if (!so.m) return;
           porDia.push([k, nameOf(id), teamLabel(id), "Ola " + o, so.m, so.c, so.ci, so.no, so.t, so.nc, pct(so.c, so.m), pct(so.ci, so.c), d.cerrado ? hhmm(d.cerrado) : "", o === 1 ? (d.seguimiento || "") : ""]);
         });
-        ["cita", "tarde"].forEach(t => clientsFor(id, k, t).forEach(c => clientes.push([k, nameOf(id), t === "cita" ? "Cita" : "Más tarde", c.nombre || "", c.tel || "", c.dia || "", c.hora ? hora12(c.hora) : ""])));
+        Object.keys(RES).forEach(t => clientsFor(id, k, t).filter(c => t === "cita" || t === "tarde" || c.nombre || c.tel).forEach(c => clientes.push([k, nameOf(id), RES[t].label, c.nombre || "", c.tel || "", c.dia || "", c.hora ? hora12(c.hora) : ""])));
       });
     });
     const wb = X.utils.book_new();
-    [["Resumen", resumen], ["Por día", porDia], ["Citas y más tarde", clientes]].forEach(([nm, rows]) => {
+    [["Resumen", resumen], ["Por día", porDia], ["Clientes anotados", clientes]].forEach(([nm, rows]) => {
       const ws = X.utils.aoa_to_sheet(rows); ws["!cols"] = rows[0].map(h => ({ wch: Math.max(10, String(h).length + 2) })); X.utils.book_append_sheet(wb, ws, nm);
     });
     X.writeFile(wb, "Llamadas_" + label + (ROOT === "prueba" ? "_PRUEBA" : "") + ".xlsx");
