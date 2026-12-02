@@ -920,7 +920,7 @@ function initRealtimeSync() {
       const on = !!snap.val(), c = document.getElementById("netBadge"); clearTimeout(netT);
       if (on) { flushOutbox(); if (c) c.hidden = true; } else netT = setTimeout(() => { if (c) c.hidden = false; }, 4000);
     });
-    onValue(ref(db, ROOT + "/d2dstatus"), (snap) => { STATUS = snap.val() || {}; renderPuertas(); });
+    onValue(ref(db, ROOT + "/d2dstatus"), (snap) => { STATUS = snap.val() || {}; renderPuertas(); try { renderEmbudo(); } catch (e) {} });
     onValue(ref(db, D2D + "territorios"), (snap) => { territorios = toArr(snap.val()); renderTerritorios(); });
     onValue(ref(db, ROOT + "/d2dcita"), (snap) => { CITAS = snap.val() || {}; renderPuertas(); renderCitasPanel(); });
     onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
@@ -1641,7 +1641,7 @@ function renderPuertas() {
       ${p.telefono ? `<div class="field"><b>Teléfono:</b> ${p.telefono}</div>` : ""}
       <div class="field"><b>Contestaron:</b> ${p.contesto === "si" ? "Sí" : "No"}</div>
       <div class="field"><b>Interés:</b> ${interesTxt}</div>
-      ${calLeadOf(p) ? `<div class="field"><b>Calendario:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado} · ${personName(p.leadUid)}</div>` : ""}
+      ${calLeadOf(p) ? `<div class="field"><b>Resultado:</b> ${(CAL_ESTADO[calLeadOf(p).estado] || {}).label || calLeadOf(p).estado}${fechaVentaOf(p) ? " · " + fmtFechaCorta(fechaVentaOf(p)) : ""} · ${personName(calLeadOf(p).uid || p.leadUid)}</div>` : ""}
       ${p.pueblo ? `<div class="field"><b>Pueblo:</b> ${p.pueblo}</div>` : ""}
       ${p.origen === "calendario" ? `<div class="field"><b>📅 Lead del calendario</b>${p.fuente ? " · " + p.fuente : ""} (no cuenta como puerta tocada)</div>` : ""}
       ${knockLine(knockState(p)) ? `<div class="field"><b>${knockLine(knockState(p))}</b></div>` : ""}
@@ -2964,6 +2964,8 @@ function embInPer(t, per) {
   return true;
 }
 function seesAll() { const t = PEOPLE[ME] && PEOPLE[ME].titulo; return isAdmin() || t === "lider_prom" || t === "gerente"; }
+function fechaVentaOf(p) { const st = calLeadOf(p); return st && st.estado === "vendido" ? (st.fechaVenta || "") : ""; }
+function fmtFechaCorta(k) { return k ? new Date(k + "T12:00").toLocaleDateString("es-PR", { day: "numeric", month: "short", year: "numeric" }) : ""; }
 function embStage(p) {
   const st = calLeadOf(p), e = st && st.estado, c = CITAS[p.id];
   return {
@@ -2987,12 +2989,20 @@ function pct(a, b) { return b ? Math.round(a / b * 100) + "%" : "—"; }
 function renderEmbudo() {
   const tb = document.getElementById("embTable"); if (!tb) return;
   const per = document.getElementById("embPer").value, by = document.getElementById("embBy").value, all = seesAll();
-  const list = puertas.filter(p => esPuertaReal(p) && embInPer(p.timestamp, per) && (all || p.por === ME));
+  const mine = puertas.filter(p => esPuertaReal(p) && (all || p.por === ME));
+  const list = mine.filter(p => embInPer(p.timestamp, per));
   const tot = { n: 0, contesto: 0, interes: 0, cita: 0, orientado: 0, vendido: 0 }, G = {};
+  const grp = (p) => { const k = embKey(p, by); G[k] = G[k] || { n: 0, contesto: 0, interes: 0, cita: 0, orientado: 0, vendido: 0, h: new Date(p.timestamp).getHours(), d: new Date(p.timestamp).getDay() }; return G[k]; };
   list.forEach(p => {
-    const s = embStage(p), k = embKey(p, by);
-    G[k] = G[k] || { n: 0, contesto: 0, interes: 0, cita: 0, orientado: 0, vendido: 0, h: new Date(p.timestamp).getHours(), d: new Date(p.timestamp).getDay() };
-    [tot, G[k]].forEach(o => { o.n++; ["contesto", "interes", "cita", "orientado", "vendido"].forEach(f => { if (s[f]) o[f]++; }); });
+    const s = embStage(p), g = grp(p);
+    [tot, g].forEach(o => { o.n++; ["contesto", "interes", "cita", "orientado"].forEach(f => { if (s[f]) o[f]++; }); });
+  });
+  /* Ventas: por la fecha en que se cerró la venta, aunque la puerta se tocara en otro mes. */
+  mine.forEach(p => {
+    if (!embStage(p).vendido) return;
+    const fv = fechaVentaOf(p);
+    if (!embInPer(fv ? fv + "T12:00" : p.timestamp, per)) return;
+    tot.vendido++; grp(p).vendido++;
   });
   const steps = [["Puertas", tot.n], ["Contestaron", tot.contesto], ["Interesados", tot.interes], ["Citas", tot.cita], ["Orientados", tot.orientado], ["Ventas", tot.vendido]];
   const mx = tot.n || 1;
@@ -3004,7 +3014,7 @@ function renderEmbudo() {
   const th = "padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;", td = "padding:4px 3px;border-bottom:1px solid var(--line);text-align:right;";
   tb.innerHTML = `<tr><th style="${th}text-align:left;">${{ promotor: "Promotor", duo: "Duo", pueblo: "Pueblo", dia: "Día", hora: "Hora" }[by]}</th><th style="${th}">Puertas</th><th style="${th}">Contestó</th><th style="${th}">Interés</th><th style="${th}">Citas</th><th style="${th}">Ventas</th><th style="${th}">Puerta→venta</th></tr>` +
     keys.map(k => { const g = G[k]; return `<tr><td style="${td}text-align:left;font-weight:700;">${k}</td><td style="${td}">${g.n}</td><td style="${td}">${pct(g.contesto, g.n)}</td><td style="${td}">${g.interes}</td><td style="${td}">${g.cita}</td><td style="${td}font-weight:800;color:#3A9D6E;">${g.vendido}</td><td style="${td}">${g.vendido ? "1 de cada " + Math.round(g.n / g.vendido) : "—"}</td></tr>`; }).join("");
-  document.getElementById("embHint").textContent = (all ? "Todo el equipo." : "Solo tus puertas.") + (by === "hora" || by === "dia" ? " Mira la columna Contestó para saber cuándo abre más la gente." : "") + " Citas, orientados y ventas salen del calendario.";
+  document.getElementById("embHint").textContent = (all ? "Todo el equipo." : "Solo tus puertas.") + (by === "hora" || by === "dia" ? " Mira la columna Contestó para saber cuándo abre más la gente." : "") + " Citas, orientados y ventas salen del calendario. Las ventas cuentan en el período en que se cerraron.";
 }
 ["embPer", "embBy"].forEach(id => document.getElementById(id).addEventListener("change", renderEmbudo));
 

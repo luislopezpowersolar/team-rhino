@@ -569,7 +569,7 @@
     persist();
     if (fb) fb.set(fb.ref(fb.db, ROOT + '/' + kind + '/' + rec.uid + '/' + rec.id), rec).catch(function () { toast('No se pudo guardar en la nube; queda en este teléfono.', true); });
     if (fb && kind === 'events' && rec.puertaId) fb.set(fb.ref(fb.db, ROOT + '/d2dcita/' + rec.puertaId), { estado: rec.estado === 'cancelada' ? 'cancelada' : rec.porConfirmar ? 'por_confirmar' : (rec.reprog ? 'reprogramada' : 'confirmada'), fecha: rec.fecha, hora: rec.hora || '', uid: rec.uid, eventId: rec.id, promotor: rec.promotor || '', cliente: rec.persona || '', ts: rec.ts || Date.now(), u: Date.now() }).catch(function () {});
-    if (fb && kind === 'leads' && rec.puertaId) fb.set(fb.ref(fb.db, ROOT + '/d2dstatus/' + rec.puertaId), { estado: rec.estado, uid: rec.uid, leadId: rec.id, u: Date.now() }).catch(function () {});
+    if (kind === 'leads' && rec.puertaId) writeD2DStatus(rec);
     render();
   }
   function del(kind, rec) {
@@ -886,6 +886,7 @@
         if (isNew) { rec.id = 'e_' + Date.now() + '_' + Math.floor(Math.random() * 1000); rec.ts = Date.now(); }
         else if (rec.uid !== base.uid) { del('events', base); }
         put('events', rec);
+        if (rec.tipo === 'venta' || base.tipo === 'venta') linkSaleToLeads(rec);
         var lu = base.leadUid, li = base.leadId;
         if (lu && li) {
           var lead = findRec('leads', lu, li);
@@ -1652,10 +1653,43 @@
   }
   /* Copia la estructura inicial a la base para que las reglas de seguridad la conozcan */
   var D2DST = {};
+  /* Ventas del lead: enlazadas por leadId o por el mismo teléfono (últimos 10 dígitos). */
+  function tel10(t) { var d = phoneDigits(t); return d.length >= 7 ? d.slice(-10) : ''; }
+  function okSaleEv(e) { return e.tipo === 'venta' && e.estado !== 'cancelada' && e.aprob !== 'declinado'; }
+  function saleOfLead(l) {
+    var t = tel10(l.telefono), best = null;
+    flat('events').forEach(function (e) {
+      if (!okSaleEv(e)) return;
+      if ((e.leadId && e.leadId === l.id) || (t && tel10(e.telefono) === t)) { if (!best || e.fecha > best.fecha) best = e; }
+    });
+    return best;
+  }
+  function d2dStatusRec(l) {
+    var sale = saleOfLead(l), fv = sale ? sale.fecha : (l.estado === 'vendido' && l.estTs ? dkey(new Date(l.estTs)) : '');
+    return { estado: l.estado, uid: l.uid, leadId: l.id, fechaVenta: l.estado === 'vendido' ? fv : '', u: Date.now() };
+  }
+  function writeD2DStatus(l) {
+    if (!fb || !l.puertaId) return;
+    var r = d2dStatusRec(l), st = D2DST[l.puertaId];
+    if (st && st.estado === r.estado && st.uid === r.uid && (st.fechaVenta || '') === r.fechaVenta) return;
+    D2DST[l.puertaId] = r;
+    fb.set(fb.ref(fb.db, ROOT + '/d2dstatus/' + l.puertaId), r).catch(function () {});
+  }
+  /* Una venta guardada marca como Vendido el lead con el mismo teléfono (o el enlazado) y actualiza la puerta del mapa. */
+  function linkSaleToLeads(ev) {
+    if (ev.tipo !== 'venta') return;
+    var t = tel10(ev.telefono);
+    flat('leads').forEach(function (l) {
+      if (!((ev.leadId && ev.leadId === l.id) || (t && tel10(l.telefono) === t))) return;
+      if (okSaleEv(ev) && l.estado !== 'vendido' && canEdit(l)) put('leads', Object.assign({}, l, { estado: 'vendido' }));
+      else writeD2DStatus(l);
+    });
+  }
   function backfillStatus() {
     flat('leads').forEach(function (l) {
-      if (!l.puertaId) return; var st = D2DST[l.puertaId];
-      if (!st || st.estado !== l.estado || st.uid !== l.uid) fb.set(fb.ref(fb.db, ROOT + '/d2dstatus/' + l.puertaId), { estado: l.estado, uid: l.uid, leadId: l.id, u: Date.now() }).catch(function () {});
+      if (!l.puertaId) return;
+      if (l.estado !== 'vendido' && saleOfLead(l)) { put('leads', Object.assign({}, l, { estado: 'vendido' })); return; }
+      writeD2DStatus(l);
     });
   }
   function seedPeople() {
