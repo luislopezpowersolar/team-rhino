@@ -637,6 +637,14 @@
     if (!(la >= -90 && la <= 90 && lo >= -180 && lo <= 180)) return null;
     return la.toFixed(6) + ',' + lo.toFixed(6);
   }
+  /* Coordenadas de un lead o cita: campo coords, lat/lng (leads del mapa D2D) o el enlace "Mapa:" de la nota. */
+  function coordsOf(o) {
+    if (!o) return '';
+    if (o.coords) return String(o.coords);
+    if (typeof o.lat === 'number' && typeof o.lng === 'number') return o.lat.toFixed(6) + ',' + o.lng.toFixed(6);
+    var m = /maps\.google\.com\/\?q=(-?\d+\.\d+),\s*(-?\d+\.\d+)/.exec(o.nota || '');
+    return m ? m[1] + ',' + m[2] : '';
+  }
   function navLink(coords) { return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(coords); }
 
   /* ---------------- Hoja de formulario genérica ---------------- */
@@ -794,7 +802,7 @@
         '<div class="lead-actions">' +
         (canEdit(l) ? '<select data-lest="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">' + ESTADOS.map(function (s) { return '<option value="' + s[0] + '"' + (s[0] === l.estado ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('') + '</select>' : '<span class="tag">' + esc(lbl(ESTADOS, l.estado)) + '</span>') +
         (wa ? '<a class="btn-small" href="' + wa + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
-        (l.coords ? '<a class="btn-small" href="' + navLink(l.coords) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : '') +
+        (coordsOf(l) ? '<a class="btn-small" href="' + navLink(coordsOf(l)) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' : '') +
         (canEdit(l) ? '<button class="btn-small" data-lcal="' + esc(l.id) + '" data-uid="' + esc(l.uid) + '">📅 Agendar</button>' : '') +
         '</div></div>';
     }).join('') : '<div class="hint">No hay leads' + ($('qLead').value || $('fSrc').value || $('fEst').value ? ' con esos filtros.' : ' todavía. Toca “Añadir lead”.') + '</div>';
@@ -814,7 +822,7 @@
       if (await confirmBox('Eliminar lead', '¿Eliminar a ' + (l.nombre || 'este lead') + '? No se puede deshacer.')) { del('leads', l); toast('Lead eliminado'); }
     } else if (ca) {
       var lead = findRec('leads', uid, ca); if (!lead) return;
-      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, pueblo: lead.pueblo || '', coords: lead.coords || '', leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
+      openEvent(null, { persona: lead.nombre, telefono: lead.telefono, pueblo: lead.pueblo || '', coords: coordsOf(lead), leadId: lead.id, leadUid: lead.uid, uid: lead.uid, tipo: 'orientacion' });
     }
   });
   $('leadList').addEventListener('change', function (e) {
@@ -857,7 +865,7 @@
         { id: 'aprob', label: 'Aprobación', type: 'seg', options: [['', 'Pendiente'], ['aprobado', 'Aprobado'], ['declinado', 'Declinado']], value: base.aprob || '', showIf: function (v) { return v.tipo !== 'visita'; } },
         { id: 'instal', label: 'Fecha de instalación (si ya la sabes)', type: 'date', value: base.instal || '', showIf: function (v) { return v.tipo === 'venta' && v.producto !== 'ecoflow'; } },
         { id: 'dir', label: 'Dirección', type: 'text', value: base.dir || '', placeholder: 'Calle, barrio, pueblo', showIf: function (v) { return v.tipo !== 'venta'; } },
-        { id: 'coords', label: 'Coordenadas de la casa (para el GPS)', type: 'geo', value: String(base.coords || (lk && lk.coords) || '').replace(',', ', '), showIf: function (v) { return v.tipo !== 'venta'; } },
+        { id: 'coords', label: 'Coordenadas de la casa (para el GPS)', type: 'geo', value: String(coordsOf(base) || coordsOf(lk) || '').replace(',', ', '), showIf: function (v) { return v.tipo !== 'venta'; } },
         { id: 'nota', label: 'Nota', type: 'textarea', value: base.nota, placeholder: 'Detalles de la cita…' }
       ].concat(base.porConfirmar !== undefined ? [{ id: 'confirm', label: 'Cita del promotor' + (base.promotor ? ' (' + userName(base.promotor) + ')' : ''), type: 'seg', options: [['no', '⏳ Por confirmar'], ['si', '✓ Confirmada']], value: base.porConfirmar ? 'no' : 'si' }] : []).concat(uidField(base.uid || ME)),
       onSave: function (v) {
@@ -1495,7 +1503,7 @@
   }
   function waText(tel, text) { var w = waLink(tel); return w ? w + '?text=' + encodeURIComponent(text) : ''; }
   function mapsLink(e) {
-    var lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = e.coords || (lead && lead.coords);
+    var lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = coordsOf(e) || coordsOf(lead);
     if (co) return navLink(co);
     var q = e.dir || e.pueblo || (lead && lead.pueblo) || '';
     if (!q) return '';
@@ -1518,7 +1526,7 @@
     return [st, new Date(st.getTime() + 3600000)];
   }
   function evDetails(e) {
-    var tel = evPhone(e), lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = e.coords || (lead && lead.coords);
+    var tel = evPhone(e), lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null, co = coordsOf(e) || coordsOf(lead);
     return (tel ? 'Tel: ' + tel + '\n' : '') + (co ? 'GPS: ' + navLink(co) + '\n' : '') + String(e.nota || '').slice(0, 300);
   }
   /* Google Calendar: funciona en iPhone, Android y PC. La alerta usa la notificación por defecto de tu calendario. */

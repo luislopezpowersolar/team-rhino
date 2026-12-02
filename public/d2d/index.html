@@ -44,6 +44,15 @@
     font-family:inherit; color:var(--navy);
   }
   #searchBar .btn { padding:9px 14px; white-space:nowrap; }
+  #searchBar { position:relative; }
+  #searchResults { position:absolute; left:14px; right:14px; top:100%; background:var(--white); border:1px solid var(--line);
+    border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,.18); max-height:320px; overflow:auto; z-index:1200; }
+  #searchResults button { display:block; width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--line);
+    padding:9px 12px; font:inherit; font-size:13px; color:var(--navy-dark); cursor:pointer; }
+  #searchResults button:hover, #searchResults button:focus { background:var(--ice); }
+  #searchResults .sr-sub { color:var(--muted); font-size:11.5px; }
+  .ml-acts a, .ml-acts button { display:inline-block; margin:2px 4px 2px 0; padding:5px 9px; border-radius:6px; border:1px solid var(--line);
+    background:var(--white); color:var(--navy); font:inherit; font-size:12px; text-decoration:none; cursor:pointer; white-space:nowrap; }
 
   /* ---------- View tabs (Mapa / Añadir Lead) ---------- */
   #viewTabs {
@@ -287,9 +296,10 @@
   <div id="mapaView">
 
   <div id="searchBar">
-    <input type="text" id="coordInput" placeholder="Pega coordenadas, ej. 18.4738, -66.9353" />
+    <input type="text" id="coordInput" placeholder="Busca nombre, teléfono, dirección o pega coordenadas" autocomplete="off" />
     <button class="btn btn-primary" id="btnGoCoord">Ir</button>
     <button class="btn btn-outline" id="btnClearCoord" style="display:none;">✕</button>
+    <div id="searchResults" hidden></div>
   </div>
 
   <div id="body">
@@ -473,7 +483,7 @@
     <div id="misLeadsTableWrap">
       <table id="misLeadsTable">
         <thead>
-          <tr><th>Nombre</th><th>Teléfono</th><th>Duo</th><th>Nota</th><th>Hora</th></tr>
+          <tr><th>Nombre</th><th>Teléfono</th><th>Ubicación</th><th>Duo</th><th>Nota</th><th>Hora</th></tr>
         </thead>
         <tbody id="misLeadsBody"></tbody>
       </table>
@@ -743,7 +753,7 @@ async function syncCita(p) {
   const { db, ref, set } = window.__fb, uid = p.leadUid, id = "e_d2d_" + String(p.id).replace(/[^A-Za-z0-9_]/g, "");
   const ev = { id, uid, tipo: "orientacion", fecha: p.citaFecha, hora: p.citaHora || "", persona: [p.nombre, p.apellidos].filter(Boolean).join(" ") || "Sin nombre", telefono: p.telefono || "",
     estado: "agendada", aprob: "", epc: 0, producto: "", nota: [p.tipoOri ? "Orientación: " + p.tipoOri : "", p.direccion ? "Dirección: " + p.direccion : "", "Mapa: https://maps.google.com/?q=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6)].filter(Boolean).join("\n"),
-    ts: Date.now(), u: Date.now(), leadId: p.leadId, leadUid: uid, puertaId: p.id, porConfirmar: true, promotor: p.por || ME };
+    ts: Date.now(), u: Date.now(), leadId: p.leadId, leadUid: uid, puertaId: p.id, porConfirmar: true, promotor: p.por || ME, lat: p.lat, lng: p.lng };
   try {
     await set(ref(db, ROOT + "/events/" + uid + "/" + id), ev);
     await set(ref(db, ROOT + "/d2dcita/" + p.id), { estado: "por_confirmar", fecha: ev.fecha, hora: ev.hora, uid, eventId: id, promotor: ev.promotor, cliente: ev.persona, ts: ev.ts, u: ev.ts });
@@ -1183,11 +1193,60 @@ function parseCoords(text) {
   }
   return null;
 }
+/* ---- Buscar prospecto por nombre, teléfono o dirección ---- */
+function escH(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function normTxt(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+function navUrl(p) { return "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + p.lat.toFixed(6) + "," + p.lng.toFixed(6); }
+function buscarPuertas(q) {
+  const t = normTxt(q).trim(), dig = String(q || "").replace(/\D/g, "");
+  if (t.length < 2) return [];
+  const out = [];
+  puertas.forEach(p => {
+    if (!p || typeof p.lat !== "number") return;
+    const full = verCompleto(p);
+    const nombre = normTxt([p.nombre, full ? p.apellidos : ""].filter(Boolean).join(" "));
+    let hit = nombre && nombre.indexOf(t) > -1;
+    if (!hit && full) {
+      if (dig.length >= 3 && String(p.telefono || "").replace(/\D/g, "").indexOf(dig) > -1) hit = true;
+      else if (normTxt([p.direccion, p.pueblo].filter(Boolean).join(" ")).indexOf(t) > -1) hit = true;
+    }
+    if (hit) out.push(p);
+  });
+  out.sort((a, b) => (esLead(b) - esLead(a)) || ((Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0)));
+  return out.slice(0, 10);
+}
+function hideSearchResults() { const r = document.getElementById("searchResults"); if (r) { r.hidden = true; r.innerHTML = ""; } }
+function renderSearchResults() {
+  const box = document.getElementById("searchResults"), q = document.getElementById("coordInput").value;
+  if (parseCoords(q)) { hideSearchResults(); return; }
+  const res = buscarPuertas(q);
+  if (!res.length) { if (normTxt(q).trim().length >= 2) { box.innerHTML = '<div class="hint" style="padding:9px 12px;margin:0;">Sin resultados.</div>'; box.hidden = false; } else hideSearchResults(); return; }
+  box.innerHTML = res.map(p => {
+    const full = verCompleto(p), c = CITAS[p.id];
+    const sub = full ? [p.telefono, p.direccion || p.pueblo, c && c.estado !== "cancelada" ? "Cita " + fmtCita(c) : ""].filter(Boolean).join(" · ") : "🔒 " + dueñoLead(p);
+    return `<button type="button" data-sr="${escH(p.id)}">🚪 <b>${escH([p.nombre, full ? p.apellidos : ""].filter(Boolean).join(" ") || "Sin nombre")}</b><div class="sr-sub">${escH(sub)}</div></button>`;
+  }).join("");
+  box.hidden = false;
+  box.querySelectorAll("[data-sr]").forEach(b => b.addEventListener("click", () => { focusPuerta(b.getAttribute("data-sr")); hideSearchResults(); }));
+}
+function focusPuerta(id) {
+  const p = puertas.find(x => x.id === id); if (!p) return;
+  const tab = document.querySelector('#viewTabs button[data-view="mapa"]');
+  if (tab && !tab.classList.contains("active")) tab.click();
+  if (!puertaMarkers[id] && puertaFiltro !== "todas") { puertaFiltro = "todas"; const sel = document.getElementById("puertaFiltro"); if (sel) sel.value = "todas"; renderPuertas(); }
+  setTimeout(() => {
+    map.setView([p.lat, p.lng], 19);
+    const m = puertaMarkers[id];
+    if (m) m.openPopup();
+  }, 120);
+}
 function goToCoord() {
   const text = document.getElementById("coordInput").value;
   const parsed = parseCoords(text);
   if (!parsed) {
-    toast("No se reconocieron coordenadas válidas. Prueba con el formato: 18.4738, -66.9353", true);
+    const res = buscarPuertas(text);
+    if (res.length) { focusPuerta(res[0].id); hideSearchResults(); return; }
+    toast("No encontré ese prospecto. Busca por nombre, teléfono o dirección, o pega coordenadas (18.4738, -66.9353).", true);
     return;
   }
   if (searchMarker) map.removeLayer(searchMarker);
@@ -1197,10 +1256,14 @@ function goToCoord() {
   document.getElementById("btnClearCoord").style.display = "inline-block";
 }
 document.getElementById("btnGoCoord").addEventListener("click", goToCoord);
-document.getElementById("coordInput").addEventListener("keydown", (e) => { if (e.key === "Enter") goToCoord(); });
+document.getElementById("coordInput").addEventListener("keydown", (e) => { if (e.key === "Enter") goToCoord(); if (e.key === "Escape") hideSearchResults(); });
+document.getElementById("coordInput").addEventListener("input", renderSearchResults);
+document.getElementById("coordInput").addEventListener("focus", renderSearchResults);
+document.addEventListener("click", (e) => { if (!document.getElementById("searchBar").contains(e.target)) hideSearchResults(); });
 document.getElementById("btnClearCoord").addEventListener("click", () => {
   if (searchMarker) { map.removeLayer(searchMarker); searchMarker = null; }
   document.getElementById("coordInput").value = "";
+  hideSearchResults();
   document.getElementById("btnClearCoord").style.display = "none";
 });
 
@@ -1547,8 +1610,10 @@ function verCompleto(p) {
   return owners.some(x => t.has(x));
 }
 function dueñoLead(p) { return personName(p.leadUid || p.asignado || p.por || ""); }
+var puertaMarkers = {};
 function renderPuertas() {
   puertasLayer.clearLayers();
+  puertaMarkers = {};
   let nRetocar = 0;
   puertas.forEach(p => { if (knockState(p).t === "retocar") nRetocar++; });
   const fc = document.getElementById("puertaFiltroCount"); if (fc) fc.textContent = nRetocar ? "🔁 " + nRetocar + " para volver a tocar" : "";
@@ -1557,6 +1622,7 @@ function renderPuertas() {
     if (puertaFiltro === "retocar" && k.t !== "retocar") return;
     if (puertaFiltro === "sin_notocar" && (k.t === "notocar" || k.t === "agotada" || k.t === "cliente")) return;
     const m = L.marker([p.lat, p.lng], { icon: puertaIcon(p) }).addTo(puertasLayer);
+    puertaMarkers[p.id] = m;
     const duo = duoById(p.duoId);
     const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
     if (!verCompleto(p)) {
@@ -2743,7 +2809,7 @@ function renderMisLeads() {
   document.getElementById("misLeadsPrintDate").textContent = new Date().toLocaleDateString("es-PR", { dateStyle: "long" });
   const tbody = document.getElementById("misLeadsBody");
   if (leads.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:20px;">Sin leads interesados${soloHoy ? " hoy" : ""} todavía.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">Sin leads interesados${soloHoy ? " hoy" : ""} todavía.</td></tr>`;
     return;
   }
   tbody.innerHTML = leads.map(p => {
@@ -2751,11 +2817,13 @@ function renderMisLeads() {
     return `<tr>
       <td>${p.nombre || "—"}</td>
       <td>${verCompleto(p) ? (p.telefono || "—") : "🔒 " + (dueñoLead(p) || "")}</td>
+      <td><div class="ml-acts no-print"><button type="button" data-ml-ver="${escH(p.id)}">🗺 Ver en mapa</button><a href="${navUrl(p)}" target="_blank" rel="noopener">🧭 Ir</a></div><span class="print-only" style="margin:0">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</span>${p.direccion ? `<div class="hint" style="margin:2px 0 0;font-size:11px;">${escH(p.direccion)}</div>` : ""}</td>
       <td>${duo ? duo.nombre : "—"}</td>
       <td>${p.nota || "—"}</td>
       <td>${fmtTime(p.timestamp)}</td>
     </tr>`;
   }).join("");
+  tbody.querySelectorAll("[data-ml-ver]").forEach(b => b.addEventListener("click", () => focusPuerta(b.getAttribute("data-ml-ver"))));
 }
 document.getElementById("misLeadsSoloHoy").addEventListener("change", renderMisLeads);
 document.getElementById("btnPrintLeads").addEventListener("click", () => window.print());
