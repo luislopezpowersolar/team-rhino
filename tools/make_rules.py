@@ -39,4 +39,9 @@ def build(R):
             "clientes": {"$uid": {".read": f"{boss} || ({member} && {over('$uid')})", ".write": f"{boss} || ({member} && {over('$uid')})"}},
         },
     }
-print(json.dumps({"rules": {".read": False, ".write": False, "leadsapp": build("leadsapp"), "prueba": build("prueba")}}, indent=2))
+# Herramienta de orientación (public/orientacion): cada persona guarda sus propias orientaciones; solo ella las lee y escribe.
+_me = f"root.child('leadsapp/access/' + {K}).val()"
+_member = f"(auth != null && auth.token.email_verified == true && ({_me} != null || auth.token.email.toLowerCase() == '{ADMIN}'))"
+_own = f"auth.uid == $uid && {_member}"
+ORIENT = {"$uid": {".read": _own, ".write": _own}}
+print(json.dumps({"rules": {".read": False, ".write": False, "leadsapp": build("leadsapp"), "prueba": build("prueba"), "orientaciones": ORIENT}}, indent=2))

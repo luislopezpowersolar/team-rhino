@@ -163,6 +163,12 @@
           }
         }
       }
+    },
+    "orientaciones": {
+      "$uid": {
+        ".read": "auth.uid == $uid && (auth != null && auth.token.email_verified == true && (root.child('leadsapp/access/' + auth.token.email.toLowerCase().replace('.', ',')).val() != null || auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com'))",
+        ".write": "auth.uid == $uid && (auth != null && auth.token.email_verified == true && (root.child('leadsapp/access/' + auth.token.email.toLowerCase().replace('.', ',')).val() != null || auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com'))"
+      }
     }
   }
 }
