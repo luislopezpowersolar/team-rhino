@@ -3,36 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1B2A4A">
+<meta name="theme-color" content="#1361E4">
 <title>Llamadas · Team Rhino</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --navy:#1B2A4A; --navy2:#26385F; --orange:#F2994A; --ink:#13203A; --muted:#6B7A99; --line:#DCE3EE; --bg:#F4F6FA; --card:#fff; --red:#C24E4E; --green:#2E8B57; --amber:#E0A800; }
+  :root { --navy:#0F2E7A; --navy2:rgba(255,255,255,.14); --deep:#0738A9; --blue:#1361E4; --orange:#F96B21; --ink:#0F2E7A; --muted:#566694; --line:#D3DEF6; --bg:#EEF3FE; --card:#fff; --red:#C24E4E; --green:#3A9D6E; --amber:#1361E4; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:15px; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font-family:'Montserrat','Segoe UI',system-ui,-apple-system,sans-serif; font-size:15px; }
   body { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
   button, input, select, textarea { font:inherit; color:inherit; }
   button { cursor:pointer; }
   [hidden] { display:none !important; }
-  header { background:var(--navy); color:#fff; padding:10px 12px 12px; position:sticky; top:0; z-index:50; }
+  header { background:linear-gradient(180deg,#1361E4 0%,#0738A9 100%); color:#fff; padding:10px 12px 12px; position:sticky; top:0; z-index:50; }
   .hrow { display:flex; align-items:center; gap:8px; }
   .htitle { font-weight:900; font-size:18px; flex:1; }
   .htitle small { color:var(--orange); font-weight:800; font-size:12px; display:block; letter-spacing:.3px; }
-  #personSel { max-width:52%; background:var(--navy2); color:#fff; border:1px solid #3A4E7A; border-radius:10px; padding:8px; font-weight:700; }
+  #personSel option { color:#0F2E7A; }
+  #personSel { max-width:52%; background:var(--navy2); color:#fff; border:1px solid rgba(255,255,255,.28); border-radius:10px; padding:8px; font-weight:700; }
   .datenav { display:flex; align-items:center; gap:6px; margin-top:10px; }
-  .datenav button { background:var(--navy2); border:0; color:#fff; border-radius:10px; min-width:44px; height:40px; font-size:18px; font-weight:900; }
+  .datenav button { background:var(--navy2); border:1px solid rgba(255,255,255,.22); color:#fff; border-radius:10px; min-width:44px; height:40px; font-size:18px; font-weight:900; }
   .datenav .dlabel { flex:1; text-align:center; font-weight:800; }
   .datenav .dlabel input { position:absolute; opacity:0; pointer-events:none; width:1px; }
   #todayBtn { font-size:13px; padding:0 10px; }
   #testBanner { background:#f59e0b; color:#111; font-weight:800; text-align:center; padding:5px; font-size:12px; }
   main { padding:12px; max-width:640px; margin:0 auto; }
   .card { background:var(--card); border-radius:16px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(19,32,58,.08); }
-  .card h3 { margin:0 0 10px; font-size:15px; }
+  .card h3 { margin:0 0 10px; font-size:15px; font-weight:800; }
   .muted { color:var(--muted); }
   .small { font-size:12px; }
-  .seg { display:flex; background:#E7ECF4; border-radius:12px; padding:3px; gap:3px; margin-bottom:12px; }
+  .seg { display:flex; background:#E3EBFC; border-radius:12px; padding:3px; gap:3px; margin-bottom:12px; }
   .seg button { flex:1; border:0; background:transparent; border-radius:9px; padding:10px 4px; font-weight:800; color:var(--muted); }
   .seg button.on { background:#fff; color:var(--navy); box-shadow:0 1px 3px rgba(0,0,0,.12); }
-  .seg button.on.ola { background:var(--navy); color:#fff; }
+  .seg button.on.ola { background:var(--deep); color:#fff; }
   .order { font-size:12px; color:var(--muted); margin:-4px 0 12px; text-align:center; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .big { border:0; border-radius:18px; min-height:92px; padding:10px; color:#fff; font-weight:900; font-size:17px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; box-shadow:0 2px 6px rgba(19,32,58,.18); transition:transform .06s; user-select:none; }
@@ -40,15 +43,15 @@
   .big .n { font-size:26px; line-height:1; }
   .big .lab { font-size:14px; opacity:.95; }
   .b-nc { background:#7C879C; }
-  .b-hablo { background:var(--navy); }
+  .b-hablo { background:var(--deep); }
   .b-no { background:var(--red); }
-  .b-tarde { background:var(--amber); color:var(--ink); }
-  .b-cita { background:var(--orange); color:var(--ink); grid-column:1 / -1; min-height:100px; font-size:20px; }
+  .b-tarde { background:var(--amber); }
+  .b-cita { background:var(--orange); color:#fff; grid-column:1 / -1; min-height:100px; font-size:20px; }
   .big:disabled { opacity:.45; }
   .rowbtns { display:flex; gap:10px; margin-top:10px; }
-  .btn { border:0; border-radius:12px; padding:12px 14px; font-weight:800; background:#E7ECF4; color:var(--navy); }
+  .btn { border:0; border-radius:12px; padding:12px 14px; font-weight:800; background:#E3EBFC; color:var(--navy); }
   .btn.pri { background:var(--navy); color:#fff; }
-  .btn.ora { background:var(--orange); color:var(--ink); }
+  .btn.ora { background:var(--orange); color:#fff; }
   .btn.full { width:100%; }
   .btn:disabled { opacity:.5; }
   .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center; }
@@ -58,7 +61,7 @@
   .pcts b { font-size:16px; color:var(--navy); }
   .goal { margin-top:10px; }
   .goal .gl { display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px; }
-  .bar { height:10px; background:#E7ECF4; border-radius:6px; overflow:hidden; }
+  .bar { height:10px; background:#E3EBFC; border-radius:6px; overflow:hidden; }
   .bar > i { display:block; height:100%; background:var(--orange); border-radius:6px; }
   .bar > i.done { background:var(--green); }
   .calls { list-style:none; margin:0; padding:0; }
@@ -85,7 +88,7 @@
   .rank li:last-child { border-bottom:0; }
   .rank .pos { width:30px; text-align:center; font-weight:900; font-size:16px; color:var(--muted); flex:none; }
   .rank li.top .pos { color:var(--orange); }
-  .rank li.me { background:#FFF4EA; border-radius:10px; }
+  .rank li.me { background:#FFEFE5; border-radius:10px; }
   .rank .nm { flex:1; min-width:0; }
   .rank .nm b { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .rank .nm span { font-size:12px; color:var(--muted); }
@@ -105,7 +108,7 @@
   nav#tabs { position:fixed; left:0; right:0; bottom:0; z-index:60; background:#fff; border-top:1px solid var(--line); display:flex; padding-bottom:env(safe-area-inset-bottom); }
   nav#tabs button { flex:1; border:0; background:transparent; padding:9px 2px 10px; font-size:12px; font-weight:800; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:2px; }
   nav#tabs button .i { font-size:21px; }
-  nav#tabs button.on { color:var(--navy); }
+  nav#tabs button.on { color:var(--orange); }
   nav#tabs button.on .i { filter:none; }
   #modal { position:fixed; inset:0; background:rgba(19,32,58,.55); z-index:200; display:flex; align-items:flex-end; justify-content:center; }
   #modalBox { background:#fff; width:100%; max-width:520px; border-radius:20px 20px 0 0; padding:18px 16px calc(18px + env(safe-area-inset-bottom)); max-height:90vh; overflow:auto; }
@@ -113,18 +116,18 @@
   .mbtns { display:flex; gap:10px; margin-top:6px; }
   .mbtns .btn { flex:1; }
   #toast { position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 14px; border-radius:12px; font-weight:700; font-size:14px; z-index:300; max-width:92vw; text-align:center; display:flex; align-items:center; gap:10px; }
-  #toast .tact { border:0; background:var(--orange); color:var(--ink); font-weight:900; border-radius:9px; padding:8px 10px; white-space:nowrap; }
+  #toast .tact { border:0; background:var(--orange); color:#fff; font-weight:900; border-radius:9px; padding:8px 10px; white-space:nowrap; }
   .calls a.tel { color:var(--navy); font-weight:800; text-decoration:none; }
-  .calls .add { border:0; background:#E7ECF4; color:var(--navy); border-radius:9px; padding:6px 9px; font-weight:800; font-size:12px; flex:none; }
+  .calls .add { border:0; background:#E3EBFC; color:var(--navy); border-radius:9px; padding:6px 9px; font-weight:800; font-size:12px; flex:none; }
   #toast.err { background:var(--red); }
   #netBadge { position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:400; background:var(--red); color:#fff; padding:6px 12px; border-radius:20px; font-weight:800; font-size:12px; }
-  #authGate { position:fixed; inset:0; background:var(--navy); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; }
+  #authGate { position:fixed; inset:0; background:linear-gradient(180deg,#1361E4 0%,#0738A9 100%); z-index:9999; display:flex; align-items:center; justify-content:center; padding:20px; }
   #authGate .box { background:#fff; border-radius:18px; padding:22px; max-width:380px; width:100%; }
   #authGate h3 { margin:0 0 6px; font-size:20px; }
   .ref { font-size:11px; color:var(--muted); margin-top:8px; text-align:center; }
-  .closed { background:#E8F5EE; color:var(--green); font-weight:800; padding:10px; border-radius:12px; text-align:center; margin-top:10px; }
+  .closed { background:#E6F4EC; color:var(--green); font-weight:800; padding:10px; border-radius:12px; text-align:center; margin-top:10px; }
   .empty { color:var(--muted); text-align:center; padding:12px 0; font-size:14px; }
-  .ro { background:#FFF4EA; color:#8A4B12; font-size:13px; font-weight:700; padding:8px 10px; border-radius:10px; margin-bottom:10px; text-align:center; }
+  .ro { background:#FFEFE5; color:#B5480F; font-size:13px; font-weight:700; padding:8px 10px; border-radius:10px; margin-bottom:10px; text-align:center; }
 </style>
 </head>
 <body>
@@ -133,8 +136,8 @@
   <div class="box">
     <h3>📞 Llamadas · Team Rhino</h3>
     <div id="authMsg" class="muted" style="font-size:14px;margin-bottom:12px;">Conectando…</div>
-    <button id="authGoogle" hidden style="display:block;width:100%;padding:14px;border-radius:12px;border:1.5px solid #DCE3EE;background:#fff;font-weight:800;font-size:15px;">Entrar con Google</button>
-    <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #DCE3EE;background:#fff;color:#6B7A99;">Usar otra cuenta</button>
+    <button id="authGoogle" hidden style="display:block;width:100%;padding:14px;border-radius:12px;border:1.5px solid #D3DEF6;background:#fff;font-weight:800;font-size:15px;">Entrar con Google</button>
+    <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #D3DEF6;background:#fff;color:#566694;">Usar otra cuenta</button>
   </div>
 </div>
 <div id="testBanner" hidden>VERSIÓN DE PRUEBA · los datos de aquí no son los reales</div>
@@ -357,10 +360,10 @@ const ROOT = window.__ROOT;
 const L = ROOT + "/llamadas/";
 const RES = {
   nc:    { label: "No contestó",   icon: "📵", color: "#7C879C" },
-  hablo: { label: "Habló",         icon: "🗣️", color: "#1B2A4A" },
+  hablo: { label: "Habló",         icon: "🗣️", color: "#0F2E7A" },
   no:    { label: "No interesado", icon: "✋", color: "#C24E4E" },
-  tarde: { label: "Más tarde",     icon: "⏰", color: "#E0A800" },
-  cita:  { label: "Cita",          icon: "📅", color: "#F2994A" },
+  tarde: { label: "Más tarde",     icon: "⏰", color: "#1361E4" },
+  cita:  { label: "Cita",          icon: "📅", color: "#F96B21" },
 };
 const ORDERS = {
   1: "Orden: cancelaciones → llámame más tarde → leads viejos → cold calls",
@@ -774,14 +777,14 @@ async function buildPDF(uid, k) {
   const JsPDF = await loadPDF();
   const doc = new JsPDF({ unit: "pt", format: "letter" });
   const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40;
-  const NAVY = [27, 42, 74], ORANGE = [242, 153, 74], MUTED = [107, 122, 153], LINE = [220, 227, 238];
+  const NAVY = [15, 46, 122], ORANGE = [249, 107, 33], MUTED = [86, 102, 148], LINE = [211, 222, 246];
   const s1 = statsOf(uid, [k], 1), s2 = statsOf(uid, [k], 2), st = statsOf(uid, [k]), g = METAS[uid] || {};
   const d = (DIAS[k] && DIAS[k][uid]) || {};
   let y = 0;
   const newPage = () => { doc.addPage(); y = M; };
   const need = (h) => { if (y + h > H - M) newPage(); };
   /* encabezado */
-  doc.setFillColor(...NAVY); doc.rect(0, 0, W, 92, "F");
+  doc.setFillColor(7, 56, 169); doc.rect(0, 0, W, 92, "F");
   doc.setFillColor(...ORANGE); doc.rect(0, 92, W, 4, "F");
   doc.setTextColor(...ORANGE); doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text("TEAM RHINO · POWER SOLAR", M, 32);
   doc.setTextColor(255, 255, 255); doc.setFontSize(22); doc.text("Cierre del día · Llamadas", M, 58);
@@ -928,18 +931,18 @@ function drawChart(keys, vals, goal, sname) {
   const n = keys.length, bw = iw / n, barW = Math.max(3, Math.min(26, bw - 2));
   const y = v => pt + ih - v / top * ih;
   let s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(sname) + ' por día">';
-  for (let v = 0; v <= top; v += step) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E7ECF4" stroke-width="1"/><text x="' + (pl - 5) + '" y="' + (y(v) + 3.5) + '" text-anchor="end" font-size="9" fill="#6B7A99">' + v + "</text>";
+  for (let v = 0; v <= top; v += step) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#E3EBFC" stroke-width="1"/><text x="' + (pl - 5) + '" y="' + (y(v) + 3.5) + '" text-anchor="end" font-size="9" fill="#566694">' + v + "</text>";
   const today = todayKey();
   keys.forEach((k, i) => {
     const v = vals[i], x = pl + i * bw + (bw - barW) / 2, h = Math.max(0, y(0) - y(v));
-    const met = goal && v >= goal, fill = met ? "#2E8B57" : (k === DATE ? "#F2994A" : "#1B2A4A");
+    const met = goal && v >= goal, fill = met ? "#3A9D6E" : (k === DATE ? "#F96B21" : "#0F2E7A");
     if (v > 0) s += '<path d="' + roundTop(x, y(v), barW, h, Math.min(4, barW / 2)) + '" fill="' + fill + '"' + (k > today ? ' opacity=".35"' : "") + "/>";
     const d = parseKey(k), lab = n <= 7 ? DIAS_N[d.getDay()] : ((d.getDate() === 1 || d.getDate() % 5 === 0) ? d.getDate() : "");
-    if (lab !== "") s += '<text x="' + (pl + i * bw + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="9.5" fill="' + (k === DATE ? "#13203A" : "#6B7A99") + '" font-weight="' + (k === DATE ? 800 : 400) + '">' + lab + "</text>";
+    if (lab !== "") s += '<text x="' + (pl + i * bw + bw / 2) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="9.5" fill="' + (k === DATE ? "#0F2E7A" : "#566694") + '" font-weight="' + (k === DATE ? 800 : 400) + '">' + lab + "</text>";
     s += '<rect class="hit" data-i="' + i + '" x="' + (pl + i * bw) + '" y="' + pt + '" width="' + bw + '" height="' + (ih + pb) + '" fill="transparent"/>';
   });
-  if (goal) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(goal) + '" y2="' + y(goal) + '" stroke="#F2994A" stroke-width="2" stroke-dasharray="5 4"/><text x="' + (W - pr) + '" y="' + (y(goal) - 4) + '" text-anchor="end" font-size="9.5" font-weight="800" fill="#13203A">Meta ' + goal + "</text>";
-  s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#B9C3D6" stroke-width="1"/></svg><div class="tip" hidden></div>';
+  if (goal) s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(goal) + '" y2="' + y(goal) + '" stroke="#F96B21" stroke-width="2" stroke-dasharray="5 4"/><text x="' + (W - pr) + '" y="' + (y(goal) - 4) + '" text-anchor="end" font-size="9.5" font-weight="800" fill="#0F2E7A">Meta ' + goal + "</text>";
+  s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#B8C7EA" stroke-width="1"/></svg><div class="tip" hidden></div>';
   const el = $("chart"); el.innerHTML = s;
   const tip = el.querySelector(".tip"), svg = el.querySelector("svg");
   const show = (i) => {
