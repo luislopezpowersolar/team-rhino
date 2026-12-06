@@ -27,7 +27,7 @@ Nunca correr `firebase init` (sobrescribe la configuración).
 - Los archivos exportados (`leads_power_solar_*.json`) tienen datos de clientes. Nunca subirlos al repo.
 
 ## Reglas de negocio
-- EPC = costo total de la venta. Comisión: ventas desde 2026-11-01 = 4% novata / 5% experto; antes = 5% / 6% (`rateFor`). EcoFlow siempre 9%. Danosa = igual que solar.
+- EPC = costo total de la venta. Comisión configurable por el admin en Equipo → Ajustes de comisión (`ROOT/config/comision` = { tramos: [{desde, novata, experto}], eco, bono }); cada venta usa el tramo de su fecha (`rateFor`, `tramoFor`). Valores actuales: 5% novata / 6% experto (siempre; el cambio a 4%/5% se canceló), EcoFlow 9%, bono D2D $250. Danosa = igual que solar.
 - Bono D2D: $250 al consultor por cada venta válida con fuente D2D (desde siempre, `bonoFor`). Ventas viejas sin fuente no lo cuentan hasta que se les ponga la fuente.
 - Venta válida: tipo venta, no cancelada, no declinada (las "agendada" cuentan, así lo hacía la app original).
 - Un equipo = líder + quien le reporta directo. El EPC de una persona cuenta para su equipo y el de su líder directo, no más arriba. El gerente ve todo.

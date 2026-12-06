@@ -327,7 +327,7 @@
     <select id="resWho" hidden></select>
   </div>
   <section class="card"><h2 id="kpiTitle">Resumen</h2><div class="kpis" id="kpis"></div>
-    <div class="hint">EPC = costo total de la venta. Comisión = EPC × 4% (novata) o 5% (experto) desde nov 2026 (antes 5%/6%); EcoFlow 9%; Danosa igual que solar. Bono D2D: $250 por venta con fuente D2D. Cuentan las orientaciones y visitas marcadas como <b>Realizada</b> y las ventas no canceladas.</div></section>
+    <div class="hint">EPC = costo total de la venta. <span id="comHint"></span> Cuentan las orientaciones y visitas marcadas como <b>Realizada</b> y las ventas no canceladas.</div></section>
   <section class="card" id="dGoals" hidden><h2>Metas del mes</h2><div id="dGoalsBody"></div></section>
   <section class="card"><h2>Embudo de leads</h2><div class="hint" style="margin-top:0">Leads creados en el período y hasta dónde llegaron. El % compara con el paso anterior.</div><div id="dFunnel"></div></section>
   <section class="card"><h2>¿De dónde salen las ventas?</h2><div class="dash-sub">Por fuente</div><div id="dSource"></div><div class="dash-sub">Por pueblo</div><div id="dTown"></div></section>
@@ -356,6 +356,12 @@
       <option value="todo">Todo</option>
     </select>
   </div>
+  <section class="card" id="comCard" hidden>
+    <h2>⚙️ Ajustes de comisión</h2>
+    <div class="hint" style="margin-top:0">Solo tú los ves y los cambias. Cada cambio aplica desde su fecha: las ventas anteriores mantienen su porcentaje.</div>
+    <div id="comBody"></div>
+    <div class="toolbar" style="margin:10px 0 0"><button class="btn-small" id="btnComAdd">＋ Nuevo cambio de comisión</button><button class="btn-small" id="btnComEco">✎ EcoFlow y bono D2D</button></div>
+  </section>
   <section class="card" id="teamCard">
     <h2>Equipo</h2>
     <div class="scroll"><table id="teamTable"></table></div>
@@ -431,13 +437,16 @@
   var ESTADOS = [['nuevo', '🆕 Nuevo'], ['nocontesta', '📵 No contestó'], ['contactado', '📞 Contactado'], ['cita', '📅 Cita agendada'], ['orientado', '✅ Orientación dada'], ['pensando', '🤔 Lo va a pensar'], ['vendido', '💰 Vendido'], ['perdido', '✖ Perdido']];
   var TIPOS = [['orientacion', 'Orientación'], ['visita', 'Visita'], ['venta', 'Venta']];
   var EV_ESTADOS = [['agendada', 'Agendada'], ['realizada', 'Realizada'], ['cancelada', 'Cancelada']];
-  var ECO_RATE = 0.09;
-  var RATES = { novata: 0.05, experto: 0.06 };      /* ventas antes del 1 de noviembre de 2026 */
-  var RATES_NEW = { novata: 0.04, experto: 0.05 };  /* ventas desde el 1 de noviembre de 2026 */
-  var RATE_CHANGE = '2026-11-01';
-  var D2D_BONO = 250;                                /* bono al consultor por venta de fuente D2D (siempre) */
-  function rateFor(e) { if (isEco(e)) return ECO_RATE; return ((e.fecha || '') >= RATE_CHANGE ? RATES_NEW : RATES)[level(e.uid)]; }
-  function bonoFor(e) { return saleFuente(e) === 'D2D' ? D2D_BONO : 0; }
+  /* Comisiones: se cambian en Equipo → Ajustes de comisión (solo admin) y se guardan en ROOT/config/comision.
+     Cada tramo aplica desde su fecha; cada venta usa el tramo de su fecha. Estos son los valores por defecto. */
+  var COM_DEF = { tramos: [{ desde: '2000-01-01', novata: 5, experto: 6 }], eco: 9, bono: 250 };
+  var COM = COM_DEF;
+  function comTramos() { return (COM.tramos && COM.tramos.length ? COM.tramos : COM_DEF.tramos).slice().sort(function (a, b) { return a.desde < b.desde ? -1 : 1; }); }
+  function tramoFor(fecha) { var t = comTramos(), r = t[0]; t.forEach(function (x) { if (x.desde <= (fecha || '')) r = x; }); return r; }
+  function pctTxt(n) { return (Math.round(n * 100) / 100) + '%'; }
+  function rateFor(e) { if (isEco(e)) return (COM.eco != null ? COM.eco : COM_DEF.eco) / 100; return tramoFor(e.fecha)[level(e.uid)] / 100; }
+  function bonoFor(e) { return saleFuente(e) === 'D2D' ? (COM.bono != null ? COM.bono : COM_DEF.bono) : 0; }
+  function lvlLbl(l) { return (l === 'experto' ? 'Experto ' : 'Novata ') + pctTxt(tramoFor(todayKey())[l]); }
   var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   var DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
@@ -1119,14 +1128,37 @@
   }
   /* Pestaña Equipo: tabla del equipo y estructura (solo líderes y gerente) */
   function canSeeTeam() { return isMgr() || isLeader(); }
+  function comHintTxt() {
+    var t = tramoFor(todayKey()), eco = COM.eco != null ? COM.eco : COM_DEF.eco, bono = COM.bono != null ? COM.bono : COM_DEF.bono;
+    return 'Comisión = EPC × ' + pctTxt(t.novata) + ' (novata) o ' + pctTxt(t.experto) + ' (experto); EcoFlow ' + pctTxt(eco) + '; Danosa igual que solar. Bono D2D: ' + money(bono) + ' por venta con fuente D2D.';
+  }
+  function renderCom() {
+    $('comCard').hidden = !isAdmin();
+    if (!isAdmin()) return;
+    var t = comTramos(), hoy = tramoFor(todayKey());
+    $('comBody').innerHTML = '<div class="scroll"><table><tr><th>Desde</th><th>Novata</th><th>Experto</th><th></th></tr>' + t.map(function (x, i) {
+      return '<tr' + (x === hoy ? ' style="font-weight:800"' : '') + '><td>' + (i === 0 ? 'Siempre' : esc(fmtDate(Date.parse(x.desde + 'T12:00')))) + (x === hoy ? ' <span class="badge">vigente</span>' : '') + '</td><td>' + pctTxt(x.novata) + '</td><td>' + pctTxt(x.experto) + '</td><td>' + (i > 0 ? '<button class="icon" data-comdel="' + esc(x.desde) + '">🗑</button>' : '') + '</td></tr>';
+    }).join('') + '</table></div><div class="hint">EcoFlow: <b>' + pctTxt(COM.eco != null ? COM.eco : COM_DEF.eco) + '</b> · Bono D2D: <b>' + money(COM.bono != null ? COM.bono : COM_DEF.bono) + '</b> por venta</div>';
+    $('comBody').querySelectorAll('[data-comdel]').forEach(function (b) { b.addEventListener('click', function () {
+      var d = b.getAttribute('data-comdel');
+      if (!confirm('¿Borrar el cambio de comisión del ' + d + '? Las ventas desde esa fecha vuelven al porcentaje anterior.')) return;
+      saveCom(Object.assign({}, COM, { tramos: comTramos().filter(function (x) { return x.desde !== d; }) }));
+    }); });
+  }
+  function saveCom(c) {
+    if (!isAdmin()) return;
+    COM = c; render();
+    if (fb) fb.set(fb.ref(fb.db, ROOT + '/config/comision'), c).then(function () { toast('Comisión guardada ✓'); }).catch(function () { toast('No se pudo guardar la comisión.', true); });
+  }
   function renderEq() {
+    renderCom();
     var per = $('eqPeriod').value, leader = isLeader(), v = V();
     $('teamCard').hidden = !leader;
     if (leader) {
       var ord = treeOrder(v).filter(function (id) { return !isPromo(id); });
       var rows = ord.map(function (id) {
         var u = P[id], st = statsFor(id, per), ind = depthIn(id, v) * 14, hasKids = (KIDS[id] || []).length > 0 && teamMembers(id).length > 1;
-        var lvlCell = canLevel(id) ? '<select data-lvl="' + id + '"><option value="novata"' + (level(id) === 'novata' ? ' selected' : '') + '>Novata 4%</option><option value="experto"' + (level(id) === 'experto' ? ' selected' : '') + '>Experto 5%</option></select>' : (level(id) === 'experto' ? 'Experto 5%' : 'Novata 4%');
+        var lvlCell = canLevel(id) ? '<select data-lvl="' + id + '"><option value="novata"' + (level(id) === 'novata' ? ' selected' : '') + '>' + lvlLbl('novata') + '</option><option value="experto"' + (level(id) === 'experto' ? ' selected' : '') + '>' + lvlLbl('experto') + '</option></select>' : lvlLbl(level(id));
         var pinCell = id === ME ? '<span class="hint">tú</span>' : (P[id].email ? '<span class="hint">✓ Google</span>' : '<span class="hint">Sin correo</span>');
         return '<tr><td style="padding-left:' + (8 + ind) + 'px">' + esc(u.name) + '<span class="tt">' + esc(tituloLbl(u.titulo)) + '</span>' + (u.teamName ? '<span class="teamtag">🏷 ' + esc(u.teamName) + '</span>' : '') + '</td><td>' + lvlCell + '</td>' +
           '<td>' + st.leads + '</td><td>' + st.ori + '</td><td>' + st.vis + '</td><td>' + st.ven + '</td><td style="color:var(--red);font-weight:800">' + (st.can || '—') + '</td><td>' + money(st.epc) + '</td><td>' + money(st.eepc) + '</td><td>' + money(st.com + st.comEco + st.bono) + '</td>' +
@@ -1289,7 +1321,7 @@
     $('printOv').innerHTML = '<div class="pbar"><button class="btn" id="pgPrint">🖨 Imprimir / Guardar PDF</button><button class="btn btn-outline" id="pgClose">Cerrar</button></div>' +
       '<h1>Power Solar · Reporte de ventas</h1><div class="psub">' + esc(scope) + ' · ' + esc(perLabel(per)) + ' · Generado ' + esc(new Date().toLocaleDateString('es-PR', { day: 'numeric', month: 'long', year: 'numeric' })) + '</div>' +
       '<div class="psum"><div><b>' + money(tEpc) + '</b>EPC total</div><div><b>' + (meta ? money(meta) : '—') + '</b>EPC meta' + (meta ? ' (' + Math.round(tEpc / meta * 100) + '% logrado)' : '') + '</div><div><b>' + nV + '</b>Ventas válidas' + (nC || nD ? ' · ' + nC + ' canc. · ' + nD + ' decl.' : '') + '</div>' +
-      '<div><b>' + money(cSol) + '</b>Comisión Solar</div><div><b>' + money(cEco) + '</b>Comisión EcoFlow (9%)</div><div><b>' + money(cBono) + '</b>Bono D2D ($250/venta)</div><div><b>' + money(cSol + cEco + cBono) + '</b>Comisión total</div></div>' +
+      '<div><b>' + money(cSol) + '</b>Comisión Solar</div><div><b>' + money(cEco) + '</b>Comisión EcoFlow (' + pctTxt(COM.eco != null ? COM.eco : COM_DEF.eco) + ')</div><div><b>' + money(cBono) + '</b>Bono D2D (' + money(COM.bono != null ? COM.bono : COM_DEF.bono) + '/venta)</div><div><b>' + money(cSol + cEco + cBono) + '</b>Comisión total</div></div>' +
       '<div class="scroll"><table><tr><th>Fecha</th><th>Cliente</th><th>Teléfono</th><th>Consultor</th><th>Producto</th><th>Estado</th><th>Aprob.</th><th>EPC</th><th>%</th><th>Comisión</th><th>Nota</th></tr>' + (rows || '<tr><td colspan="11">Sin ventas en este período.</td></tr>') +
       '<tr class="pt"><td colspan="7">TOTAL (canceladas y declinadas no cuentan)</td><td>' + money(tEpc) + '</td><td></td><td>' + money(cSol + cEco + cBono) + '</td><td></td></tr></table></div>';
     $('printOv').hidden = false;
@@ -1437,6 +1469,35 @@
     });
   }
   $('btnAddPerson').addEventListener('click', function () { openPerson(null); });
+  function pctIn(x) { var n = parseFloat(String(x).replace(',', '.').replace(/[^\d.]/g, '')); return isNaN(n) || n < 0 || n > 100 ? null : n; }
+  $('btnComAdd').addEventListener('click', function () {
+    var t = tramoFor(todayKey());
+    openForm({ title: 'Nuevo cambio de comisión', saveText: 'Guardar cambio',
+      fields: [
+        { id: 'desde', label: 'Aplica desde (fecha de la venta)', type: 'date', value: todayKey() },
+        { id: 'novata', label: 'Novata (%)', type: 'number', value: t.novata, inputmode: 'decimal' },
+        { id: 'experto', label: 'Experto (%)', type: 'number', value: t.experto, inputmode: 'decimal' }
+      ],
+      onSave: function (v) {
+        var n = pctIn(v.novata), x = pctIn(v.experto);
+        if (!v.desde) return 'Pon la fecha desde la que aplica.';
+        if (n === null || x === null) return 'Escribe porcentajes válidos, ej. 5 o 6.';
+        var tr = comTramos().filter(function (r) { return r.desde !== v.desde; }).concat([{ desde: v.desde, novata: n, experto: x }]);
+        saveCom(Object.assign({}, COM, { tramos: tr }));
+      } });
+  });
+  $('btnComEco').addEventListener('click', function () {
+    openForm({ title: 'EcoFlow y bono D2D', saveText: 'Guardar',
+      fields: [
+        { id: 'eco', label: 'Comisión EcoFlow (%)', type: 'number', value: COM.eco != null ? COM.eco : COM_DEF.eco, inputmode: 'decimal' },
+        { id: 'bono', label: 'Bono D2D por venta ($)', type: 'number', value: COM.bono != null ? COM.bono : COM_DEF.bono, inputmode: 'decimal' }
+      ],
+      onSave: function (v) {
+        var e = pctIn(v.eco), b = parseFloat(String(v.bono).replace(/[^\d.]/g, ''));
+        if (e === null || isNaN(b) || b < 0) return 'Revisa los números.';
+        saveCom(Object.assign({}, COM, { eco: e, bono: b }));
+      } });
+  });
   $('orgList').addEventListener('click', function (e) { var b = e.target.closest('[data-pedit]'); if (b) openPerson(b.getAttribute('data-pedit')); });
 
   /* ---------------- Hoy: citas, mensajes de WhatsApp y calendario ---------------- */
@@ -1620,6 +1681,7 @@
     var eqOk = canSeeTeam(); $('tabEq').hidden = !eqOk;
     if (ui.tab === 'eq' && !eqOk) { showTab('leads'); return; }
     var nHoy = hoyItems().length; $('hoyBadge').hidden = !nHoy; $('hoyBadge').textContent = nHoy;
+    $('comHint').textContent = comHintTxt();
     if (ui.tab === 'hoy') renderHoy(); else if (ui.tab === 'leads') renderLeads(); else if (ui.tab === 'cal') renderCal(); else if (ui.tab === 'ven') renderVen(); else if (ui.tab === 'eq') renderEq(); else renderRes();
   }
   function setSync(mode) { $('syncStatus').textContent = mode === 'online' ? '☁️ Sincronizado' : mode === 'offline' ? '📴 Sin señal: se guarda en el teléfono' : '💾 Solo en este teléfono'; }
@@ -1736,6 +1798,7 @@
       var v = snap.val() || {};
       var remote = { leads: v.leads || {}, events: v.events || {}, levels: (v.config && v.config.levels) || {}, goals: v.goals || {}, pins: {}, people: v.people || {}, access: v.access || {}, admins: v.admins || {} };
       D2DST = v.d2dstatus || {};
+      COM = (v.config && v.config.comision) || COM_DEF;
       if (firstSnap) {
         firstSnap = false; merging = true;
         ['leads', 'events'].forEach(function (kind) {

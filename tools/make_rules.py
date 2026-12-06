@@ -31,7 +31,7 @@ def build(R):
             "$eid": {".write": f"{member} && !data.exists() && newData.child('porConfirmar').val() == true && newData.child('puertaId').exists() && newData.child('uid').val() == $uid"}}},
         "d2dcita": {".read": member, ".write": member},
         "goals": {".write": staff},
-        "config": {"levels": {"$uid": {".write": f"{boss} || ({member} && $uid != {me} && {over('$uid')})"}}},
+        "config": {"levels": {"$uid": {".write": f"{boss} || ({member} && $uid != {me} && {over('$uid')})"}}, "comision": {".write": admin}},
         # Conteo de llamadas (public/llamadas): los números los leen todos (ranking); los clientes, solo la persona, su líder y boss.
         "llamadas": {
             "dias": {".read": member, "$fecha": {"$uid": {".write": f"{boss} || ({member} && {over('$uid')})"}}},
