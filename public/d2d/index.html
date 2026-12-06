@@ -4,21 +4,25 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <title>Mapa de Rutas D2D — Power Solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <style>
   :root{
-    --navy:#1B2A4A; --navy-dark:#13203A; --orange:#F2994A; --orange-dark:#D9752C;
-    --ice:#EEF2F8; --white:#FFFFFF; --muted:#6B7A99; --line:#DCE3EE; --red:#C24E4E;
+    --navy:#0F2E7A; --navy-dark:#032D97; --orange:#F96B21; --orange-dark:#E05A14;
+    --ice:#EEF3FE; --white:#FFFFFF; --muted:#566694; --line:#D3DEF6; --red:#C24E4E;
   }
   * { box-sizing: border-box; }
-  html, body { margin:0; padding:0; height:100vh; height:100dvh; font-family:'Segoe UI', system-ui, -apple-system, sans-serif; color:var(--navy); background:var(--ice); touch-action:pan-x pan-y; overscroll-behavior:none; }
-  h1,h2,h3 { font-family: Georgia, 'Cambria', serif; margin:0; }
+  html, body { margin:0; padding:0; height:100vh; height:100dvh; font-family:'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif; color:var(--navy); background:var(--ice); touch-action:pan-x pan-y; overscroll-behavior:none; }
+  h1,h2,h3 { font-family:'Montserrat', 'Segoe UI', sans-serif; font-weight:800; margin:0; }
   #app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
 
   /* ---------- Top bar ---------- */
   #topbar {
-    background:var(--navy); color:var(--white); display:flex; align-items:center;
+    background:linear-gradient(180deg,#1361E4 0%,#0738A9 100%); color:var(--white); display:flex; align-items:center;
     gap:12px; padding:10px 14px; flex-wrap:wrap; z-index:1200; position:relative;
   }
   #topbar .brand { display:flex; flex-direction:column; margin-right:auto; }
@@ -29,7 +33,7 @@
     border:none; background:transparent; color:var(--white); opacity:.75; font-size:12.5px;
     padding:7px 10px; border-radius:6px; cursor:pointer; font-weight:600; white-space:nowrap;
   }
-  .seg button.active { background:var(--orange); color:var(--navy-dark); opacity:1; }
+  .seg button.active { background:var(--orange); color:#fff; opacity:1; }
   #panelToggle {
     display:none; border:1px solid rgba(255,255,255,.3); background:transparent; color:var(--white);
     border-radius:8px; padding:7px 12px; font-size:12.5px; font-weight:600; cursor:pointer;
@@ -56,7 +60,7 @@
 
   /* ---------- View tabs (Mapa / Añadir Lead) ---------- */
   #viewTabs {
-    background:var(--navy-dark); display:flex; gap:4px; padding:0 14px;
+    background:#0738A9; display:flex; gap:4px; padding:0 14px;
   }
   #viewTabs button {
     border:none; background:transparent; color:var(--white); opacity:.65; font-size:13px;
@@ -94,8 +98,8 @@
     .no-print { display:none !important; }
     .print-only { display:block !important; margin-bottom:14px; }
     #misLeadsTableWrap { overflow:visible; padding:0; }
-    #misLeadsTable th { position:static; background:#1B2A4A !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    #misLeadsTable tr:nth-child(even) td { background:#EEF2F8 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #misLeadsTable th { position:static; background:#0F2E7A !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #misLeadsTable tr:nth-child(even) td { background:#EEF3FE !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
   #body { flex:1; display:flex; min-height:0; }
   #sidebar {
@@ -118,7 +122,7 @@
     border:none; border-radius:7px; padding:9px 12px; font-size:12.5px; font-weight:700;
     cursor:pointer; font-family:inherit;
   }
-  .btn-primary { background:var(--orange); color:var(--navy-dark); }
+  .btn-primary { background:var(--orange); color:#fff; }
   .btn-primary:hover { background:var(--orange-dark); }
   .btn-outline { background:var(--white); border:1px solid var(--line); color:var(--navy); }
   .btn-outline:hover { border-color:var(--orange); }
@@ -128,7 +132,7 @@
   .result-box { background:var(--navy); color:var(--white); border-radius:8px; padding:10px; margin-top:10px; }
   .result-box .big { font-size:20px; font-weight:700; color:var(--orange); }
   .result-box .lbl { font-size:10.5px; color:#B9C4DA; text-transform:uppercase; letter-spacing:.5px; }
-  .result-line { display:flex; justify-content:space-between; font-size:12px; margin-top:4px; color:#DCE3EE; }
+  .result-line { display:flex; justify-content:space-between; font-size:12px; margin-top:4px; color:#D3DEF6; }
 
   .duo-item { display:flex; align-items:center; gap:8px; padding:7px 8px; background:var(--white); border-radius:7px; margin-top:6px; border:1px solid var(--line); }
   .checkin-item, .day-item { display:flex; align-items:center; gap:8px; padding:7px 8px; background:var(--white); border-radius:7px; margin-top:6px; border:1px solid var(--line); }
@@ -157,7 +161,7 @@
   .eye-btn.off { opacity:.3; }
 
   #fab-add {
-    position:absolute; right:16px; bottom:calc(20px + env(safe-area-inset-bottom)); background:var(--orange); color:var(--navy-dark);
+    position:absolute; right:16px; bottom:calc(20px + env(safe-area-inset-bottom)); background:var(--orange); color:#fff;
     border:none; border-radius:30px; padding:13px 18px; font-weight:800; font-size:13.5px;
     box-shadow:0 4px 14px rgba(0,0,0,.25); cursor:pointer; z-index:900; display:flex; align-items:center; gap:6px;
   }
@@ -252,15 +256,15 @@
 </style>
 </head>
 <body>
-<div id="authGate" style="position:fixed;inset:0;background:#1B2A4A;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
+<div id="authGate" style="position:fixed;inset:0;background:linear-gradient(180deg,#1361E4 0%,#0738A9 100%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">
   <div style="background:#fff;border-radius:18px;padding:22px;max-width:380px;width:100%;font-family:inherit;">
     <h3 style="margin:0 0 6px;font-size:20px;">Estrategia D2D</h3>
-    <div id="authMsg" style="color:#6B7A99;font-size:14px;margin-bottom:12px;">Conectando…</div>
-    <button id="authGoogle" hidden style="display:block;width:100%;padding:14px;border-radius:12px;border:1.5px solid #DCE3EE;background:#fff;font-weight:800;font-size:15px;cursor:pointer;">Entrar con Google</button>
-    <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #DCE3EE;background:#fff;color:#6B7A99;cursor:pointer;">Usar otra cuenta</button>
+    <div id="authMsg" style="color:#566694;font-size:14px;margin-bottom:12px;">Conectando…</div>
+    <button id="authGoogle" hidden style="display:block;width:100%;padding:14px;border-radius:12px;border:1.5px solid #D3DEF6;background:#fff;font-weight:800;font-size:15px;cursor:pointer;">Entrar con Google</button>
+    <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #D3DEF6;background:#fff;color:#566694;cursor:pointer;">Usar otra cuenta</button>
   </div>
 </div>
-<div id="pendingBadge" hidden style="position:fixed;right:10px;bottom:10px;z-index:1200;background:#F2994A;color:#13203A;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>
+<div id="pendingBadge" hidden style="position:fixed;right:10px;bottom:10px;z-index:1200;background:#F96B21;color:#032D97;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>
 <div id="netBadge" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:1200;background:#C24E4E;color:#fff;padding:6px 12px;border-radius:20px;font-weight:800;font-size:12px;">📴 Sin señal · se guarda en el teléfono</div>
 <div id="testBanner" hidden style="background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:5px;font-size:12px;position:relative;z-index:1000;">VERSIÓN DE PRUEBA · los datos de aquí no son los reales</div>
 <div id="app">
@@ -282,7 +286,7 @@
       <button data-layer="satelite">Satélite</button>
       <button data-layer="hibrido">Híbrido</button>
     </div>
-    <div class="seg"><button id="btnTerritorio" title="Dibujar un territorio y asignarlo a un duo">🗺 Territorio</button><select id="heatSel" title="Mapa de calor" style="border:none;background:transparent;font-weight:700;color:#fff;"><option value="" style="color:#1B2A4A">🔥 Calor: no</option><option value="interes" style="color:#1B2A4A">🔥 Interesados</option><option value="ventas" style="color:#1B2A4A">🔥 Ventas</option><option value="quemada" style="color:#1B2A4A">🔥 Tocadas (30 días)</option></select></div>
+    <div class="seg"><button id="btnTerritorio" title="Dibujar un territorio y asignarlo a un duo">🗺 Territorio</button><select id="heatSel" title="Mapa de calor" style="border:none;background:transparent;font-weight:700;color:#fff;"><option value="" style="color:#0F2E7A">🔥 Calor: no</option><option value="interes" style="color:#0F2E7A">🔥 Interesados</option><option value="ventas" style="color:#0F2E7A">🔥 Ventas</option><option value="quemada" style="color:#0F2E7A">🔥 Tocadas (30 días)</option></select></div>
     <div class="seg"><button id="btnCatastro" title="Linderos y número de catastro (CRIM)">📐 Catastro</button></div>
     <button id="panelToggle">☰ Panel</button>
   </div>
@@ -350,7 +354,7 @@
         <div class="hint" id="osrmHint">Estimado por distancia en línea recta × factor de carretera. El botón de arriba intenta obtener el tiempo real por carretera (depende de un servicio externo — puede fallar).</div>
       </div>
 
-      <div class="card" hidden style="border:2px solid #F2994A">
+      <div class="card" hidden style="border:2px solid #F96B21">
         <h3>⏳ Citas por confirmar</h3>
         <div id="citasPend"></div>
       </div>
@@ -371,7 +375,7 @@
           <option value="retocar">🔁 Solo las de volver a tocar</option>
           <option value="sin_notocar">Ocultar ⛔ no tocar, agotadas y clientes</option>
         </select>
-        <div id="puertaFiltroCount" class="hint" style="margin-bottom:6px;font-weight:700;color:#D9752C"></div>
+        <div id="puertaFiltroCount" class="hint" style="margin-bottom:6px;font-weight:700;color:#E05A14"></div>
         <div id="doorStats" class="hint">Sin puertas registradas todavía.</div>
         <div class="hint" style="margin-top:8px;">Usa el botón "🚪 Puerta" arriba del mapa — toca cada casa que visites, se queda en ese modo para que sigas tocando sin repetir el paso.</div>
       </div>
@@ -431,7 +435,7 @@
     <main id="mapwrap">
       <div id="map"></div>
       <div id="hintBanner"></div>
-      <div id="terrBar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:60px;z-index:1000;background:#1B2A4A;color:#fff;padding:8px 10px;border-radius:14px;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px;font-weight:700;">
+      <div id="terrBar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:60px;z-index:1000;background:#0F2E7A;color:#fff;padding:8px 10px;border-radius:14px;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px;font-weight:700;">
         <span id="terrCount">0 puntos</span>
         <button id="terrUndo" style="margin-left:8px;border:none;border-radius:8px;padding:6px 10px;">↶</button>
         <button id="terrDone" style="border:none;border-radius:8px;padding:6px 10px;background:#3A9D6E;color:#fff;font-weight:800;">✓ Terminar</button>
@@ -604,7 +608,7 @@ document.getElementById("authGoogle").addEventListener("click", () => { window._
 document.getElementById("authOut").addEventListener("click", () => { window.__fb && window.__fb.signOut(); });
 if (ROOT === "prueba") document.getElementById("testBanner").hidden = false;
 /* enlace de vuelta al calendario */
-(function () { const a = document.createElement("a"); a.href = "../" + (ROOT === "prueba" ? "?prueba" : ""); a.textContent = "📅 Calendario"; a.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:1200;background:#1B2A4A;color:#fff;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)"; document.body.appendChild(a); })();
+(function () { const a = document.createElement("a"); a.href = "../" + (ROOT === "prueba" ? "?prueba" : ""); a.textContent = "📅 Calendario"; a.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:1200;background:#0F2E7A;color:#fff;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)"; document.body.appendChild(a); })();
 
 /* Consultores para asignar leads */
 function consultorOptions() {
@@ -636,9 +640,9 @@ function writeStatus(p, estado) {
 const CAL_ESTADO = {
   nuevo: { label: "Nuevo", color: "#3A9D6E", glyph: "✅" },
   contactado: { label: "Contactado", color: "#3A9D6E", glyph: "📞" },
-  cita: { label: "Cita agendada", color: "#3B7DD8", glyph: "📅" },
+  cita: { label: "Cita agendada", color: "#1361E4", glyph: "📅" },
   orientado: { label: "Orientación dada", color: "#5A3E9E", glyph: "🗣" },
-  vendido: { label: "Vendido", color: "#1B2A4A", glyph: "💰" },
+  vendido: { label: "Vendido", color: "#0F2E7A", glyph: "💰" },
   perdido: { label: "Perdido", color: "#9AA5B8", glyph: "✖" },
 };
 /* ---- Datos del lead (igual que el formulario de Zoho) ---- */
@@ -814,10 +818,10 @@ const DEFAULT_AREAS = [
   { id: "quebradillas", nombre: "Quebradillas", lat: 18.4738005, lng: -66.9353386 },
   { id: "camuy", nombre: "Camuy", lat: 18.484294, lng: -66.8479448 },
 ];
-const DUO_COLORS = ["#F2994A","#5A3E9E","#3A9D6E","#C24E4E","#028090","#D9752C","#1B2A4A","#B85042"];
+const DUO_COLORS = ["#F96B21","#5A3E9E","#3A9D6E","#C24E4E","#028090","#E05A14","#0F2E7A","#B85042"];
 const ESTADO_RUTA = {
   pendiente: { label: "Pendiente", color: "#9AA5B8" },
-  en_progreso: { label: "En progreso", color: "#F2994A" },
+  en_progreso: { label: "En progreso", color: "#F96B21" },
   completada: { label: "Completada", color: "#3A9D6E" },
 };
 const ESTADO_ORDER = ["pendiente", "en_progreso", "completada"];
@@ -1005,8 +1009,8 @@ function setLayer(name) {
 /* ---------------- Custom icons ---------------- */
 function officeIcon() {
   return L.divIcon({
-    className: "", html: `<div style="width:34px;height:34px;background:#1B2A4A;border:3px solid #F2994A;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);">
-      <span style="transform:rotate(45deg);color:#F2994A;font-size:15px;font-weight:900;">PS</span></div>`,
+    className: "", html: `<div style="width:34px;height:34px;background:#0F2E7A;border:3px solid #F96B21;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.35);">
+      <span style="transform:rotate(45deg);color:#F96B21;font-size:15px;font-weight:900;">PS</span></div>`,
     iconSize: [34,34], iconAnchor: [17,32], popupAnchor: [0,-30]
   });
 }
@@ -1024,7 +1028,7 @@ function vertexIcon(color) {
 }
 function parkingIcon() {
   return L.divIcon({
-    className: "", html: `<div style="width:36px;height:36px;background:#F2994A;border:3px solid #1B2A4A;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);">
+    className: "", html: `<div style="width:36px;height:36px;background:#F96B21;border:3px solid #0F2E7A;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.4);">
       <span style="transform:rotate(45deg);font-size:16px;">🚗</span></div>`,
     iconSize: [36,36], iconAnchor: [18,34], popupAnchor: [0,-32]
   });
@@ -1093,8 +1097,8 @@ const PUERTA_COLOR = {
   no_contesto: "#9AA5B8",
   interesado: "#3A9D6E",
   no_interesado: "#C24E4E",
-  ya_tiene: "#F2994A",
-  ya_tiene_ps: "#1B2A4A",
+  ya_tiene: "#F96B21",
+  ya_tiene_ps: "#0F2E7A",
   luma_lover: "#00A99D",
   na: "#9AA5B8",
 };
@@ -1158,20 +1162,20 @@ function puertaIcon(p) {
   if (p.contesto === "si" && p.interes === "ya_tiene_ps") {
     // Badge de marca Power Solar, distinto a un emoji genérico, para identificar clientes propios
     return L.divIcon({
-      className: "", html: `<div style="width:24px;height:24px;background:${color};border:3px solid #F2994A;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#F2994A;font-size:9.5px;font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,.4);">PS</div>`,
+      className: "", html: `<div style="width:24px;height:24px;background:${color};border:3px solid #F96B21;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#F96B21;font-size:9.5px;font-weight:900;box-shadow:0 2px 5px rgba(0,0,0,.4);">PS</div>`,
       iconSize: [24,24], iconAnchor: [12,12], popupAnchor: [0,-12]
     });
   }
   const k = knockState(p);
   const glyph = k.t === "retocar" ? "🔁" : k.t === "notocar" ? "⛔" : puertaGlyphFor(p);
-  const ring = k.t === "retocar" ? "box-shadow:0 0 0 3px #F2994A, 0 2px 5px rgba(0,0,0,.4);" : "";
+  const ring = k.t === "retocar" ? "box-shadow:0 0 0 3px #F96B21, 0 2px 5px rgba(0,0,0,.4);" : "";
   const fade = (k.t === "agotada" || k.t === "notocar") ? "opacity:.55;" : "";
   return L.divIcon({
     className: "", html: `<div style="${ring}${fade}width:24px;height:24px;background:white;border:3px solid ${color};border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 5px rgba(0,0,0,.4);">${glyph}</div>`,
     iconSize: [24,24], iconAnchor: [12,12], popupAnchor: [0,-12]
   });
 }
-const PIZARRA_COLORS = ["#C24E4E", "#1B2A4A", "#3A9D6E", "#F2994A", "#5A3E9E", "#028090"];
+const PIZARRA_COLORS = ["#C24E4E", "#0F2E7A", "#3A9D6E", "#F96B21", "#5A3E9E", "#028090"];
 function pizarraNotaIcon(color) {
   return L.divIcon({
     className: "", html: `<div style="background:${color};border:2px solid white;border-radius:8px;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.4);">📝</div>`,
@@ -1468,7 +1472,7 @@ function routeDistanceKm(points) {
 function renderAreas() {
   areaMarkersLayer.clearLayers();
   areas.forEach(a => {
-    L.marker([a.lat, a.lng], { icon: areaIcon("#1B2A4A") })
+    L.marker([a.lat, a.lng], { icon: areaIcon("#0F2E7A") })
       .addTo(areaMarkersLayer)
       .bindPopup(`<div class="popup-card"><h4>${a.nombre}</h4><div class="role">Área de trabajo D2D</div><div class="field">${a.lat.toFixed(6)}, ${a.lng.toFixed(6)}</div></div>`);
   });
@@ -1701,8 +1705,8 @@ function renderPuertas() {
     <div class="door-stat"><div class="num">${noContestaron}</div><div class="lbl">No contestó</div></div>
     <div class="door-stat"><div class="num" style="color:#3A9D6E">${interesados}</div><div class="lbl">✅ Interesados</div></div>
     <div class="door-stat"><div class="num" style="color:var(--red)">${noInteresados}</div><div class="lbl">❌ No interés</div></div>
-    <div class="door-stat"><div class="num" style="color:#F2994A">${yaTienen}</div><div class="lbl">☀️ Otro sistema</div></div>
-    <div class="door-stat"><div class="num" style="color:#1B2A4A">${yaTienenPS}</div><div class="lbl">🔆 Ya son PS</div></div>
+    <div class="door-stat"><div class="num" style="color:#F96B21">${yaTienen}</div><div class="lbl">☀️ Otro sistema</div></div>
+    <div class="door-stat"><div class="num" style="color:#0F2E7A">${yaTienenPS}</div><div class="lbl">🔆 Ya son PS</div></div>
     <div class="door-stat"><div class="num" style="color:#00A99D">${lumaLovers}</div><div class="lbl">⚡ LUMA Lover</div></div>
   </div>`;
   const fh = computeFieldHours(puertasHoy);
@@ -1996,7 +2000,7 @@ document.getElementById("btnFreehandToggle").addEventListener("click", () => {
 });
 function updateTraceColor() {
   const duo = duoById(document.getElementById("routeDuoSelect").value);
-  tracing.color = duo ? duo.color : "#1B2A4A";
+  tracing.color = duo ? duo.color : "#0F2E7A";
 }
 document.getElementById("routeDuoSelect").addEventListener("change", () => {
   tracing.duoId = document.getElementById("routeDuoSelect").value;
@@ -2375,7 +2379,7 @@ async function showCatastro(latlng) {
   const cabida = catPick(a, [/cabida/i, /area|acres|cuerdas/i]);
   if (catastroHi) { map.removeLayer(catastroHi); catastroHi = null; }
   if (r.geometry && r.geometry.rings) {
-    catastroHi = L.polygon(r.geometry.rings.map(ring => ring.map(pt => [pt[1], pt[0]])), { color: "#F2994A", weight: 3, fillOpacity: 0.12 }).addTo(map);
+    catastroHi = L.polygon(r.geometry.rings.map(ring => ring.map(pt => [pt[1], pt[0]])), { color: "#F96B21", weight: 3, fillOpacity: 0.12 }).addTo(map);
   }
   const numTxt = num ? num.v : "";
   const html = `<div class="popup-card"><h4>📐 Terreno</h4>
@@ -2544,7 +2548,7 @@ function renderCheckins() {
 
   checkins.forEach(c => {
     const duo = duoById(c.duoId);
-    const m = L.marker([c.lat, c.lng], { icon: checkinIcon(duo ? duo.color : "#1B2A4A") }).addTo(window._checkinLayer);
+    const m = L.marker([c.lat, c.lng], { icon: checkinIcon(duo ? duo.color : "#0F2E7A") }).addTo(window._checkinLayer);
     m.bindPopup(`<div class="popup-card">
       <h4>📍 ${c.nombre}</h4>
       <div class="role">${fmtTime(c.timestamp)}${duo ? " · " + duo.nombre : ""}</div>
@@ -2902,7 +2906,7 @@ async function terrForm(t) {
 async function saveTerritorio(t) { await fbSave("territorios/" + t.id, t); }
 function terrRedraw() {
   if (terrDraw.line) map.removeLayer(terrDraw.line);
-  terrDraw.line = terrDraw.points.length ? L.polygon(terrDraw.points, { color: "#F2994A", weight: 3, fillOpacity: 0.1 }).addTo(map) : null;
+  terrDraw.line = terrDraw.points.length ? L.polygon(terrDraw.points, { color: "#F96B21", weight: 3, fillOpacity: 0.1 }).addTo(map) : null;
   document.getElementById("terrCount").textContent = terrDraw.points.length + " punto" + (terrDraw.points.length === 1 ? "" : "s");
 }
 function terrStop() { if (terrDraw && terrDraw.line) map.removeLayer(terrDraw.line); terrDraw = null; document.getElementById("terrBar").style.display = "none"; hintBanner.style.display = "none"; document.getElementById("btnTerritorio").classList.remove("active"); if (mode === "territorio") setMode("ver"); }
@@ -2943,7 +2947,7 @@ function renderHeat() {
     const k = Math.floor(p.lat / S) + ":" + Math.floor(p.lng / S); cells[k] = (cells[k] || 0) + w;
   });
   const max = Math.max(1, ...Object.values(cells));
-  const col = heatMode === "quemada" ? "#C24E4E" : heatMode === "ventas" ? "#1B2A4A" : "#3A9D6E";
+  const col = heatMode === "quemada" ? "#C24E4E" : heatMode === "ventas" ? "#0F2E7A" : "#3A9D6E";
   Object.keys(cells).forEach(k => {
     const [a, b] = k.split(":").map(Number), v = cells[k];
     L.rectangle([[a * S, b * S], [(a + 1) * S, (b + 1) * S]], { stroke: false, fillColor: col, fillOpacity: 0.15 + 0.55 * (v / max), interactive: true })
@@ -3007,7 +3011,7 @@ function renderEmbudo() {
   const steps = [["Puertas", tot.n], ["Contestaron", tot.contesto], ["Interesados", tot.interes], ["Citas", tot.cita], ["Orientados", tot.orientado], ["Ventas", tot.vendido]];
   const mx = tot.n || 1;
   document.getElementById("embFunnel").innerHTML = steps.map((st, i) => `<div style="display:grid;grid-template-columns:92px 1fr 70px;gap:6px;align-items:center;font-size:12px;margin:3px 0;">
-    <b>${st[0]}</b><div style="background:var(--ice);border-radius:5px;height:12px;overflow:hidden;"><div style="height:100%;width:${(st[1] / mx * 100).toFixed(1)}%;background:${i === steps.length - 1 ? "#3A9D6E" : "#1B2A4A"};min-width:2px;"></div></div>
+    <b>${st[0]}</b><div style="background:var(--ice);border-radius:5px;height:12px;overflow:hidden;"><div style="height:100%;width:${(st[1] / mx * 100).toFixed(1)}%;background:${i === steps.length - 1 ? "#3A9D6E" : "#0F2E7A"};min-width:2px;"></div></div>
     <span style="text-align:right;font-weight:800;">${st[1]}${i ? ` <small style="color:var(--muted);font-weight:600;">${pct(st[1], steps[i - 1][1])}</small>` : ""}</span></div>`).join("");
   let keys = Object.keys(G);
   if (by === "hora") keys.sort((a, b) => G[a].h - G[b].h); else if (by === "dia") keys.sort((a, b) => G[a].d - G[b].d); else keys.sort((a, b) => G[b].vendido - G[a].vendido || G[b].interes - G[a].interes || G[b].n - G[a].n);
