@@ -293,6 +293,23 @@
   @media (max-width:520px){ .mn-how, .mn-st{ grid-template-columns:1fr; } }
   #propuesta{ display:none; }
   #propuesta.capturing{ display:block; position:fixed; left:-12000px; top:0; width:8.5in; }
+
+  .lf-btn{ width:100%; margin:0 0 10px; min-height:44px; background:var(--tint); color:var(--navy); border:1.5px dashed var(--blue); border-radius:12px; font-size:13px; font-weight:800; cursor:pointer; }
+  #lfOverlay{ position:fixed; inset:0; z-index:9998; background:rgba(3,45,151,.78); display:none; align-items:center; justify-content:center; padding:14px; }
+  #lfOverlay.show{ display:flex; }
+  #lfOverlay .box{ background:#fff; color:#0F2E7A; border-radius:20px; padding:18px 16px; max-width:400px; width:100%; max-height:92vh; overflow:auto; font-family:'Montserrat',system-ui,sans-serif; }
+  #lfOverlay h3{ margin:0 0 4px; font-size:18px; font-weight:900; }
+  #lfOverlay p{ margin:0 0 10px; font-size:12.5px; font-weight:600; color:#4A5F94; line-height:1.4; }
+  #lfOverlay .btn{ width:100%; margin-top:8px; }
+  #lfOverlay img.lf-foto{ width:100%; max-height:26vh; object-fit:contain; background:#EEF3FF; border-radius:10px; margin:0 0 10px; cursor:zoom-in; }
+  #lfOverlay img.lf-foto.big{ max-height:none; cursor:zoom-out; }
+  .lf-row{ display:flex; align-items:center; gap:10px; margin:0 0 6px; }
+  .lf-row label{ width:58px; font-size:12.5px; font-weight:800; }
+  .lf-row input{ flex:1; min-width:0; height:42px; border:1.5px solid var(--line); border-radius:10px; padding:0 10px; font-size:16px; font-weight:700; color:#0F2E7A; }
+  .lf-row.dud input{ border-color:#F96B21; background:#FFF3EB; }
+  .lf-row small{ width:62px; font-size:10.5px; font-weight:700; color:#F96B21; }
+  .lf-bar{ height:8px; border-radius:99px; background:#E3EAFB; overflow:hidden; margin:6px 0 4px; }
+  .lf-bar i{ display:block; height:100%; width:0; background:#F96B21; transition:width .2s; }
   #ppOverlay{ position:fixed; inset:0; z-index:9999; background:rgba(3,45,151,.78); display:none; align-items:center; justify-content:center; padding:20px; }
   #ppOverlay.show{ display:flex; }
   #ppOverlay .box{ background:#fff; color:#0F2E7A; border-radius:20px; padding:22px 20px; max-width:360px; width:100%; text-align:center; font-family:'Montserrat',system-ui,sans-serif; }
@@ -355,7 +372,7 @@
 <body>
 
 <header>
-  <div class="eyebrow">Power Solar by Luis Angel</div>
+  <div class="eyebrow">Power Solar</div>
   <h1>Herramienta de <span>orientación</span></h1>
   <p>Power Solar: Oficina Moca</p>
   <div class="cloudbar" id="cloudBar"></div>
@@ -387,6 +404,8 @@
 
         <div id="facturasBlock">
           <div class="field" style="margin:0 0 10px;"><label for="mesInicio">Mes de la primera factura</label><input type="month" id="mesInicio"></div>
+          <button type="button" class="lf-btn" id="lfBtn">📷 Leer factura con la cámara</button>
+          <input type="file" id="lfFile" accept="image/*" style="display:none">
           <div class="monthly-grid" id="monthlyGrid"></div>
         </div>
 
@@ -683,12 +702,14 @@
   </div>
 
   <div class="card">
+    <div class="field"><label for="miNombre">Tus datos en la propuesta (consultor)</label><input type="text" id="miNombre" placeholder="Tu nombre completo" autocomplete="name"></div>
+    <div class="field" style="margin:0 0 14px;"><input type="tel" id="miTel" placeholder="Tu teléfono / WhatsApp" autocomplete="tel"></div>
     <div class="field" style="margin:0;"><label for="referencia">Referencia para guardar (nombre o pueblo)</label><input type="text" id="referencia" placeholder="Ej. Luis - Aguadilla"></div>
   </div>
 
   <div class="cta-close">
     <span class="cta-pill">Orientación gratis</span>
-    <p>Escríbeme: 787-605-8373</p>
+    <p id="ctaTel"></p>
     <small>Estimado según consumo. Producción estimada. Sujeto a aprobación. Precios y promociones pueden cambiar.</small>
     <div class="arc" aria-hidden="true"></div>
   </div>
@@ -703,6 +724,7 @@
 </div>
 
 <div id="propuesta"></div>
+<div id="lfOverlay"><div class="box" id="lfBox"></div></div>
 <div id="ppOverlay"><div class="box"><h3 id="ppTitle">Propuesta lista</h3><p id="ppSub">Compártela o guárdala como PDF.</p><button class="btn btn-primary" id="ppShare" type="button">Compartir PDF</button><button class="btn btn-secondary" id="ppOpen" type="button">Abrir / Descargar</button><button class="btn btn-ghost" id="ppClose" type="button">Cerrar</button></div></div>
 <div class="toast" id="toast"></div>
 
@@ -783,6 +805,249 @@ function refreshMonthLabels(){
 document.getElementById('mesInicio').value = mesInicioDefault();
 document.getElementById('mesInicio').addEventListener('change', ()=>{ refreshMonthLabels(); calcular(); });
 refreshMonthLabels();
+
+// ===== Leer la gráfica "Historial de consumo" de la factura de LUMA con una foto (todo en el teléfono) =====
+// Lector de la gráfica "Historial de consumo" de la factura de LUMA.
+// words: [{t,c,x0,y0,x1,y1}] de una lectura de toda la foto.
+// ocrRegion(x0,y0,x1,y1): async -> words (coordenadas de la foto completa) de un recorte, solo dígitos.
+var LECTOR = (function(){
+  var MESES = {ene:0,jan:0,feb:1,mar:2,abr:3,apr:3,may:4,jun:5,jul:6,ago:7,aug:7,sep:8,set:8,oct:9,nov:10,dic:11,dec:11};
+  function cx(w){ return (w.x0+w.x1)/2; }
+  function cy(w){ return (w.y0+w.y1)/2; }
+  function median(a){ a=a.slice().sort(function(x,y){return x-y;}); return a.length? a[Math.floor(a.length/2)] : 0; }
+  // ¿Es una etiqueta de mes? ("dic", "Oct-25", "nov-26", "nov25"). Devuelve {m, yy|null}
+  function parseMes(t){
+    var s = String(t||'').toLowerCase().replace(/[’'`´.,:;]/g,'').replace(/\s/g,'');
+    var m = /^([a-z0]{3})[-_]?(\d{2})?$/.exec(s);
+    if(!m) return null;
+    var l = m[1].replace(/0/g,'o');
+    if(!(l in MESES)) return null;
+    return { m: MESES[l], yy: m[2] ? parseInt(m[2],10) : null };
+  }
+  async function leer(words, ocrRegion, perfil, prog){
+    // 1) etiquetas de mes
+    var toks = [];
+    words.forEach(function(w){ var p = parseMes(w.t); if(p && w.c>=40) toks.push({x:cx(w), y:cy(w), m:p.m, yy:p.yy, c:w.c}); });
+    if(toks.length < 4) return {error:'No encontré los meses de la gráfica. Toma la foto de la página del "Historial de consumo", derecha y con buena luz.'};
+    // 2) fila de arriba (gráfica de consumo): agrupar por altura
+    toks.sort(function(a,b){return a.y-b.y;});
+    var rows = [], cur = [toks[0]];
+    // el salto entre filas es grande (≈4 veces el ancho de columna); la inclinación de la foto es pequeña
+    var gaps = [];
+    for(var i=1;i<toks.length;i++) gaps.push(toks[i].y - toks[i-1].y);
+    var maxGap = Math.max.apply(null,gaps.concat([0]));
+    var split = maxGap > 150 ? 150 : 1e9;
+    for(var i=1;i<toks.length;i++){ if(toks[i].y - toks[i-1].y > split){ rows.push(cur); cur=[]; } cur.push(toks[i]); }
+    rows.push(cur);
+    var row = rows.filter(function(r){return r.length>=4;})[0];
+    if(!row) return {error:'No pude ubicar la fila de meses.'};
+    row.sort(function(a,b){return a.x-b.x;});
+    // 3) ancho de columna
+    var ds = [];
+    for(var i=1;i<row.length;i++){
+      var step = ((row[i].m - row[i-1].m) % 12 + 12) % 12; if(step===0) step = 12;
+      if(step<=3) ds.push((row[i].x - row[i-1].x)/step);
+    }
+    if(!ds.length) return {error:'No pude medir las columnas de la gráfica.'};
+    var dx = median(ds);
+    // 4) columna de cada etiqueta, relativa a la primera; descartar las que no cuadran con el mes
+    var base = row[0], rel = row.map(function(t){ return Math.round((t.x-base.x)/dx); });
+    var okTok = [];
+    row.forEach(function(t,i){ if((((base.m + rel[i]) - t.m) % 12 + 12) % 12 === 0) okTok.push({t:t, rel:rel[i]}); });
+    // 5) anclar con las etiquetas que traen año (primera y última barra): columnas 0 y 12
+    var yearToks = okTok.filter(function(o){ return o.t.yy!==null; });
+    if(!yearToks.length) return {error:'No encontré los años de la gráfica (ej. "nov-25" y "nov-26"). Intenta otra foto o llena manual.'};
+    var lo = Math.min.apply(null, okTok.map(function(o){return o.rel;})), hi = Math.max.apply(null, okTok.map(function(o){return o.rel;}));
+    var col0rel;
+    var yMax = yearToks.reduce(function(a,o){return o.t.yy>a.t.yy?o:a;}), yMin = yearToks.reduce(function(a,o){return o.t.yy<a.t.yy?o:a;});
+    if(yearToks.length>=2 && yMax.t.yy !== yMin.t.yy){ col0rel = yMin.rel; }       // las dos puntas
+    else {
+      var o = yearToks[0];
+      // una sola punta: ¿es la izquierda o la derecha? la derecha deja ~12 columnas a su izquierda
+      var left = lo < o.rel ? (o.rel - lo) : 0, right = hi - o.rel;
+      col0rel = (left > right) ? o.rel - 12 : o.rel;
+    }
+    var N = 13;
+    var m0 = ((base.m + col0rel) % 12 + 12) % 12;   // mes de la primera barra (= mes de la última)
+    var x0col = base.x + (col0rel - 0) * dx;
+    var yL = median(row.map(function(t){return t.y;}));
+    var slope = 0;
+    if(row.length>=3){ var xs=row.map(function(t){return t.x;}), ys=row.map(function(t){return t.y;}); var n=xs.length, sx=0,sy=0,sxx=0,sxy=0; for(var i=0;i<n;i++){sx+=xs[i];sy+=ys[i];sxx+=xs[i]*xs[i];sxy+=xs[i]*ys[i];} var den=n*sxx-sx*sx; slope = den? (n*sxy-sx*sy)/den : 0; yL = (sy - slope*sx)/n; }
+    var cols = [];
+    for(var i=0;i<N;i++){
+      var x = x0col + i*dx, yRow = yL + slope*x;
+      cols.push({i:i, mes:(m0+i)%12, x:x, yRow:yRow, valor:null, conf:0, dudoso:true});
+    }
+    // año de la última barra
+    var yyUlt = yMax.t.yy;
+    // 6) cifras: primero de la lectura completa, luego se refuerza con un recorte por columna
+    var cand = words.filter(function(w){ return /^\d{1,2},?\d{0,3}$/.test(String(w.t).replace(/\s/g,'')) && String(w.t).replace(/[,\s]/g,'').length<=4; });
+    for(var k=0;k<cols.length;k++){
+      var c = cols[k];
+      if(prog) prog(k+1, cols.length);
+      var a = null;
+      cand.forEach(function(w){
+        if(Math.abs(cx(w)-c.x) <= dx*0.42 && cy(w) < c.yRow - dx*0.2 && cy(w) > c.yRow - dx*4.2){
+          if(!a || w.c > a.c) a = w;
+        }
+      });
+      var pass1 = a ? {v: parseInt(String(a.t).replace(/[,\s]/g,''),10), c:a.c} : null;
+      var rec = null;
+      if(ocrRegion && !(pass1 && pass1.c >= 93)){
+        // ubicar el tope de la barra con el perfil de oscuridad y leer solo el recorte de arriba
+        var tops = [];
+        if(perfil){
+          var pr = await perfil(Math.round(c.x-dx*0.15), Math.round(c.x+dx*0.15), Math.round(c.yRow-dx*4.3), Math.round(c.yRow-dx*0.5));
+          var y0p = Math.round(c.yRow-dx*4.3);
+          var srt = pr.slice().sort(function(a,b){return a-b;}), bg = srt[Math.floor(srt.length*0.9)], mn = srt[0];
+          if(bg-mn > 35){
+            [0.5,0.3].forEach(function(f){
+              var thr = bg - f*(bg-mn), run = 0, top = null;
+              for(var j=pr.length-1;j>=0;j--){
+                if(pr[j] < thr){ run++; top = j; } else { if(run>=6 || top!==null && run>0 && j < top-3) break; if(run<6){ run=0; top=null; } }
+              }
+              if(top!==null && run>=6) tops.push(y0p+top);
+            });
+          }
+        }
+        var wins = [];
+        tops.forEach(function(t){ wins.push([t-dx*0.62, t+dx*0.04]); wins.push([t-dx*0.5, t-dx*0.02]); });
+        if(!wins.length){ for(var yb = c.yRow - dx*0.45; yb > c.yRow - dx*4.1; yb -= dx*0.5) wins.push([yb-dx*0.8, yb]); }
+        for(var q=0;q<wins.length;q++){
+          var rw = await ocrRegion(Math.round(c.x-dx*0.5), Math.round(wins[q][0]), Math.round(c.x+dx*0.5), Math.round(wins[q][1]));
+          rw.forEach(function(w){
+            var s = String(w.t).replace(/[,\s]/g,'');
+            if(/^\d{1,4}$/.test(s) && Math.abs(cx(w)-c.x) <= dx*0.4){
+              if(!rec || w.c > rec.c) rec = {v:parseInt(s,10), c:w.c};
+            }
+          });
+          if(rec && rec.c >= 85) break;
+        }
+      }
+      var pick = null, dud = true;
+      if(pass1 && rec && pass1.v === rec.v){ pick = pass1; dud = Math.max(pass1.c,rec.c) < 70; }
+      else if(pass1 && !rec){ pick = pass1; dud = pass1.c < 85; }
+      else if(rec && !pass1){ pick = rec; dud = true; }
+      else if(pass1 && rec){ pick = (pass1.c >= rec.c) ? pass1 : rec; dud = true; }
+      if(pick){ c.valor = pick.v; c.conf = pick.c; c.dudoso = dud; }
+    }
+    return {cols:cols, dx:dx, anioUlt: yyUlt, mesUlt: m0};
+  }
+  return {leer:leer, parseMes:parseMes};
+})();
+
+
+const LF_CFG = window.LF_CFG || {};
+function lfCargarScript(src){ return new Promise((ok,no)=>{ if(window.Tesseract) return ok(); const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('No se pudo descargar el lector. Revisa tu internet.')); document.head.appendChild(s); }); }
+function lfBox(html){ document.getElementById('lfBox').innerHTML = html; document.getElementById('lfOverlay').classList.add('show'); }
+function lfCerrar(){ document.getElementById('lfOverlay').classList.remove('show'); }
+function lfImagen(file){
+  return new Promise((ok,no)=>{
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = ()=>{
+      const W = Math.min(2000, im.naturalWidth), H = Math.round(im.naturalHeight * W / im.naturalWidth);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const cx2 = cv.getContext('2d', {willReadFrequently:true}); cx2.drawImage(im,0,0,W,H); URL.revokeObjectURL(url);
+      const d = cx2.getImageData(0,0,W,H), px = d.data, G = new Uint8Array(W*H);
+      for(let i=0,j=0;i<px.length;i+=4,j++){ const g = (px[i]*0.299 + px[i+1]*0.587 + px[i+2]*0.114)|0; G[j]=g; px[i]=px[i+1]=px[i+2]=g; }
+      cx2.putImageData(d,0,0);
+      ok({cv, G, W, H});
+    };
+    im.onerror = ()=>no(new Error('No pude abrir esa foto.'));
+    im.src = url;
+  });
+}
+function lfGrisACanvas(arr, w, h){ const cv=document.createElement('canvas'); cv.width=w; cv.height=h; const c=cv.getContext('2d'); const d=c.createImageData(w,h); for(let i=0;i<w*h;i++){ const v=arr[i]; d.data[i*4]=v; d.data[i*4+1]=v; d.data[i*4+2]=v; d.data[i*4+3]=255; } c.putImageData(d,0,0); return cv; }
+function lfRecorte(img, x0,y0,x1,y1, S, modo){
+  x0=Math.max(0,x0|0); y0=Math.max(0,y0|0); x1=Math.min(img.W,x1|0); y1=Math.min(img.H,y1|0);
+  const w=x1-x0, h=y1-y0; if(w<8||h<8) return null;
+  const crop = new Uint8Array(w*h); for(let y=0;y<h;y++) for(let x=0;x<w;x++) crop[y*w+x]=img.G[(y0+y)*img.W+x0+x];
+  const sorted = Uint8Array.from(crop).sort(), dark = sorted[Math.floor(sorted.length*0.03)], mid = sorted[Math.floor(sorted.length*0.6)], light = sorted[Math.floor(sorted.length*0.97)];
+  const thr = modo===1 ? dark+(mid-dark)*0.35 : modo===2 ? dark+(mid-dark)*0.55 : null;
+  const out = new Uint8Array(w*h);
+  for(let i=0;i<out.length;i++){ out[i] = thr===null ? Math.max(0,Math.min(255,(crop[i]-dark)*255/Math.max(1,light-dark))) : (crop[i]<thr?0:255); }
+  const small = lfGrisACanvas(out,w,h);
+  const pad = 30, big = document.createElement('canvas'); big.width=w*S+pad*2; big.height=h*S+pad*2;
+  const c = big.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,big.width,big.height); c.imageSmoothingEnabled=true; c.drawImage(small,pad,pad,w*S,h*S);
+  return {cv:big, x0, y0, S, pad};
+}
+function lfPalabras(r){ const o=[]; (r.data.blocks||[]).forEach(b=>b.paragraphs.forEach(p=>p.lines.forEach(l=>l.words.forEach(wd=>o.push({t:wd.text,c:wd.confidence,x0:wd.bbox.x0,y0:wd.bbox.y0,x1:wd.bbox.x1,y1:wd.bbox.y1}))))); return o; }
+async function lfLeerFoto(file, setEstado){
+  setEstado('Cargando el lector (solo la primera vez, puede tardar)…', 3);
+  await lfCargarScript(LF_CFG.script || 'https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js');
+  const opts = {}; if(LF_CFG.workerPath) opts.workerPath = LF_CFG.workerPath; if(LF_CFG.corePath) opts.corePath = LF_CFG.corePath; if(LF_CFG.langPath){ opts.langPath = LF_CFG.langPath; opts.gzip = true; }
+  const worker = await Tesseract.createWorker('eng', 1, opts);
+  try{
+    setEstado('Preparando la foto…', 12);
+    const img = await lfImagen(file);
+    let words = [];
+    for(let pass=0; pass<2; pass++){
+      setEstado(pass===0 ? 'Leyendo la gráfica…' : 'Leyendo otra vez para estar más seguro…', 18 + pass*17);
+      await worker.setParameters({tessedit_pageseg_mode:'11', tessedit_char_whitelist:''});
+      const src = pass===0 ? img.cv : lfGrisACanvas(lfNormalizar(img.G), img.W, img.H);
+      words = words.concat(lfPalabras(await worker.recognize(src, {}, {blocks:true})));
+    }
+    const region = async (x0,y0,x1,y1)=>{
+      const out = [];
+      for(const modo of [0,1,2]){
+        const r = lfRecorte(img, x0,y0,x1,y1, 4, modo); if(!r) break;
+        await worker.setParameters({tessedit_pageseg_mode:'7', tessedit_char_whitelist:''});
+        const ws = lfPalabras(await worker.recognize(r.cv, {}, {blocks:true}));
+        ws.forEach(q=>out.push({t:q.t, c:q.c, x0:(q.x0-r.pad)/r.S+r.x0, x1:(q.x1-r.pad)/r.S+r.x0, y0:(q.y0-r.pad)/r.S+r.y0, y1:(q.y1-r.pad)/r.S+r.y0}));
+        if(out.some(q=>/^\d{1,4}$/.test(String(q.t).replace(/,/g,'')) && q.c>=85)) break;
+      }
+      return out;
+    };
+    const perfil = async (x0,x1,y0,y1)=>{
+      x0=Math.max(0,x0); y0=Math.max(0,y0); x1=Math.min(img.W,x1); y1=Math.min(img.H,y1);
+      const o=[]; for(let y=y0;y<y1;y++){ let s=0; for(let x=x0;x<x1;x++) s+=img.G[y*img.W+x]; o.push(s/Math.max(1,x1-x0)); } return o;
+    };
+    const res = await LECTOR.leer(words, region, perfil, (k,n)=>setEstado('Leyendo las cifras ('+k+' de '+n+')…', 38 + Math.round(60*k/n)));
+    res.foto = img.cv.toDataURL('image/jpeg', 0.6);
+    return res;
+  } finally { try{ await worker.terminate(); }catch(e){} }
+}
+function lfNormalizar(G){ const s=Uint8Array.from(G).sort(), lo=s[Math.floor(s.length*0.01)], hi=s[Math.floor(s.length*0.99)], o=new Uint8Array(G.length); for(let i=0;i<G.length;i++) o[i]=Math.max(0,Math.min(255,(G[i]-lo)*255/Math.max(1,hi-lo))); return o; }
+function lfMostrarProgreso(txt, pct){
+  lfBox('<h3>Leyendo la factura…</h3><p id="lfTxt">'+esc(txt)+'</p><div class="lf-bar"><i id="lfPct" style="width:'+pct+'%"></i></div><p style="margin-top:8px">La foto se lee aquí en tu teléfono. No se sube a ningún sitio.</p>');
+}
+function lfEstado(txt, pct){ const t=document.getElementById('lfTxt'), p=document.getElementById('lfPct'); if(t) t.textContent=txt; if(p) p.style.width=pct+'%'; }
+function lfRevision(res){
+  // las 12 facturas más recientes = columnas 1..12 (la columna 0 es la del año anterior, mismo mes)
+  const cols = res.cols.slice(1);
+  const endIdx = (2000+res.anioUlt)*12 + res.mesUlt, st = endIdx-11, mi = Math.floor(st/12)+'-'+String(st%12+1).padStart(2,'0');
+  const vals = cols.map(c=>c.valor);
+  const pos = vals.filter(v=>v>0).sort((a,b)=>a-b), med = pos.length ? pos[Math.floor(pos.length/2)] : 0;
+  const L = []; for(let i=0;i<12;i++){ const m=(st+i)%12, y=Math.floor((st+i)/12); L.push(MES_ABR[m]+" '"+String(y).slice(2)); }
+  let html = '<h3>Revisa las cifras</h3><p>Compara cada cifra con la foto antes de usarla. Las que están en naranja son las más dudosas, pero revisa todas.</p><img class="lf-foto" id="lfFoto" src="'+res.foto+'" alt="Foto de la factura">';
+  cols.forEach((c,i)=>{
+    const v = c.valor, raro = (v===null) || c.dudoso || v===0 || (med && (v < med*0.35 || v > med*2.6));
+    html += '<div class="lf-row'+(raro?' dud':'')+'"><label>'+L[i]+'</label><input type="number" inputmode="numeric" class="lfIn" value="'+(v===null?'':v)+'" placeholder="kWh"><small>'+(v===null?'no se leyó':(raro?'revisa':''))+'</small></div>';
+  });
+  html += '<button class="btn btn-primary" id="lfUsar" type="button">Usar estas cifras</button><button class="btn btn-ghost" id="lfCancel" type="button">Cancelar</button>';
+  lfBox(html);
+  document.getElementById('lfFoto').addEventListener('click', e=>e.target.classList.toggle('big'));
+  document.getElementById('lfCancel').addEventListener('click', lfCerrar);
+  document.getElementById('lfUsar').addEventListener('click', ()=>{
+    const ins = Array.from(document.querySelectorAll('#lfBox .lfIn'));
+    document.getElementById('mesInicio').value = mi;
+    refreshMonthLabels();
+    document.querySelectorAll('.monthInput').forEach((inp,i)=>{ inp.value = ins[i].value; });
+    calcular(); lfCerrar(); showToast('Cifras cargadas. Verifica el mes de inicio.');
+  });
+}
+document.getElementById('lfBtn').addEventListener('click', ()=>document.getElementById('lfFile').click());
+document.getElementById('lfFile').addEventListener('change', async (e)=>{
+  const f = e.target.files && e.target.files[0]; e.target.value=''; if(!f) return;
+  lfMostrarProgreso('Preparando…', 2);
+  try{
+    const res = await lfLeerFoto(f, lfEstado);
+    if(res.error){ lfBox('<h3>No pude leer la gráfica</h3><p>'+esc(res.error)+'</p><button class="btn btn-ghost" id="lfCancel2" type="button">Cerrar (lo lleno a mano)</button>'); document.getElementById('lfCancel2').addEventListener('click', lfCerrar); return; }
+    lfRevision(res);
+  }catch(err){
+    lfBox('<h3>No pude leer la foto</h3><p>'+esc(err.message||String(err))+'</p><button class="btn btn-ghost" id="lfCancel2" type="button">Cerrar (lo lleno a mano)</button>'); document.getElementById('lfCancel2').addEventListener('click', lfCerrar);
+  }
+});
 
 let llevaBateria = true;
 let tieneSistemaExistente = false;
@@ -917,6 +1182,46 @@ function renderCloudBar(){
     document.getElementById('cloudIn').onclick = ()=>window.__fb.signIn().catch(()=>{});
   }
 }
+
+// ---------- Datos del consultor (salen en el pie de la propuesta) ----------
+function miPerfil(){
+  const n = (document.getElementById('miNombre')||{}).value || '', t = (document.getElementById('miTel')||{}).value || '';
+  return { nombre: n.trim(), tel: t.trim() };
+}
+function miPerfilGuardar(){
+  try{ localStorage.setItem('miPerfil', JSON.stringify(miPerfil())); }catch(e){}
+  const p = miPerfil(), el = document.getElementById('ctaTel');
+  if(el) el.textContent = p.tel ? 'Escríbeme: ' + p.tel : '';
+}
+(function(){
+  try{ const g = JSON.parse(localStorage.getItem('miPerfil')||'{}'); document.getElementById('miNombre').value = g.nombre||''; document.getElementById('miTel').value = g.tel||''; }catch(e){}
+  ['miNombre','miTel'].forEach(id=>document.getElementById(id).addEventListener('input', miPerfilGuardar));
+  miPerfilGuardar();
+})();
+// Lee una vez un dato de Firebase (null si no hay permiso o tarda demasiado)
+function fbUna(path){
+  return new Promise(res=>{
+    let done=false, unsub=null; const fin=v=>{ if(done) return; done=true; try{ unsub && unsub(); }catch(e){} res(v); };
+    setTimeout(()=>fin(null), 7000);
+    try{ unsub = window.__fb.onValue(window.__fb.ref(window.__fb.db, path), s=>fin(s.val()), ()=>fin(null)); if(done){ try{unsub();}catch(e){} } }catch(e){ fin(null); }
+  });
+}
+// Con la sesión iniciada, trae tu nombre y teléfono del equipo (people/{id}) y llena lo que esté vacío
+async function cloudPerfil(user){
+  try{
+    const key = String(user.email||'').toLowerCase().replace(/\./g,',');
+    const pid = await fbUna('leadsapp/access/' + key); if(!pid) return;
+    const per = await fbUna('leadsapp/people/' + pid); if(!per) return;
+    const n = document.getElementById('miNombre'), t = document.getElementById('miTel');
+    // si en este teléfono entró otra persona antes, no arrastrar sus datos
+    let prev = ''; try{ prev = localStorage.getItem('miPerfilEmail') || ''; }catch(e){}
+    if(prev && prev !== key){ n.value = ''; t.value = ''; }
+    try{ localStorage.setItem('miPerfilEmail', key); }catch(e){}
+    if(!n.value.trim() && per.name) n.value = per.name;
+    if(!t.value.trim() && per.tel) t.value = per.tel;
+    miPerfilGuardar();
+  }catch(e){ console.warn('perfil', e); }
+}
 async function cloudAttach(){
   renderCloudBar();
   if(!FB_HOST_OK || !window.__fbReady) return;
@@ -925,6 +1230,7 @@ async function cloudAttach(){
     cloud.user = user; cloud.data = {};
     renderCloudBar();
     if(!user) return;
+    cloudPerfil(user);
     const r = window.__fb.ref(window.__fb.db, `orientaciones/${user.uid}`);
     cloud.unsub = window.__fb.onValue(r, snap=>{
       cloud.data = snap.val() || {};
@@ -1781,7 +2087,7 @@ function generarPropuestaInner(modo){
   const sistemaTxt = `${paneles} placas Tesla 420W (${kw} kW)` + (nBat ? ` + ${nBat} ${nBat===1?'batería Tesla Powerwall 3':'baterías Tesla Powerwall 3'}` : '');
   const pagoTxt = sis.real ? fmtMoney2(pago) : fmtMoney(Math.round(pago));
   const nombre = ref ? esc(ref) : 'tu hogar';
-  const foot = `<div class="pp-foot"><div><b>Luis Ángel López · Consultor Power Solar</b><br>Escríbeme: 787-605-8373 · @powersolarbyluisangel<small>Estimado según consumo. Producción estimada. Pagos sujetos a aprobación y visita técnica. Precios y promociones pueden cambiar; confirma su vigencia conmigo.</small></div><span class="pp-pill">Orientación gratis</span></div>`;
+  const foot = `<div class="pp-foot"><div><b>${esc(miPerfil().nombre ? miPerfil().nombre + ' · ' : '')}Consultor Power Solar</b>${miPerfil().tel ? '<br>Escríbeme: ' + esc(miPerfil().tel) : ''}<small>Estimado según consumo. Producción estimada. Pagos sujetos a aprobación y visita técnica. Precios y promociones pueden cambiar; confirma su vigencia conmigo.</small></div><span class="pp-pill">Orientación gratis</span></div>`;
   document.getElementById('propuesta').innerHTML = `
   <div class="pp-page">
     <div class="pp-head"><img src="${LOGO_PS}" alt="Power Solar"><div class="k">Propuesta personalizada</div><h1>Tu plan solar,<br><span>${nombre}</span></h1><div class="d">${esc(hoy)}</div></div>
