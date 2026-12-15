@@ -44,4 +44,8 @@ _me = f"root.child('leadsapp/access/' + {K}).val()"
 _member = f"(auth != null && auth.token.email_verified == true && ({_me} != null || auth.token.email.toLowerCase() == '{ADMIN}'))"
 _own = f"auth.uid == $uid && {_member}"
 ORIENT = {"$uid": {".read": _own, ".write": _own}}
-print(json.dumps({"rules": {".read": False, ".write": False, "leadsapp": build("leadsapp"), "prueba": build("prueba"), "orientaciones": ORIENT}}, indent=2))
+# Calculadora EcoFlow (public/ecoflow): el catálogo de precios lo lee cualquiera (la página abre sin login) y solo el admin lo cambia.
+# Los estimados guardados son de cada persona, igual que las orientaciones.
+_admin = f"(auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == '{ADMIN}' || root.child('leadsapp/admins/' + {K}).val() == true))"
+ECO = {"catalogo": {".read": True, ".write": _admin}, "estimados": {"$uid": {".read": _own, ".write": _own}}}
+print(json.dumps({"rules": {".read": False, ".write": False, "leadsapp": build("leadsapp"), "prueba": build("prueba"), "orientaciones": ORIENT, "ecoflow": ECO}}, indent=2))

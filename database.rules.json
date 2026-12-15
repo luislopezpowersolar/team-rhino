@@ -175,6 +175,18 @@
         ".read": "auth.uid == $uid && (auth != null && auth.token.email_verified == true && (root.child('leadsapp/access/' + auth.token.email.toLowerCase().replace('.', ',')).val() != null || auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com'))",
         ".write": "auth.uid == $uid && (auth != null && auth.token.email_verified == true && (root.child('leadsapp/access/' + auth.token.email.toLowerCase().replace('.', ',')).val() != null || auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com'))"
       }
+    },
+    "ecoflow": {
+      "catalogo": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified == true && (auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com' || root.child('leadsapp/admins/' + auth.token.email.toLowerCase().replace('.', ',')).val() == true))"
+      },
+      "estimados": {
+        "$uid": {
+          ".read": "auth.uid == $uid && (auth != null && auth.token.email_verified == true && (root.child('leadsapp/access/' + auth.token.email.toLowerCase().replace('.', ',')).val() != null || auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com'))",
+          ".write": "auth.uid == $uid && (auth != null && auth.token.email_verified == true && (root.child('leadsapp/access/' + auth.token.email.toLowerCase().replace('.', ',')).val() != null || auth.token.email.toLowerCase() == 'luislopezpowersolar@gmail.com'))"
+        }
+      }
     }
   }
 }
