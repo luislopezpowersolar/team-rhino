@@ -132,6 +132,15 @@
   .mini .mh small{ display:block; color:var(--muted); font-weight:700; }
   .legend{ display:flex; gap:12px; flex-wrap:wrap; font-size:11px; font-weight:700; color:var(--muted); margin:4px 0 8px; }
   .legend span{ display:inline-flex; align-items:center; gap:5px; }
+  .cov{ height:16px; border-radius:999px; background:#E4E9F5; overflow:hidden; display:flex; margin-top:10px; }
+  .cov i{ display:block; height:100%; background:linear-gradient(90deg,#F96B21,#FF9A5A); }
+  .cov-txt{ font-size:14px; font-weight:800; margin-top:8px; line-height:1.35; }
+  .cov-txt span{ color:var(--orange-d); }
+  .cov-sub{ font-size:12.5px; font-weight:700; color:var(--muted); margin-top:3px; }
+  .solo{ background:var(--tint); border-radius:12px; padding:10px 12px; font-size:12.5px; font-weight:700; color:var(--navy); margin-top:10px; }
+  .pp-cov{ height:12px; border-radius:6px; background:#E4E9F5; overflow:hidden; margin-top:8px; }
+  .pp-cov i{ display:block; height:100%; background:#F96B21; }
+  .pp-aviso{ background:#FFF4DB; color:#7A5300; border-radius:10px; padding:9px 12px; font-size:10px; font-weight:700; line-height:1.45; margin-top:10px; }
   .vig{ font-size:11px; font-weight:700; color:var(--muted); margin-top:8px; }
 
   .toast{ position:fixed; top:16px; left:50%; transform:translateX(-50%); background:var(--navy); color:var(--white); padding:12px 22px; border-radius:999px; font-size:13.5px; font-weight:700; z-index:300; opacity:0; transition:opacity .25s, top .25s; pointer-events:none; box-shadow:0 8px 20px rgba(3,45,151,.4); max-width:92vw; text-align:center; }
@@ -207,8 +216,28 @@
       <div class="field"><label for="cliNombre">Nombre</label><input type="text" id="cliNombre" autocomplete="off" placeholder="Opcional"></div>
       <div class="field"><label for="cliPueblo">Pueblo</label><input type="text" id="cliPueblo" autocomplete="off" placeholder="Opcional"></div>
     </div>
+    <div class="field" style="margin:4px 0 0"><label>¿Cómo quieres calcular?</label>
+      <div class="chip-line" id="modoChips"></div>
+    </div>
   </div>
 
+  <div id="secFactura" hidden>
+  <div class="card">
+    <h2>Consumo de LUMA</h2>
+    <div class="field"><label for="fKwh">kWh al mes (sale en la factura de LUMA)</label><input type="number" id="fKwh" inputmode="numeric" placeholder="Ej. 270"></div>
+    <div class="field"><label>¿Qué parte de la casa va en el panel?</label><div class="chip-line" id="fParte"></div></div>
+    <div class="field"><label>¿Cuánta luz usan de día?</label><div class="chip-line" id="fDia"></div>
+      <p class="hint" id="fDiaHint"></p></div>
+  </div>
+  <div class="card">
+    <h2>Lo que cubre cada Huracán Kit</h2>
+    <div id="kitsFactura"></div>
+    <div class="warn-box" id="avisoFactura"></div>
+    <div class="vig" id="vigF"></div>
+  </div>
+  </div>
+
+  <div id="secEnseres">
   <div class="card">
     <h2>¿Qué quiere prender?</h2>
     <div class="profiles" id="profiles"></div>
@@ -265,6 +294,7 @@
       <div id="all"></div>
     </details>
     <div class="vig" id="vig"></div>
+  </div>
   </div>
 
   <div class="card">
@@ -445,7 +475,12 @@ const HORAS = [12, 24, 48, 72];
 const CONEX = [ {k:'directo', n:'Enchufado directo'}, {k:'transfer', n:'Transfer manual'}, {k:'panel', n:'Panel inteligente'} ];
 
 // ================== Estado ==================
-function nuevoEstado(){ return { id:null, cliente:'', pueblo:'', items:[], horas:24, conexion:'directo', port:'', portCant:1 }; }
+function nuevoEstado(){ return { id:null, cliente:'', pueblo:'', modo:'enseres', items:[], horas:24, conexion:'directo', port:'', portCant:1, kwhMes:'', parte:'toda', usoDia:'normal' }; }
+const MODOS = [ {k:'enseres', n:'Por enseres'}, {k:'factura', n:'Por factura LUMA'} ];
+// Modo factura: parte del consumo que va en el panel y parte que se usa de día (el resto es de noche)
+const PARTE = { toda:{ n:'Toda la casa', f:1 }, esencial:{ n:'Lo esencial', f:.6 } };
+const USO_DIA = { poco:{ n:'Poco', f:.30, h:'Trabajan fuera: casi todo el consumo es de noche.' }, normal:{ n:'Normal', f:.40, h:'Un 40% del consumo es de día.' }, mucho:{ n:'Mucho', f:.55, h:'Están en casa de día (retirados, trabajan desde la casa).' } };
+const AVISO_FACTURA = 'El Huracán Kit no usa medición neta: la energía que sobra no se acredita. Solo se aprovecha lo que la casa usa de día y lo que cabe en la batería para la noche, en los circuitos conectados al panel. Este estimado no garantiza una reducción en la factura de LUMA.';
 let st = nuevoEstado();
 
 // ================== Utilidades ==================
@@ -670,8 +705,65 @@ function render(){
       <div class="mn">${esc(o.titulo)}<small>${o.malo.length ? esc(o.malo[0]) : esc(o.lineas.join(' · ') || fmtKwh(o.wh))}</small></div>
       <div class="mh">${st.items.length ? fmtDur(o.hCon) : fmtKwh(o.wh)}<small>${fmtMoney(o.reg)} · cash ${fmtMoney(o.cash)}</small></div>
     </div>`).join('');
+  renderFactura();
   $('vig').textContent = '💲 ' + CAT.vigencia + (catFuente === 'nube' ? ' · al día desde la nube' : ' · guardada en la página') + '. Confirma la vigencia antes de dárselos al cliente.';
   guardarBorrador();
+}
+
+// ================== Modo factura LUMA ==================
+function calcFactura(){
+  const kwh = Math.max(0, num(st.kwhMes, 0));
+  const d = kwh / 30;                                   // kWh al día
+  const dPanel = d * PARTE[st.parte].f;                 // lo que pasa por el panel
+  const fDia = USO_DIA[st.usoDia].f;
+  const kits = [];
+  Object.keys(CAT.kits).forEach(k=>{
+    const kt = CAT.kits[k]; if(!kt.disponible) return;
+    const m = CAT.modelos[kt.modelo]; if(!m) return;
+    const wh = kt.modelo === 'dpu' ? m.whBat : m.wh;
+    const util = wh * CAT.ef / 1000;                     // kWh que se pueden usar
+    const prod = kt.placasW * CAT.solHoras * CAT.solRend / 1000; // kWh de sol al día
+    const o = { id:k, titulo:kt.nombre, lineas:[m.nombre + ' + ' + kt.placasTxt + ' + ' + (CAT.conexiones[kt.panel]||{}).nombre + ' + instalación'],
+      reg:kt.reg, cash:kt.cash, fin: kt.reg <= CAT.limiteFin, wh, prodMes: prod*30, cubre: kt.panel === 'shp2' };
+    const promW = dPanel / 24 * 1000;
+    o.horas = promW > 0 ? util * 1000 / promW : Infinity;
+    if(o.cubre){
+      const dia = Math.min(prod, dPanel * fDia);
+      const guardado = Math.min(prod - dia, util, dPanel * (1 - fDia));
+      o.cubMes = Math.round(Math.min(kwh, (dia + guardado) * 30));
+      o.restMes = Math.max(0, Math.round(kwh) - o.cubMes);
+      o.pct = kwh > 0 ? o.cubMes / kwh * 100 : 0;
+    }
+    kits.push(o);
+  });
+  return { kwh, kits };
+}
+const kwhTxt = (x)=> Math.round(x).toLocaleString('en-US') + ' kWh';
+function renderFactura(){
+  $('modoChips').innerHTML = MODOS.map(m=>`<button type="button" class="bt-chip${st.modo===m.k?' active':''}" data-modo="${m.k}">${esc(m.n)}</button>`).join('');
+  $('secFactura').hidden = st.modo !== 'factura';
+  $('secEnseres').hidden = st.modo === 'factura';
+  $('fParte').innerHTML = Object.keys(PARTE).map(k=>`<button type="button" class="bt-chip${st.parte===k?' active':''}" data-parte="${k}">${esc(PARTE[k].n)}</button>`).join('');
+  $('fDia').innerHTML = Object.keys(USO_DIA).map(k=>`<button type="button" class="bt-chip${st.usoDia===k?' active':''}" data-dia="${k}">${esc(USO_DIA[k].n)}</button>`).join('');
+  $('fDiaHint').textContent = USO_DIA[st.usoDia].h + (st.parte === 'esencial' ? ' Con "lo esencial" se cuenta un 60% del consumo de la casa.' : '');
+  $('avisoFactura').textContent = AVISO_FACTURA;
+  $('vigF').textContent = '💲 ' + CAT.vigencia + '. Confirma la vigencia antes de dárselos al cliente.';
+  const f = calcFactura();
+  if(!f.kwh){ $('kitsFactura').innerHTML = '<div class="empty">Escribe los kWh al mes de la factura de LUMA.</div>'; return; }
+  $('kitsFactura').innerHTML = f.kits.map(o=>`<div class="opt">
+    <div class="t">${esc(o.titulo)}</div>
+    <div class="d">${esc(o.lineas.join(' · '))}</div>
+    ${o.cubre ? `<div class="cov"><i style="width:${Math.min(100, o.pct).toFixed(1)}%"></i></div>
+      <div class="cov-txt">Cubre unos <span>${kwhTxt(o.cubMes)}</span> de tus ${kwhTxt(f.kwh)} al mes (${Math.round(o.pct)}%)</div>
+      <div class="cov-sub">Los otros ${kwhTxt(o.restMes)} los sigues pagando a LUMA.</div>`
+    : `<div class="solo">Solo respaldo: con el Smart Home Panel 1 no se calcula lo que cubre de la factura.</div>`}
+    <div class="nums">
+      <div class="n"><b>${kwhTxt(o.prodMes)}</b><span>Produce el sol al mes</span></div>
+      <div class="n"><b>${fmtDur(o.horas)}</b><span>En un apagón, con tu consumo promedio</span></div>
+    </div>
+    <div class="price"><div><div class="reg">${fmtMoney(o.reg)}</div><div class="cash">Cash: ${fmtMoney(o.cash)}</div></div>
+      <span class="fin ${o.fin?'si':'no'}">${o.fin ? 'Financiable hasta ' + fmtMoney(CAT.limiteFin) : 'Solo cash o combinado'}</span></div>
+  </div>`).join('');
 }
 
 // ================== Eventos ==================
@@ -691,6 +783,9 @@ document.addEventListener('click', ev=>{
   }
   if(b.dataset.add){ addItem(b.dataset.add, 1); renderItems(); render(); showToast('Añadido: ' + ENS_BY[b.dataset.add].n, 1200); return; }
   if(b.dataset.h){ st.horas = +b.dataset.h; renderChips(); render(); return; }
+  if(b.dataset.modo){ st.modo = b.dataset.modo; render(); return; }
+  if(b.dataset.parte){ st.parte = b.dataset.parte; render(); return; }
+  if(b.dataset.dia){ st.usoDia = b.dataset.dia; render(); return; }
   if(b.dataset.c){ st.conexion = b.dataset.c; renderChips(); render(); return; }
   if(b.hasAttribute('data-close')){ b.closest('.modal-bg').classList.remove('show'); return; }
   const row = b.closest('.item');
@@ -721,6 +816,7 @@ $('portSel').addEventListener('change', e=>{ st.port = e.target.value; renderChi
 $('portCant').addEventListener('change', e=>{ st.portCant = +e.target.value; render(); });
 $('cliNombre').addEventListener('input', e=>{ st.cliente = e.target.value; guardarBorrador(); });
 $('cliPueblo').addEventListener('input', e=>{ st.pueblo = e.target.value; guardarBorrador(); });
+$('fKwh').addEventListener('input', e=>{ st.kwhMes = e.target.value; render(); });
 
 // Datos del consultor (mismo dato que usa /orientacion en este teléfono)
 function miPerfil(){ return { nombre: $('miNombre').value.trim(), tel: $('miTel').value.trim() }; }
@@ -728,11 +824,13 @@ try{ const p = JSON.parse(localStorage.getItem('miPerfil') || '{}'); $('miNombre
 ['miNombre','miTel'].forEach(id=>$(id).addEventListener('input', ()=>{ try{ localStorage.setItem('miPerfil', JSON.stringify(miPerfil())); }catch(e){} }));
 
 // ================== Borrador, guardar y abrir ==================
+function hayDatos(){ return st.modo === 'factura' ? num(st.kwhMes, 0) > 0 : st.items.length > 0; }
+const FALTA = ()=> st.modo === 'factura' ? 'Escribe los kWh de la factura primero' : 'Añade enseres primero';
 function guardarBorrador(){ try{ localStorage.setItem('ecoBorrador', JSON.stringify(st)); }catch(e){} }
 function cargarEstado(s){
   st = Object.assign(nuevoEstado(), s || {});
   st.items = (st.items || []).map(it=>Object.assign({ c:1, u:1, m:1, s:true, h:1 }, it));
-  $('cliNombre').value = st.cliente || ''; $('cliPueblo').value = st.pueblo || '';
+  $('cliNombre').value = st.cliente || ''; $('cliPueblo').value = st.pueblo || ''; $('fKwh').value = st.kwhMes || '';
   renderChips(); renderItems(); render();
 }
 const cloud = { user:null, data:{}, unsub:null, admin:false };
@@ -744,10 +842,10 @@ function listaGuardados(){
   return Object.keys(m).map(id=>Object.assign({ id }, m[id])).sort((a,b)=>(b.ts||0)-(a.ts||0));
 }
 $('btnSave').addEventListener('click', async ()=>{
-  if(!st.items.length){ showToast('Añade enseres primero'); return; }
+  if(!hayDatos()){ showToast(FALTA()); return; }
   if(!st.id) st.id = Date.now().toString(36);
   const rec = ultimo && ultimo.r.rec;
-  const data = JSON.stringify({ ts:Date.now(), cliente:st.cliente, pueblo:st.pueblo, rec: rec ? rec.titulo : '', st });
+  const data = JSON.stringify({ ts:Date.now(), cliente:st.cliente, pueblo:st.pueblo, rec: st.modo === 'factura' ? 'Por factura · ' + Math.round(num(st.kwhMes,0)) + ' kWh/mes' : (rec ? rec.titulo : ''), st });
   try{ localStorage.setItem('eco:' + st.id, data); }catch(e){ showToast('No se pudo guardar en este teléfono'); return; }
   if(cloud.user && window.__fb){
     try{ await window.__fb.set(window.__fb.ref(window.__fb.db, `ecoflow/estimados/${cloud.user.uid}/${st.id}`), data); showToast('Guardado en la nube ☁️'); }
@@ -773,10 +871,27 @@ $('savedList').addEventListener('click', async ev=>{
     delete cloud.data[id]; renderGuardados();
   }
 });
-$('btnNew').addEventListener('click', ()=>{ if(st.items.length && !confirm('¿Empezar un estimado nuevo? Lo que no guardaste se pierde.')) return; cargarEstado(nuevoEstado()); window.scrollTo({top:0, behavior:'smooth'}); });
+$('btnNew').addEventListener('click', ()=>{ if(hayDatos() && !confirm('¿Empezar un estimado nuevo? Lo que no guardaste se pierde.')) return; cargarEstado(nuevoEstado()); window.scrollTo({top:0, behavior:'smooth'}); });
 
 // ================== WhatsApp ==================
+function textoFactura(){
+  const f = calcFactura(), yo = miPerfil(), L = [];
+  L.push('☀️ *Huracán Kit · Power Solar*');
+  if(st.cliente) L.push('Cliente: ' + st.cliente + (st.pueblo ? ' (' + st.pueblo + ')' : ''));
+  L.push('Tu consumo: ' + kwhTxt(f.kwh) + ' al mes' + (st.parte === 'esencial' ? ' (en el panel va lo esencial)' : ''));
+  f.kits.forEach(o=>{
+    L.push('', '*' + o.titulo + '*');
+    if(o.cubre) L.push('Cubre unos ' + kwhTxt(o.cubMes) + ' al mes (' + Math.round(o.pct) + '%). Los otros ' + kwhTxt(o.restMes) + ' los sigues pagando a LUMA.');
+    else L.push('Solo respaldo.');
+    L.push('En un apagón: ' + fmtDur(o.horas) + ' con tu consumo promedio');
+    L.push('Precio: ' + fmtMoney(o.reg) + ' financiado · ' + fmtMoney(o.cash) + ' cash');
+  });
+  L.push('', AVISO_FACTURA, 'Estimado de orientación, no es una cotización oficial. Precios sujetos a vigencia.');
+  if(yo.nombre || yo.tel) L.push('— ' + [yo.nombre, yo.tel].filter(Boolean).join(' · ') + ' · Power Solar');
+  return L.join('\n');
+}
 function textoResumen(){
+  if(st.modo === 'factura') return textoFactura();
   const { nd, r } = ultimo, yo = miPerfil(), L = [];
   L.push('🔋 *Estimado EcoFlow · Power Solar*');
   if(st.cliente) L.push('Cliente: ' + st.cliente + (st.pueblo ? ' (' + st.pueblo + ')' : ''));
@@ -794,7 +909,7 @@ function textoResumen(){
   return L.join('\n');
 }
 $('btnWa').addEventListener('click', ()=>{
-  if(!st.items.length){ showToast('Añade enseres primero'); return; }
+  if(!hayDatos()){ showToast(FALTA()); return; }
   window.open('https://wa.me/?text=' + encodeURIComponent(textoResumen()), '_blank', 'noopener');
 });
 
@@ -813,8 +928,17 @@ function ppFoot(){
   const yo = miPerfil();
   return `<div class="pp-foot"><div><b>${esc(yo.nombre || 'Power Solar')}</b>${yo.tel ? ' · ' + esc(yo.tel) : ''}<small>Estimado de orientación, no es una cotización oficial. Duraciones aproximadas: dependen de la marca, la edad y el uso de cada enser. Precios de la ${esc(CAT.vigencia.toLowerCase())}, sujetos a vigencia y aprobación de crédito.</small></div><div style="text-align:right">787.331.1000<br>powersolarpr.com</div></div>`;
 }
+function ppFactura(hoy){
+  const f = calcFactura();
+  const head = `<div class="pp-head"><img src="${LOGO_PS}" alt="Power Solar"><div class="k">Huracán Kit · EcoFlow</div><h1>Lo que cubre <span>el sol</span></h1><div class="dd">${esc(st.cliente || 'Tu hogar')}${st.pueblo ? '<br>' + esc(st.pueblo) : ''}<br>${esc(hoy)}</div></div>`;
+  const need = `<div class="pp-need"><div><b>${kwhTxt(f.kwh)}</b><span>Tu consumo al mes</span></div><div><b>${esc(PARTE[st.parte].n)}</b><span>En el panel</span></div><div><b>${esc(USO_DIA[st.usoDia].n)}</b><span>Uso de día</span></div><div><b>${fmtW(f.kwh/30*PARTE[st.parte].f/24*1000)}</b><span>Consumo promedio</span></div></div>`;
+  const kits = f.kits.map(o=>`<div class="pp-opt up"><div class="tt">${esc(o.titulo)}</div><div class="ds">${esc(o.lineas.join(' · '))}</div>
+    ${o.cubre ? `<div class="pp-cov"><i style="width:${Math.min(100,o.pct).toFixed(1)}%"></i></div><div class="ds" style="color:#0F2E7A;font-weight:800;font-size:12px;margin-top:6px">Cubre unos ${kwhTxt(o.cubMes)} de tus ${kwhTxt(f.kwh)} al mes (${Math.round(o.pct)}%). Los otros ${kwhTxt(o.restMes)} los sigues pagando a LUMA.</div>` : `<div class="ds" style="margin-top:6px;font-weight:800">Solo respaldo.</div>`}
+    <div class="gr"><div><b>${kwhTxt(o.prodMes)}</b><span>Produce el sol al mes</span></div><div><b>${fmtDur(o.horas)}</b><span>En un apagón</span></div><div><b>${fmtMoney(o.reg)}</b><span>Financiado${o.fin ? '' : ' (pasa de ' + fmtMoney(CAT.limiteFin) + ')'}</span></div><div><b>${fmtMoney(o.cash)}</b><span>Cash</span></div></div></div>`).join('');
+  return `<div class="pp-page">${head}<div class="pp-body"><div class="pp-sec">Tu consumo</div>${need}<div class="pp-sec">Los Huracán Kits</div>${kits}<div class="pp-aviso">${esc(AVISO_FACTURA)}</div></div>${ppFoot()}</div>`;
+}
 $('btnPdf').addEventListener('click', async ()=>{
-  if(!st.items.length){ showToast('Añade enseres primero'); return; }
+  if(!hayDatos()){ showToast(FALTA()); return; }
   const { nd, r } = ultimo;
   const hoy = new Date().toLocaleDateString('es-PR', { day:'numeric', month:'long', year:'numeric' });
   const head = `<div class="pp-head"><img src="${LOGO_PS}" alt="Power Solar"><div class="k">Respaldo para apagones · EcoFlow</div><h1>Tu batería <span>ideal</span></h1><div class="dd">${esc(st.cliente || 'Tu hogar')}${st.pueblo ? '<br>' + esc(st.pueblo) : ''}<br>${esc(hoy)}</div></div>`;
@@ -827,8 +951,9 @@ $('btnPdf').addEventListener('click', async ()=>{
   for(let i=0; i<resto.length; i+=30){
     html += `<div class="pp-page">${head}<div class="pp-body"><div class="pp-sec">Tus enseres (continuación)</div>${ppTabla(resto.slice(i, i+30))}</div>${ppFoot()}</div>`;
   }
+  if(st.modo === 'factura') html = ppFactura(hoy);
   $('propuesta').innerHTML = html;
-  const nombre = 'Estimado EcoFlow' + (st.cliente ? ' - ' + st.cliente.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ.-]/g,'').trim() : '') + '.pdf';
+  const nombre = (st.modo === 'factura' ? 'Huracan Kit' : 'Estimado EcoFlow') + (st.cliente ? ' - ' + st.cliente.replace(/[^\w\sáéíóúñÁÉÍÓÚÑ.-]/g,'').trim() : '') + '.pdf';
   if(!(window.html2canvas && window.jspdf)){ showToast('Sin conexión: usa Imprimir del navegador'); return; }
   showToast('Generando PDF…');
   try{
