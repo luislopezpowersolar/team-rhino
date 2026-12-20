@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Team Rhino · Calendario",
+  "short_name": "Calendario",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "es",
+  "background_color": "#1361E4",
+  "theme_color": "#0738A9",
+  "icons": [
+    {
+      "src": "/icons/calendario-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/calendario-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/calendario-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

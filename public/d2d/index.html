@@ -254,6 +254,12 @@
     #routeBar.compact { flex-direction:row; align-items:center; }
   }
 </style>
+<meta name="theme-color" content="#0738A9">
+<link rel="manifest" href="/d2d/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icons/d2d-192.png">
+<link rel="apple-touch-icon" href="/icons/d2d-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
 </head>
 <body>
 <div id="authGate" style="position:fixed;inset:0;background:linear-gradient(180deg,#1361E4 0%,#0738A9 100%);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;">

@@ -1,0 +1,32 @@
+{
+  "id": "/ecoflow/",
+  "name": "Power Solar · EcoFlow",
+  "short_name": "EcoFlow",
+  "start_url": "/ecoflow/",
+  "scope": "/ecoflow/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "es",
+  "background_color": "#0738A9",
+  "theme_color": "#0738A9",
+  "icons": [
+    {
+      "src": "/icons/ecoflow-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/ecoflow-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/ecoflow-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

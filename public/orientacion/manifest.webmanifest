@@ -1,0 +1,32 @@
+{
+  "id": "/orientacion/",
+  "name": "Power Solar · Orientación",
+  "short_name": "Orientación",
+  "start_url": "/orientacion/",
+  "scope": "/orientacion/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "es",
+  "background_color": "#1361E4",
+  "theme_color": "#0738A9",
+  "icons": [
+    {
+      "src": "/icons/orientacion-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/orientacion-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/orientacion-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
