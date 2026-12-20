@@ -1,9 +1,9 @@
 {
-  "id": "/",
+  "id": "/calendario",
   "name": "Team Rhino · Calendario",
   "short_name": "Calendario",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/index.html",
+  "scope": "/index.html",
   "display": "standalone",
   "orientation": "any",
   "lang": "es",
