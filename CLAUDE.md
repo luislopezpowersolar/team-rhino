@@ -65,6 +65,8 @@ Presupuesto: $0.
 - Las secciones del panel se abren/cierran (`localStorage d2d_panel`). La pestaña "Añadir Lead" se quitó; el formulario de Zoho en blanco está al final del panel.
 - Registrar puerta: "¿Contestaron?" sale en No y sin más campos; al tocar Sí salen nombre, teléfono, interés, duo y nota (`showIf` y tipo `opciones` en `openModal`). Las puertas en No usan el último duo escogido ese día en ese aparato (`localStorage d2d_ultimo_duo`).
 - En pantallas de más de 900px, la pestañita naranja (`#panelHandle`) esconde el panel; cada aparato lo recuerda (`localStorage d2d_sinpanel`).
+- Zonas (sin emojis, pedido de Luis) (`btnZonas`, funciones `zn*`): reparte un territorio entre N promotores (una zona por promotor; el consultor solo apoya). Cuenta casas por el color exacto de edificio (217,208,201) en las imágenes de OpenStreetMap zoom 17 y reparte por TIEMPO (puertas por hora + tramos entre casas), siguiendo calles. Sin IA ni servicios pagados. Overpass se probó (dic 2026) y falla: no depender de él. Si OSM cambia sus colores, ajustar `znCasas` y `znTerreno`.
+- Zonas guardadas: `ROOT/d2d/territorios/{zona_*}` con `sug: true`, dia, color, promotor, consultor, casas, min, inicio. Vencen a las 12am de su `dia`; los territorios normales no vencen.
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
 ## Plan D2D (acordado nov 2026)

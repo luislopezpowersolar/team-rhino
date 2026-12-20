@@ -98,7 +98,7 @@
     #misLeadsTable th { position:static; background:#0F2E7A !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     #misLeadsTable tr:nth-child(even) td { background:#EEF3FE !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   }
-  #body { flex:1; display:flex; min-height:0; }
+  #body { flex:1; display:flex; min-height:0; overflow:hidden; overflow:clip; }
   #sidebar {
     width:310px; flex:none; background:var(--white); border-right:1px solid var(--line);
     overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:16px;
@@ -245,6 +245,20 @@
   .opciones button { padding:15px 8px; border-radius:10px; border:2px solid var(--line); background:var(--white); color:var(--navy); font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
   .opciones button.on { background:var(--navy); border-color:var(--navy); color:#fff; }
   #gmFields [hidden] { display:none !important; }
+  #zonasPanel { position:absolute; right:10px; top:10px; bottom:10px; width:350px; max-width:calc(100% - 20px); z-index:1000; background:var(--white); border-radius:14px; padding:12px; box-shadow:0 4px 20px rgba(0,0,0,.3); display:flex; flex-direction:column; gap:8px; }
+  #zonasPanel[hidden] { display:none; }
+  #zonasPanel .hint { font-size:12px; color:var(--muted); line-height:1.4; }
+  .zn-cab { display:flex; justify-content:space-between; align-items:center; font-size:15px; }
+  .zn-x { border:0; background:var(--ice); color:var(--navy); width:34px; height:34px; border-radius:50%; font-size:15px; cursor:pointer; }
+  .zn-bot { display:flex; gap:8px; align-items:center; font-size:13px; }
+  .zn-lista { flex:1; overflow:auto; display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .zn-card { border:1px solid var(--line); border-left:6px solid; border-radius:10px; padding:9px 10px; font-size:13px; }
+  .zn-card ul { margin:5px 0 7px; padding-left:17px; font-size:12px; line-height:1.45; }
+  .zn-num { width:34px; height:34px; border-radius:50%; border:3px solid #fff; color:#fff; font-weight:800; font-size:15px; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,.45); }
+  .zn-asa { width:20px; height:20px; margin:5px; border-radius:50%; background:#fff; border:4px solid #0F2E7A; box-shadow:0 1px 5px rgba(0,0,0,.5); }
+  #zonasPanel.chico .zn-lista, #zonasPanel.chico > .hint { display:none; }
+  #zonasPanel.chico { bottom:auto !important; height:auto !important; }
+  @media (max-width: 900px) { #zonasPanel.chico { bottom:0 !important; } #zonasPanel { left:0; right:0; top:auto; bottom:0; width:auto; max-width:none; height:56%; border-radius:16px 16px 0 0; padding-bottom:calc(12px + env(safe-area-inset-bottom)); } }
   .popup-card { font-family:inherit; min-width:180px; }
   .popup-card h4 { font-size:14px; margin:0 0 4px; color:var(--navy); }
   .popup-card .role { font-size:11px; color:var(--muted); margin-bottom:6px; }
@@ -321,7 +335,7 @@
       <button data-layer="satelite">Satélite</button>
       <button data-layer="hibrido">Híbrido</button>
     </div>
-    <div class="seg"><button id="btnTerritorio" title="Dibujar un territorio y asignarlo a un duo">🗺 Territorio</button><select id="heatSel" title="Mapa de calor" style="border:none;background:transparent;font-weight:700;color:#fff;"><option value="" style="color:#0F2E7A">🔥 Calor: no</option><option value="interes" style="color:#0F2E7A">🔥 Interesados</option><option value="ventas" style="color:#0F2E7A">🔥 Ventas</option><option value="quemada" style="color:#0F2E7A">🔥 Tocadas (30 días)</option></select></div>
+    <div class="seg"><button id="btnZonas" title="Repartir un territorio entre los promotores">Zonas</button><button id="btnTerritorio" title="Dibujar un territorio y asignarlo a un duo">🗺 Territorio</button><select id="heatSel" title="Mapa de calor" style="width:128px;border:none;background:transparent;font-weight:700;color:#fff;"><option value="" style="color:#0F2E7A">🔥 Calor: no</option><option value="interes" style="color:#0F2E7A">🔥 Interesados</option><option value="ventas" style="color:#0F2E7A">🔥 Ventas</option><option value="quemada" style="color:#0F2E7A">🔥 Tocadas (30 días)</option></select></div>
     <div class="seg"><button id="btnCatastro" title="Linderos y número de catastro (CRIM)">📐 Catastro</button></div>
     <button id="panelToggle">☰ Panel</button>
   </div>
@@ -495,6 +509,7 @@
         <button id="terrDone" style="border:none;border-radius:8px;padding:6px 10px;background:#3A9D6E;color:#fff;font-weight:800;">✓ Terminar</button>
         <button id="terrCancel" style="border:none;border-radius:8px;padding:6px 10px;background:#C24E4E;color:#fff;">✕</button>
       </div>
+      <div id="zonasPanel" hidden></div>
       <div id="tileWarning"></div>
       <div id="toast"></div>
       <div id="routeBar">
@@ -3040,6 +3055,8 @@ async function cierreAutomatico() {
   cerrando = true;
   try {
     if (viejos.length) await update(ref(db, D2D + "pines"), Object.fromEntries(viejos.map(p => [p.id, null])));
+    const zv = territorios.filter(terrVencido); // solo las zonas sugeridas; los territorios normales no vencen
+    if (zv.length) await update(ref(db, D2D + "territorios"), Object.fromEntries(zv.map(t => [t.id, null])));
     if (diaInicio && diaInicio >= corte) return;
     const desde = diaInicio || "";
     const pts = puertas.filter(p => esPuertaReal(p) && p.timestamp >= desde && p.timestamp < corte);
@@ -3066,7 +3083,7 @@ async function cierreAutomatico() {
 }
 let diaVisto = diaKey();
 function revisarDia() {
-  if (diaKey() !== diaVisto) { diaVisto = diaKey(); renderPuertas(); renderPines(); renderCheckins(); if (misLeadsDia === "hoy" || misLeadsDia === "ayer") renderMisLeads(); }
+  if (diaKey() !== diaVisto) { diaVisto = diaKey(); renderPuertas(); renderPines(); renderTerritorios(); renderCheckins(); if (misLeadsDia === "hoy" || misLeadsDia === "ayer") renderMisLeads(); }
   cierreAutomatico();
 }
 setInterval(revisarDia, 60000);
@@ -3195,18 +3212,20 @@ function terrStats(t) {
   const last = ins.reduce((m, p) => Math.max(m, new Date(p.timestamp).getTime() || 0), 0);
   return { n: ins.length, interes: ins.filter(p => p.contesto === "si" && p.interes === "interesado").length, ventas: ins.filter(p => { const st = calLeadOf(p); return st && st.estado === "vendido"; }).length, retocar: ins.filter(p => knockState(p).t === "retocar").length, last };
 }
+function terrVencido(t) { return !!(t && t.sug && t.dia && t.dia < diaKey()); }
 function renderTerritorios() {
   terrLayer.clearLayers();
   territorios.forEach(t => {
-    if (!t || !t.points || t.points.length < 3) return;
-    const duo = duoById(t.duoId), color = (duo && duo.color) || "#5A3E9E";
-    const poly = L.polygon(t.points, { color, weight: 2, dashArray: "6 4", fillOpacity: 0.06 }).addTo(terrLayer);
-    poly.bindTooltip(t.nombre + (duo ? " · " + duo.nombre : ""), { sticky: true });
+    if (!t || !t.points || t.points.length < 3 || terrVencido(t)) return;
+    const duo = duoById(t.duoId), color = t.color || (duo && duo.color) || "#5A3E9E", gente = [t.promotor, t.consultor].filter(Boolean).join(" con ");
+    const poly = L.polygon(t.points, { color, weight: t.sug ? 3 : 2, dashArray: t.sug ? null : "6 4", fillOpacity: t.sug ? 0.14 : 0.06 }).addTo(terrLayer);
+    poly.bindTooltip(escH(t.nombre + (duo ? " · " + duo.nombre : "") + (gente ? " · " + gente : "")), { sticky: true });
     poly.on("click", (e) => {
       if (mode !== "ver" || catastroOn) return;
       const st = terrStats(t), dias = st.last ? Math.floor((Date.now() - st.last) / 86400000) : null;
       const fresc = st.n === 0 ? "🌱 Virgen: nadie ha tocado aquí" : dias > 60 ? "🌱 Descansada: " + dias + " días sin tocar" : dias <= 14 ? "🔥 Trabajada hace " + dias + " días" : "Última visita hace " + dias + " días";
-      L.popup().setLatLng(e.latlng).setContent(`<div class="popup-card"><h4>🗺 ${t.nombre}</h4><div class="role">${duo ? duo.nombre : "Sin duo asignado"}</div>
+      L.popup().setLatLng(e.latlng).setContent(`<div class="popup-card"><h4>🗺 ${escH(t.nombre)}</h4><div class="role">${duo ? escH(duo.nombre) : escH(gente) || (t.sug ? "Sin promotor asignado" : "Sin duo asignado")}${t.sug ? " · " + (t.dia === diaKey() ? "Para hoy" : "Para el " + fmtDia(t.dia)) : ""}</div>
+        ${t.sug ? `<div class="field"><b>${t.casas} casas</b> · ~${znHoras(t.min)}${t.calle ? " · Empieza en " + escH(t.calle) : ""}</div><div class="field"><a href="${navUrl({ lat: t.inicio[0], lng: t.inicio[1] })}" target="_blank" rel="noopener">Cómo llegar al inicio</a></div>` : ""}
         <div class="field">${fresc}</div>
         <div class="field"><b>Puertas:</b> ${st.n} · <b>Interesados:</b> ${st.interes} · <b>Ventas:</b> ${st.ventas}</div>
         ${st.retocar ? `<div class="field"><b>🔁 Para volver a tocar:</b> ${st.retocar}</div>` : ""}
@@ -3220,6 +3239,10 @@ function renderTerritorios() {
   });
 }
 async function terrForm(t) {
+  if (t && t.sug) {
+    const r = await openModal({ title: t.nombre, fields: [{ id: "promotor", label: "Promotor", value: t.promotor || "" }, { id: "consultor", label: "Consultor (opcional)", value: t.consultor || "" }] });
+    return r ? { promotor: r.promotor.trim(), consultor: r.consultor.trim() } : null;
+  }
   const res = await openModal({ title: t && t.id ? "Territorio" : "Nuevo territorio", fields: [
     { id: "nombre", label: "Nombre (ej. Bo. Borinquen, Aguadilla)", value: (t && t.nombre) || "" },
     { id: "duoId", label: "Asignado al duo", type: "select", options: [{ value: "", label: "Sin asignar" }].concat(duos.map(d => ({ value: d.id, label: d.nombre }))), value: (t && t.duoId) || "" },
@@ -3237,25 +3260,308 @@ function terrStop() { if (terrDraw && terrDraw.line) map.removeLayer(terrDraw.li
 document.getElementById("btnTerritorio").addEventListener("click", async () => {
   if (!canManageTerr()) { toast("Solo el líder de promotores, el gerente o el admin dibujan territorios.", true); return; }
   if (terrDraw) { terrStop(); return; }
+  terrEmpezar(null);
+});
+async function terrEmpezar(fin) {
   await setMode("ver"); mode = "territorio";
-  terrDraw = { points: [], line: null };
+  terrDraw = { points: [], line: null, fin };
   document.getElementById("btnTerritorio").classList.add("active");
   document.getElementById("terrBar").style.display = "flex";
   hintBanner.textContent = "Toca las esquinas del territorio, una por una. Luego dale a ✓ Terminar."; hintBanner.style.display = "block";
   terrRedraw();
-});
+}
 document.getElementById("terrUndo").addEventListener("click", () => { if (terrDraw) { terrDraw.points.pop(); terrRedraw(); } });
 document.getElementById("terrCancel").addEventListener("click", terrStop);
 document.getElementById("terrDone").addEventListener("click", async () => {
   if (!terrDraw || terrDraw.points.length < 3) { toast("Necesitas al menos 3 esquinas.", true); return; }
   const pts = terrDraw.points.slice();
-  const choca = territorios.filter(t => t && t.points && (pts.some(q => inPoly(q[0], q[1], t.points)) || t.points.some(q => inPoly(q[0], q[1], pts))));
+  if (terrDraw.fin) { const f = terrDraw.fin; terrStop(); f(pts); return; }
+  const choca = territorios.filter(t => t && t.points && !t.sug && (pts.some(q => inPoly(q[0], q[1], t.points)) || t.points.some(q => inPoly(q[0], q[1], pts))));
   if (choca.length && !(await openModal({ title: "Se solapa con otro territorio", message: "Choca con: " + choca.map(t => t.nombre).join(", ") + ". ¿Guardarlo de todas formas?", confirmText: "Guardar igual" }))) return;
   const r = await terrForm(null); if (!r) return;
   const t = Object.assign({ id: "terr_" + Date.now(), points: pts, por: ME, creado: new Date().toISOString() }, r);
   await saveTerritorio(t); terrStop(); toast("Territorio guardado ✓");
 });
 map.on("click", (e) => { if (mode === "territorio" && terrDraw) { terrDraw.points.push([e.latlng.lat, e.latlng.lng]); terrRedraw(); } });
+
+/* ---------------- Sugerir zonas: cálculo ----------------
+   Cuenta las casas por su color en las imágenes del mapa (OpenStreetMap, zoom 17) y reparte el territorio
+   por tiempo de trabajo, siguiendo las calles. Todo corre en el aparato: no usa IA ni servicios pagados. */
+const ZN = { z: 17, tam: 6, maxTiles: 130 };
+function znPix(lat, lng) { const n = 256 * Math.pow(2, ZN.z), r = lat * Math.PI / 180; return [(lng + 180) / 360 * n, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n]; }
+function znLL(x, y) { const n = 256 * Math.pow(2, ZN.z); return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI, x / n * 360 - 180]; }
+function znIn(x, y, pts) { let s = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if (((a[1] > y) !== (b[1] > y)) && (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0])) s = !s; } return s; }
+async function znImagen(poly, avance) {
+  const p = poly.map(q => znPix(q[0], q[1])), xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+  const x0 = Math.floor(Math.min(...xs) / 256), x1 = Math.floor(Math.max(...xs) / 256), y0 = Math.floor(Math.min(...ys) / 256), y1 = Math.floor(Math.max(...ys) / 256);
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1;
+  if (nx * ny > ZN.maxTiles) throw new Error("grande");
+  const c = document.createElement("canvas"); c.width = nx * 256; c.height = ny * 256;
+  const g = c.getContext("2d", { willReadFrequently: true }), cola = []; let listas = 0, fallas = 0;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cola.push([x, y]);
+  const total = cola.length;
+  const uno = async () => { while (cola.length) { const [x, y] = cola.shift(); let ok = false;
+    for (let i = 0; i < 2 && !ok; i++) try { const r = await fetch("https://tile.openstreetmap.org/" + ZN.z + "/" + x + "/" + y + ".png"); if (!r.ok) throw 0; const b = await createImageBitmap(await r.blob()); g.drawImage(b, (x - x0) * 256, (y - y0) * 256); ok = true; } catch (e) {}
+    if (!ok) fallas++; listas++; if (avance) avance(listas, total); } };
+  await Promise.all([uno(), uno(), uno(), uno()]);
+  if (fallas > total * 0.1) throw new Error("red");
+  return { W: c.width, H: c.height, d: g.getImageData(0, 0, c.width, c.height).data, ox: x0 * 256, oy: y0 * 256, poly: p.map(q => [q[0] - x0 * 256, q[1] - y0 * 256]), mpp: 156543.034 * Math.cos(poly[0][0] * Math.PI / 180) / Math.pow(2, ZN.z), fallas };
+}
+/* Casas = manchas del color exacto de edificio. Las muy grandes (escuelas, comercios, condominios) no cuentan. */
+function znCasas(I) {
+  const { W, H, d, mpp } = I, m = new Uint8Array(W * H), casas = []; let grandes = 0;
+  for (let i = 0, k = 0; i < m.length; i++, k += 4) if (Math.abs(d[k] - 217) < 7 && Math.abs(d[k + 1] - 208) < 7 && Math.abs(d[k + 2] - 201) < 7) m[i] = 1;
+  const pila = new Int32Array(W * H), min = 22 / (mpp * mpp), max = 520 / (mpp * mpp);
+  for (let i = 0; i < m.length; i++) { if (!m[i]) continue;
+    let n = 0, sx = 0, sy = 0, q = 0; pila[q++] = i; m[i] = 0;
+    while (q) { const j = pila[--q], x = j % W, y = (j - x) / W; n++; sx += x; sy += y;
+      if (x > 0 && m[j - 1]) { m[j - 1] = 0; pila[q++] = j - 1; } if (x < W - 1 && m[j + 1]) { m[j + 1] = 0; pila[q++] = j + 1; }
+      if (y > 0 && m[j - W]) { m[j - W] = 0; pila[q++] = j - W; } if (y < H - 1 && m[j + W]) { m[j + W] = 0; pila[q++] = j + W; } }
+    if (n < min) continue; const x = sx / n, y = sy / n; if (!znIn(x, y, I.poly)) continue;
+    if (n > max) { grandes++; continue; } casas.push({ x, y, a: n * mpp * mpp }); }
+  return { casas, grandes };
+}
+/* Costo de moverse: barato por calle, caro por monte o patios; cruzar un expreso a pie casi no se puede. */
+function znTerreno(I, carro) {
+  const T = ZN.tam, w = Math.ceil(I.W / T), h = Math.ceil(I.H / T), costo = new Uint8Array(w * h), dentro = new Uint8Array(w * h), calle = new Uint8Array(w * h), d = I.d;
+  for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) { let b = 0, exp = 0, pri = 0;
+    for (let y = cy * T; y < Math.min(I.H, cy * T + T); y++) for (let x = cx * T; x < Math.min(I.W, cx * T + T); x++) { const k = (y * I.W + x) * 4, r = d[k], g = d[k + 1], v = d[k + 2];
+      if (r > 252 && g > 252 && v > 252) b++; else if (r > 244 && g > 247 && v > 180 && v < 200) b++; else if (r > 248 && Math.abs(g - 214) < 5 && Math.abs(v - 164) < 7) pri++; else if ((r > 245 && Math.abs(g - 178) < 5 && Math.abs(v - 156) < 7) || (Math.abs(r - 232) < 4 && Math.abs(g - 146) < 5 && Math.abs(v - 162) < 6)) exp++; }
+    const i = cy * w + cx; dentro[i] = znIn(cx * T + T / 2, cy * T + T / 2, I.poly) ? 1 : 0;
+    if (exp > 7) costo[i] = carro ? 2 : 60; else if (pri > 7) { costo[i] = carro ? 2 : 20; calle[i] = 1; } else if (b > 5) { costo[i] = 2; calle[i] = 1; } else costo[i] = carro ? 24 : 12; }
+  return { w, h, costo, dentro, calle };
+}
+/* Reparte todas las celdas entre las semillas (camino más barato + peso para balancear). Dijkstra por cubetas. */
+function znReparto(G, sem, peso) {
+  const N = G.w * G.h, dist = new Int32Array(N).fill(1 << 30), et = new Int8Array(N).fill(-1), cub = [];
+  const pon = (i, v, e) => { if (v < dist[i]) { dist[i] = v; et[i] = e; (cub[v] || (cub[v] = [])).push(i); } };
+  const mn = Math.min(...peso); sem.forEach((s, j) => pon(s, Math.round(peso[j] - mn), j));
+  for (let v = 0; v < cub.length; v++) { const l = cub[v]; if (!l) continue; for (let q = 0; q < l.length; q++) { const i = l[q]; if (dist[i] !== v) continue; const x = i % G.w, e = et[i];
+    if (x > 0) pon(i - 1, v + G.costo[i - 1], e); if (x < G.w - 1) pon(i + 1, v + G.costo[i + 1], e); if (i >= G.w) pon(i - G.w, v + G.costo[i - G.w], e); if (i < N - G.w) pon(i + G.w, v + G.costo[i + G.w], e); } cub[v] = null; }
+  return { dist, et };
+}
+/* Minutos por casa: el ritmo normal ya incluye caminar entre casas pegadas; se suma el tramo extra si están regadas. */
+function znTiempos(casas, mpp, o) {
+  const n = casas.length, D = new Float64Array(n).fill(Infinity), listo = new Uint8Array(n); let i = 0; if (n) D[0] = 0;
+  for (let c = 0; c < n; c++) { i = -1; for (let j = 0; j < n; j++) if (!listo[j] && (i < 0 || D[j] < D[i])) i = j; listo[i] = 1;
+    const a = casas[i]; a.gap = c ? D[i] * mpp : 0; for (let j = 0; j < n; j++) if (!listo[j]) { const q = Math.hypot(casas[j].x - a.x, casas[j].y - a.y); if (q < D[j]) D[j] = q; } }
+  const vel = o.carro ? 320 : 59; // metros por minuto: 12 mph en carro, 2.2 mph a pie
+  casas.forEach(c => { const ex = Math.max(0, c.gap - 15) * 1.5; c.t = 60 / o.ritmo + ex / vel + (o.carro && c.gap > 60 ? 1.5 : 0); });
+}
+function znDividir(I, G, casas, k) {
+  const T = ZN.tam, cel = c => Math.min(G.h - 1, Math.floor(c.y / T)) * G.w + Math.min(G.w - 1, Math.floor(c.x / T)); casas.forEach(c => { c.c = cel(c); });
+  const total = casas.reduce((s, c) => s + c.t, 0), meta = total / k; let mejor = null;
+  const cero = k => new Array(k).fill(0);
+  for (let intento = 0; intento < 3; intento++) {
+    // primera semilla distinta en cada intento; las demás, lo más lejos posible
+    const orden = casas.slice().sort(intento === 0 ? (a, b) => a.x - b.x : intento === 1 ? (a, b) => a.y - b.y : (a, b) => (a.x + a.y) - (b.x + b.y));
+    let sem = [orden[0].c]; while (sem.length < k) { const r = znReparto(G, sem, cero(sem.length)); let f = casas[0]; casas.forEach(c => { if (r.dist[c.c] > r.dist[f.c]) f = c; }); sem.push(f.c); }
+    let peso = cero(k), paso = new Array(k).fill(1), err = cero(k);
+    for (let it = 0; it < 80; it++) {
+      const r = znReparto(G, sem, peso), t = cero(k), nn = cero(k); let dsum = 0;
+      casas.forEach(c => { const e = r.et[c.c]; t[e] += c.t; nn[e]++; dsum += r.dist[c.c] - (peso[e] - Math.min(...peso)); });
+      const desb = Math.max(...t) / meta - Math.min(...t) / meta, prom = dsum / casas.length, nota = desb * 10 + prom / 400;
+      if (it > 5 && (!mejor || nota < mejor.nota)) mejor = { nota, et: r.et, t, desb };
+      if (it < 16 && it % 2 === 1) { // mover cada semilla al centro de su grupo
+        sem = sem.map((s, j) => { const l = casas.filter(c => r.et[c.c] === j); if (!l.length) return s; const tt = l.reduce((q, c) => q + c.t, 0), mx = l.reduce((q, c) => q + c.x * c.t, 0) / tt, my = l.reduce((q, c) => q + c.y * c.t, 0) / tt; return l.reduce((b, c) => Math.hypot(c.x - mx, c.y - my) < Math.hypot(b.x - mx, b.y - my) ? c : b).c; });
+        if (new Set(sem).size < k) break;
+      }
+peso = peso.map((p, j) => { const e = Math.max(-0.6, Math.min(0.6, t[j] / meta - 1)); if (it >= 16) paso[j] *= e * err[j] < 0 ? 0.6 : 1.08; err[j] = e; return p + Math.min(1.5, paso[j]) * e * Math.max(12, prom); });
+    }
+  }
+  return mejor;
+}
+/* Bordes compartidos: cada esquina es el mismo punto para las zonas vecinas, así al moverla no quedan huecos. */
+function znBordes(I, G, et, k) {
+  const w = G.w, h = G.h, L = new Int8Array(w * h).fill(-1), T = ZN.tam;
+  for (let i = 0; i < L.length; i++) if (G.dentro[i]) L[i] = et[i];
+  for (let v = 0; v < 3; v++) { const C = L.slice(); for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (C[i] < 0) continue; const n = {}; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const e = C[i + a * w + b]; if (e >= 0) n[e] = (n[e] || 0) + 1; } let b = C[i]; for (const e in n) if (n[e] > (n[b] || 0)) b = +e; L[i] = b; } }
+  // pedazos sueltos: se quedan con la zona vecina
+  const visto = new Uint8Array(w * h), grupos = []; for (let i = 0; i < L.length; i++) { if (L[i] < 0 || visto[i]) continue; const g = [i]; visto[i] = 1; for (let q = 0; q < g.length; q++) { const j = g[q], x = j % w; [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w].forEach(a => { if (a >= 0 && a < L.length && !visto[a] && L[a] === L[i]) { visto[a] = 1; g.push(a); } }); } grupos.push({ e: L[i], g }); }
+  const may = {}; grupos.forEach(g => { if (!may[g.e] || g.g.length > may[g.e].g.length) may[g.e] = g; });
+  grupos.forEach(g => { if (may[g.e] === g) return; const n = {}; g.g.forEach(j => [j - 1, j + 1, j - w, j + w].forEach(a => { const e = L[a]; if (e >= 0 && e !== g.e) n[e] = (n[e] || 0) + 1; })); const e = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; g.g.forEach(j => { L[j] = e == null ? -1 : +e; }); });
+  const en = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? -1 : L[y * w + x], V = w + 1, sig = [];
+  const grado = {}, arista = (a, b) => { (grado[a] = grado[a] || []).push(b); (grado[b] = grado[b] || []).push(a); };
+  for (let e = 0; e < k; e++) sig[e] = {};
+  for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) { const v = y * V + x;
+    if (x < w) { const a = en(x, y - 1), b = en(x, y); if (a !== b) { arista(v, v + 1); if (b >= 0) (sig[b][v] = sig[b][v] || []).push(v + 1); if (a >= 0) (sig[a][v + 1] = sig[a][v + 1] || []).push(v); } }
+    if (y < h) { const a = en(x - 1, y), b = en(x, y); if (a !== b) { arista(v, v + V); if (a >= 0) (sig[a][v] = sig[a][v] || []).push(v + V); if (b >= 0) (sig[b][v + V] = sig[b][v + V] || []).push(v); } } }
+  const deja = new Set(Object.keys(grado).filter(v => grado[v].length !== 2).map(Number)), usado = new Set(), xy = v => [v % V, Math.floor(v / V)];
+  const simple = l => { const f = (a, b) => { const p = xy(l[a]), q = xy(l[b]); let m = 0, mi = -1; for (let i = a + 1; i < b; i++) { const r = xy(l[i]), L2 = Math.hypot(q[0] - p[0], q[1] - p[1]); const di = L2 ? Math.abs((q[0] - p[0]) * (p[1] - r[1]) - (p[0] - r[0]) * (q[1] - p[1])) / L2 : Math.hypot(r[0] - p[0], r[1] - p[1]); if (di > m) { m = di; mi = i; } } if (m > 2.6) { deja.add(l[mi]); f(a, mi); f(mi, b); } }; f(0, l.length - 1); };
+  const camina = (a, b) => { const l = [a, b]; usado.add(a + "_" + b); usado.add(b + "_" + a); while (!deja.has(l[l.length - 1])) { const c = l[l.length - 1], n = grado[c].find(q => q !== l[l.length - 2]); if (n == null || usado.has(c + "_" + n)) break; usado.add(c + "_" + n); usado.add(n + "_" + c); l.push(n); } return l; };
+  [...deja].forEach(a => grado[a].forEach(b => { if (!usado.has(a + "_" + b)) simple(camina(a, b)); }));
+  Object.keys(grado).map(Number).forEach(a => grado[a].forEach(b => { if (usado.has(a + "_" + b)) return; deja.add(a); const l = camina(a, b); const mi = Math.floor(l.length / 2); deja.add(l[mi]); simple(l.slice(0, mi + 1)); simple(l.slice(mi)); }));
+  const pts = {}, zonas = [];
+  for (let e = 0; e < k; e++) { let mejor = []; const S = sig[e];
+    for (const ini in S) while (S[ini] && S[ini].length) { const l = [+ini]; let c = S[ini].pop(), ant = +ini; while (c !== +ini) { l.push(c); const o = S[c]; if (!o || !o.length) break; let j = 0; if (o.length > 1) { const dv = c - ant, giro = { 1: V, [V]: -1, [-1]: -V, [-V]: 1 }[dv]; j = Math.max(0, o.indexOf(c + giro)); } ant = c; c = o.splice(j, 1)[0]; } if (l.length > mejor.length) mejor = l; }
+    zonas.push(mejor.filter(v => deja.has(v)).map(v => { if (!pts[v]) { const q = xy(v); pts[v] = znLL(I.ox + q[0] * T, I.oy + q[1] * T); } return pts[v]; })); }
+  return zonas;
+}
+
+/* ---------------- Sugerir zonas: pantalla ---------------- */
+const ZN_COL = ["#1361E4", "#823CBE", "#DC3228", "#22965A", "#F96B21", "#028090", "#B85042", "#0F2E7A"];
+let ZP = null; // propuesta abierta
+const znLayer = L.layerGroup().addTo(map);
+function znHoras(min) { const t = Math.round(min / 5) * 5; return Math.floor(t / 60) + "h" + (t % 60 ? " " + (t % 60) + "m" : ""); }
+function znMediana(l) { const s = l.slice().sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; }
+document.getElementById("btnZonas").addEventListener("click", async () => {
+  if (!canManageTerr()) { toast("Solo el líder de promotores, el gerente o el admin reparten zonas.", true); return; }
+  if (ZP || terrDraw) return;
+  const g = lsGetJ("d2d_zonas", {}), num = (a, b, s = "") => Array.from({ length: b - a + 1 }, (_, i) => ({ value: String(a + i), label: (a + i) + s }));
+  const r = await openModal({ title: "Sugerir zonas", confirmText: "Seguir", fields: [
+    { id: "terr", label: "Territorio", type: "select", value: "", options: [{ value: "", label: "Dibujar uno ahora" }].concat(territorios.filter(t => t && t.points && !t.sug).map(t => ({ value: t.id, label: t.nombre }))) },
+    { id: "k", label: "¿Cuántos promotores salen?", type: "select", options: num(1, 8), value: g.k || "4" },
+    { id: "modo", label: "¿Cómo se trabaja?", type: "opciones", options: [{ value: "pie", label: "A pie" }, { value: "carro", label: "En carro" }], value: g.modo || "pie" },
+    { id: "horas", label: "Horas en la calle, sin almuerzo", type: "select", options: num(2, 9, " horas"), value: g.horas || "6" },
+    { id: "ritmo", label: "Puertas por hora de cada promotor", type: "select", options: [15, 20, 25, 30, 35, 40].map(n => ({ value: String(n), label: String(n) })), value: g.ritmo || "30" },
+  ] });
+  if (!r) return;
+  lsSetJ("d2d_zonas", { k: r.k, modo: r.modo, horas: r.horas, ritmo: r.ritmo });
+  const o = { k: +r.k, carro: r.modo === "carro", horas: +r.horas, ritmo: +r.ritmo };
+  const t = territorios.find(x => x.id === r.terr);
+  if (t) znCalcular(t.points.map(q => [q[0], q[1]]), o, t.nombre); else terrEmpezar(pts => znCalcular(pts, o, ""));
+});
+/* Cruza las casas con las puertas ya registradas: quita las que no tocan y marca las de volver a tocar */
+function znCruzar(I, casas, poly) {
+  puertas.forEach(p => {
+    if (!p || typeof p.lat !== "number" || !inPoly(p.lat, p.lng, poly)) return;
+    const q = znPix(p.lat, p.lng), x = q[0] - I.ox, y = q[1] - I.oy, ret = knockState(p).t === "retocar"; let b = null, bd = 25 / I.mpp;
+    casas.forEach(c => { const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; b = c; } });
+    if (b) { if (ret) { if (!b.fuera) b.ret = true; } else { b.fuera = true; b.ret = false; } }
+    else if (ret) casas.push({ x, y, a: 0, ret: true });
+  });
+}
+async function znCalcular(poly, o, nombre) {
+  hintBanner.textContent = "Contando casas…"; hintBanner.style.display = "block";
+  try {
+    const I = await znImagen(poly, (a, b) => { hintBanner.textContent = "Contando casas… " + Math.round(a / b * 100) + "%"; });
+    const C = znCasas(I); znCruzar(I, C.casas, poly);
+    C.casas.forEach(c => { c.ll = znLL(I.ox + c.x, I.oy + c.y); });
+    const libres = C.casas.filter(c => !c.fuera);
+    if (libres.length < Math.max(8, o.k * 3)) { toast(libres.length + " casas disponibles en el mapa: muy pocas para dividir. Puede que falten casas dibujadas ahí, o que ya esté trabajado.", true); return; }
+    ZP = { I, G: znTerreno(I, o.carro), todas: C.casas, libres, grandes: C.grandes, o, poly, nombre, zonas: [], mover: false };
+    znTiempos(libres, I.mpp, o);
+    znProponer(o.k);
+  } catch (e) {
+    toast(e.message === "grande" ? "Ese territorio es muy grande. Dibuja uno más pequeño o divídelo en dos." : e.message === "red" ? "No cargaron las imágenes del mapa. Revisa la señal y vuelve a intentarlo." : "No se pudo calcular las zonas.", true);
+    if (e.message !== "grande" && e.message !== "red") console.error(e);
+  } finally { hintBanner.style.display = "none"; }
+}
+function znProponer(k) {
+  if (!ZP) return;
+  const antes = ZP.zonas, r = znDividir(ZP.I, ZP.G, ZP.libres, k);
+  ZP.o.k = k; ZP.mover = false;
+  ZP.zonas = znBordes(ZP.I, ZP.G, r.et, k).map((pts, i) => ({ pts, color: ZN_COL[i], promotor: (antes[i] && antes[i].promotor) || "", consultor: (antes[i] && antes[i].consultor) || "", calle: "" })).filter(z => z.pts.length > 2);
+  znEncuentro(); znContar(); znPintar(); znPanel();
+  znEncuadre();
+  znCalles();
+}
+/* Que el territorio se vea completo en el pedazo de mapa que el panel no tapa */
+function znEncuadre() {
+  const b = document.getElementById("zonasPanel"), ancho = window.innerWidth > 900;
+  map.fitBounds(L.latLngBounds(ZP.poly), { paddingTopLeft: [ancho ? 40 : 12, 12], paddingBottomRight: ancho ? [b.offsetWidth + 22, 12] : [12, b.offsetHeight + 12], maxZoom: 18 });
+}
+/* Punto de encuentro: el parking si ya está puesto cerca; si no, la esquina que toca más zonas */
+function znEncuentro() {
+  const c = L.latLngBounds(ZP.poly).getCenter();
+  if (parking && distKm(parking.lat, parking.lng, c.lat, c.lng) < 4) { ZP.enc = [parking.lat, parking.lng]; ZP.encParking = true; return; }
+  const n = new Map(); ZP.zonas.forEach(z => z.pts.forEach(p => n.set(p, (n.get(p) || 0) + 1)));
+  let b = null; n.forEach((v, p) => { const d = distKm(p[0], p[1], c.lat, c.lng); if (!b || v > b.v || (v === b.v && d < b.d)) b = { v, d, p }; });
+  // se mueve a la calle más cercana, para que se pueda llegar en carro
+  const q = znPix(b.p[0], b.p[1]), x = (q[0] - ZP.I.ox) / ZN.tam, y = (q[1] - ZP.I.oy) / ZN.tam, G = ZP.G; let m = null, md = 1e9;
+  for (let i = 0; i < G.calle.length; i++) if (G.calle[i] && G.dentro[i]) { const d = Math.hypot(i % G.w - x, Math.floor(i / G.w) - y); if (d < md) { md = d; m = i; } }
+  ZP.enc = m == null ? b.p.slice() : znLL(ZP.I.ox + (m % G.w + .5) * ZN.tam, ZP.I.oy + (Math.floor(m / G.w) + .5) * ZN.tam); ZP.encParking = false;
+}
+function znContar() {
+  const usadas = new Set();
+  ZP.zonas.forEach(z => {
+    const l = ZP.todas.filter(c => !usadas.has(c) && inPoly(c.ll[0], c.ll[1], z.pts)); l.forEach(c => usadas.add(c));
+    const li = l.filter(c => !c.fuera); z.casas = li.length; z.ret = li.filter(c => c.ret).length; z.fuera = l.length - li.length;
+    z.min = li.reduce((s, c) => s + (c.t || 0), 0); z.gap = znMediana(li.map(c => c.gap || 0));
+    const ini = li.slice().sort((a, b) => distKm(a.ll[0], a.ll[1], ZP.enc[0], ZP.enc[1]) - distKm(b.ll[0], b.ll[1], ZP.enc[0], ZP.enc[1]))[0]; z.ini = ini ? ini.ll : z.pts[0];
+    const ps = puertas.filter(p => inPoly(p.lat, p.lng, z.pts));
+    z.interes = ps.filter(p => p.contesto === "si" && p.interes === "interesado").length; z.ventas = ps.filter(p => { const s = calLeadOf(p); return s && s.estado === "vendido"; }).length;
+  });
+  const mg = Math.min(...ZP.zonas.map(z => z.gap)), facil = ZP.zonas.filter(z => z.gap === mg).sort((a, b) => a.min - b.min)[0];
+  ZP.zonas.forEach(z => { z.facil = ZP.zonas.length > 1 && z === facil; });
+}
+function znRazones(z) {
+  const R = [], disp = ZP.o.horas * 60;
+  R.push(z.gap < 22 ? "Casas pegadas: se parquea una vez y se camina." : z.gap < 45 ? "Casas algo separadas: se camina, con tramos más largos." : "Casas regadas: hace falta carro entre grupos.");
+  if (z.min > disp * 1.1) R.push("Da para más de un día: en " + ZP.o.horas + " horas se cubre cerca del " + Math.round(disp / z.min * 100) + "%.");
+  if (z.ret) R.push("Empieza por las " + z.ret + " de volver a tocar.");
+  if (z.ventas || z.interes) R.push("Ya hay " + [z.ventas ? z.ventas + (z.ventas === 1 ? " venta" : " ventas") : "", z.interes ? z.interes + (z.interes === 1 ? " interesado" : " interesados") : ""].filter(Boolean).join(" y ") + " adentro: sirve de referencia con los vecinos.");
+  if (z.fuera) R.push("Ya descontadas " + z.fuera + " casas trabajadas o de no tocar.");
+  if (z.facil) R.push("Buena para un promotor nuevo: es la de casas más juntas.");
+  return R;
+}
+function znPintar() {
+  znLayer.clearLayers();
+  ZP.zonas.forEach((z, i) => {
+    z.poly = L.polygon(z.pts, { color: z.color, weight: 4, fillColor: z.color, fillOpacity: 0.22 }).addTo(znLayer);
+    z.poly.on("click", () => { const e = document.querySelector(`[data-zn="${i}"]`); if (e) e.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+    const c = z.poly.getBounds().getCenter(), en = inPoly(c.lat, c.lng, z.pts) ? c : z.ini;
+    z.num = L.marker(en, { interactive: false, zIndexOffset: 1300, icon: L.divIcon({ className: "", iconSize: [34, 34], html: `<div class="zn-num" style="background:${z.color}">${i + 1}</div>` }) }).addTo(znLayer);
+    L.circleMarker(z.ini, { radius: 7, color: "#fff", weight: 2, fillColor: z.color, fillOpacity: 1, interactive: false }).addTo(znLayer);
+  });
+  if (!ZP.encParking) L.marker(ZP.enc, { interactive: false, zIndexOffset: 1350, icon: L.divIcon({ className: "", iconSize: [32, 32], html: '<div class="zn-num" style="background:#F96B21;width:32px;height:32px">E</div>' }) }).addTo(znLayer);
+  if (ZP.mover) {
+    const pts = new Set(); ZP.zonas.forEach(z => z.pts.forEach(p => pts.add(p)));
+    pts.forEach(p => {
+      const m = L.marker(p, { draggable: true, zIndexOffset: 1500, icon: L.divIcon({ className: "", iconSize: [30, 30], html: '<div class="zn-asa"></div>' }) }).addTo(znLayer);
+      m.on("drag", () => { const q = m.getLatLng(); p[0] = q.lat; p[1] = q.lng; ZP.zonas.forEach(z => { if (z.pts.indexOf(p) > -1) z.poly.setLatLngs(z.pts); }); });
+      m.on("dragend", () => { znContar(); znPintar(); znPanel(); });
+    });
+  }
+}
+function znPanel() {
+  const box = document.getElementById("zonasPanel"); box.hidden = false; box.classList.toggle("chico", !!(ZP.mover || ZP.chico));
+  const tot = ZP.zonas.reduce((s, z) => s + z.min, 0), disp = ZP.o.horas * 60, hacen = Math.max(1, Math.ceil(tot / disp - 0.1)), k = ZP.zonas.length, sube = box.querySelector(".zn-lista") ? box.querySelector(".zn-lista").scrollTop : 0;
+  const consejo = hacen > k ? "Hay trabajo para más de un día con " + k + (k === 1 ? " promotor." : " promotores.") : hacen < k ? "Alcanza con " + hacen + (hacen === 1 ? " promotor" : " promotores") + " para cubrirlo en " + ZP.o.horas + " horas." : "Da para un día de " + ZP.o.horas + " horas.";
+  box.innerHTML = `<div class="zn-cab"><b>Zonas sugeridas</b><span><button type="button" class="zn-x" data-zx="chico" aria-label="${ZP.chico ? "Enseñar la lista" : "Esconder la lista"}">${ZP.chico ? "▴" : "▾"}</button> <button type="button" class="zn-x" data-zx="cerrar" aria-label="Cerrar">✕</button></span></div>
+    <div class="hint">${ZP.libres.length} casas por tocar (aprox.). ${consejo}</div>
+    <div class="zn-bot"><button class="btn btn-outline" data-zx="menos" ${ZP.o.k < 2 ? "disabled" : ""}>−</button><b>${ZP.o.k} promotor${ZP.o.k === 1 ? "" : "es"}</b><button class="btn btn-outline" data-zx="mas" ${ZP.o.k > 7 ? "disabled" : ""}>+</button><button class="btn ${ZP.mover ? "btn-primary" : "btn-outline"}" data-zx="mover" style="margin-left:auto">${ZP.mover ? "Listo" : "Mover bordes"}</button></div>
+    <div class="zn-lista">${ZP.zonas.map((z, i) => `<div class="zn-card" data-zn="${i}" style="border-left-color:${z.color}">
+      <div><b style="color:${z.color}">Zona ${i + 1}</b> · ${z.casas} casas · ~${znHoras(z.min)}</div>
+      ${z.calle ? `<div class="hint">Empieza en ${escH(z.calle)}</div>` : ""}
+      <ul>${znRazones(z).map(t => `<li>${t}</li>`).join("")}</ul>
+      <div class="row2"><input type="text" list="znGente" data-zp="${i}" placeholder="Promotor" value="${escH(z.promotor)}"><input type="text" list="znGente" data-zc="${i}" placeholder="Consultor (opcional)" value="${escH(z.consultor)}"></div></div>`).join("")}
+      <div class="hint">Es una guía. El conteo sale de las casas dibujadas en el mapa: puede faltar alguna o incluir un garaje. ${ZP.grandes ? "No cuenta " + ZP.grandes + " edificios grandes." : ""} E = punto de encuentro sugerido.</div></div>
+    <datalist id="znGente">${Object.keys(PEOPLE).filter(id => PEOPLE[id] && PEOPLE[id].name && !PEOPLE[id].removed).map(id => `<option value="${escH(PEOPLE[id].name)}">`).join("")}</datalist>
+    <div class="zn-bot"><button class="btn btn-outline" data-zx="wa">WhatsApp</button><button class="btn btn-primary" data-zx="guardar" style="flex:1">Guardar zonas</button></div>`;
+  box.querySelector(".zn-lista").scrollTop = sube;
+}
+function znCerrar() { ZP = null; znLayer.clearLayers(); const b = document.getElementById("zonasPanel"); b.hidden = true; b.innerHTML = ""; }
+/* Nombre de la calle donde empieza cada zona (una consulta por segundo, gratis) */
+async function znCalles() {
+  const zs = ZP.zonas;
+  for (const z of zs) { if (!ZP || ZP.zonas !== zs) return; const g = await reverseGeo(z.ini[0], z.ini[1]); if (!ZP || ZP.zonas !== zs) return;
+    if (g && g.direccion) { z.calle = g.direccion; const a = document.activeElement; if (!a || !a.closest("#zonasPanel")) znPanel(); } await new Promise(r => setTimeout(r, 1100)); }
+}
+function znTexto() {
+  return ["Zonas" + (ZP.nombre ? " — " + ZP.nombre : ""), "Encuentro: " + navUrl({ lat: ZP.enc[0], lng: ZP.enc[1] })].concat(ZP.zonas.map((z, i) => "\nZona " + (i + 1) + (z.promotor ? " · " + z.promotor : "") + (z.consultor ? " con " + z.consultor : "") + "\n" + z.casas + " casas, ~" + znHoras(z.min) + (z.calle ? "\nEmpieza en " + z.calle : "") + "\n" + navUrl({ lat: z.ini[0], lng: z.ini[1] }))).join("\n");
+}
+document.getElementById("zonasPanel").addEventListener("input", e => {
+  if (!ZP) return; const d = e.target.dataset; if (d.zp) ZP.zonas[d.zp].promotor = e.target.value; if (d.zc) ZP.zonas[d.zc].consultor = e.target.value;
+});
+document.getElementById("zonasPanel").addEventListener("click", async e => {
+  const b = e.target.closest("[data-zx]"); if (!b || !ZP) return; const a = b.dataset.zx;
+  if (a === "mas") znProponer(ZP.o.k + 1);
+  else if (a === "menos") znProponer(ZP.o.k - 1);
+  else if (a === "mover") { ZP.mover = !ZP.mover; znPintar(); znPanel(); znEncuadre(); if (ZP.mover) toast("Arrastra los puntos blancos. Las casas se vuelven a contar solas."); }
+  else if (a === "chico") { ZP.chico = !ZP.chico; znPanel(); znEncuadre(); }
+  else if (a === "wa") showTextModal("Zonas del día", znTexto(), { whatsapp: true, editable: true });
+  else if (a === "cerrar") { if (await openModal({ title: "Cerrar sin guardar", message: "Se pierde esta propuesta de zonas.", confirmText: "Cerrar sin guardar", cancelText: "Seguir aquí", danger: true })) znCerrar(); }
+  else if (a === "guardar") {
+    const c = L.latLngBounds(ZP.poly).getCenter(), h = diaKey();
+    const r = await openModal({ title: "Guardar zonas", message: "Todo el equipo las verá en el mapa. Se borran solas a las 12 de la noche de ese día.", fields: [{ id: "nombre", label: "Nombre del área", value: ZP.nombre || nearestAreaName(c.lat, c.lng) }, { id: "dia", label: "¿Para qué día?", type: "date", value: h }] });
+    if (!r || !ZP) return;
+    const dia = r.dia && r.dia >= h ? r.dia : h, n = r.nombre.trim(), ts = Date.now(), nuevas = {};
+    ZP.zonas.forEach((z, i) => { const id = "zona_" + ts + "_" + (i + 1); nuevas[id] = { id, sug: true, dia, nombre: "Zona " + (i + 1) + (n ? " · " + n : ""), duoId: "", color: z.color, promotor: z.promotor.trim(), consultor: z.consultor.trim(), casas: z.casas, min: Math.round(z.min), inicio: z.ini.slice(), calle: z.calle || "", points: z.pts.map(p => [p[0], p[1]]), por: ME, creado: new Date().toISOString() }; });
+    for (const id in nuevas) await fbSave("territorios/" + id, nuevas[id]);
+    znCerrar(); toast("Zonas guardadas");
+  }
+});
 
 /* ---------------- Mapa de calor (cuadros de ~250 m) ---------------- */
 let heatLayer = L.layerGroup().addTo(map), heatMode = "";
