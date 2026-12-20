@@ -10,6 +10,9 @@
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>/* Leaflet.markercluster 1.5.3 — Copyright 2012 David Leaver — licencia MIT (incluida aquí para no depender de otro servidor) */
+!function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t(((e=e||self).Leaflet=e.Leaflet||{},e.Leaflet.markercluster={}))}(this,function(e){"use strict";var t=L.MarkerClusterGroup=L.FeatureGroup.extend({options:{maxClusterRadius:80,iconCreateFunction:null,clusterPane:L.Marker.prototype.options.pane,spiderfyOnEveryZoom:!1,spiderfyOnMaxZoom:!0,showCoverageOnHover:!0,zoomToBoundsOnClick:!0,singleMarkerMode:!1,disableClusteringAtZoom:null,removeOutsideVisibleBounds:!0,animate:!0,animateAddingMarkers:!1,spiderfyShapePositions:null,spiderfyDistanceMultiplier:1,spiderLegPolylineOptions:{weight:1.5,color:"#222",opacity:.5},chunkedLoading:!1,chunkInterval:200,chunkDelay:50,chunkProgress:null,polygonOptions:{}},initialize:function(e){L.Util.setOptions(this,e),this.options.iconCreateFunction||(this.options.iconCreateFunction=this._defaultIconCreateFunction),this._featureGroup=L.featureGroup(),this._featureGroup.addEventParent(this),this._nonPointGroup=L.featureGroup(),this._nonPointGroup.addEventParent(this),this._inZoomAnimation=0,this._needsClustering=[],this._needsRemoving=[],this._currentShownBounds=null,this._queue=[],this._childMarkerEventHandlers={dragstart:this._childMarkerDragStart,move:this._childMarkerMoved,dragend:this._childMarkerDragEnd};var t=L.DomUtil.TRANSITION&&this.options.animate;L.extend(this,t?this._withAnimation:this._noAnimation),this._markerCluster=t?L.MarkerCluster:L.MarkerClusterNonAnimated},addLayer:function(e){if(e instanceof L.LayerGroup)return this.addLayers([e]);if(!e.getLatLng)return this._nonPointGroup.addLayer(e),this.fire("layeradd",{layer:e}),this;if(!this._map)return this._needsClustering.push(e),this.fire("layeradd",{layer:e}),this;if(this.hasLayer(e))return this;this._unspiderfy&&this._unspiderfy(),this._addLayer(e,this._maxZoom),this.fire("layeradd",{layer:e}),this._topClusterLevel._recalculateBounds(),this._refreshClustersIcons();var t=e,i=this._zoom;if(e.__parent)for(;t.__parent._zoom>=i;)t=t.__parent;return this._currentShownBounds.contains(t.getLatLng())&&(this.options.animateAddingMarkers?this._animationAddLayer(e,t):this._animationAddLayerNonAnimated(e,t)),this},removeLayer:function(e){return e instanceof L.LayerGroup?this.removeLayers([e]):(e.getLatLng?this._map?e.__parent&&(this._unspiderfy&&(this._unspiderfy(),this._unspiderfyLayer(e)),this._removeLayer(e,!0),this.fire("layerremove",{layer:e}),this._topClusterLevel._recalculateBounds(),this._refreshClustersIcons(),e.off(this._childMarkerEventHandlers,this),this._featureGroup.hasLayer(e)&&(this._featureGroup.removeLayer(e),e.clusterShow&&e.clusterShow())):(!this._arraySplice(this._needsClustering,e)&&this.hasLayer(e)&&this._needsRemoving.push({layer:e,latlng:e._latlng}),this.fire("layerremove",{layer:e})):(this._nonPointGroup.removeLayer(e),this.fire("layerremove",{layer:e})),this)},addLayers:function(n,s){if(!L.Util.isArray(n))return this.addLayer(n);var o,a=this._featureGroup,h=this._nonPointGroup,l=this.options.chunkedLoading,u=this.options.chunkInterval,_=this.options.chunkProgress,d=n.length,p=0,c=!0;if(this._map){var f=(new Date).getTime(),m=L.bind(function(){var e=(new Date).getTime();for(this._map&&this._unspiderfy&&this._unspiderfy();p<d;p++){if(l&&p%200==0){var t=(new Date).getTime()-e;if(u<t)break}if((o=n[p])instanceof L.LayerGroup)c&&(n=n.slice(),c=!1),this._extractNonGroupLayers(o,n),d=n.length;else if(o.getLatLng){if(!this.hasLayer(o)&&(this._addLayer(o,this._maxZoom),s||this.fire("layeradd",{layer:o}),o.__parent&&2===o.__parent.getChildCount())){var i=o.__parent.getAllChildMarkers(),r=i[0]===o?i[1]:i[0];a.removeLayer(r)}}else h.addLayer(o),s||this.fire("layeradd",{layer:o})}_&&_(p,d,(new Date).getTime()-f),p===d?(this._topClusterLevel._recalculateBounds(),this._refreshClustersIcons(),this._topClusterLevel._recursivelyAddChildrenToMap(null,this._zoom,this._currentShownBounds)):setTimeout(m,this.options.chunkDelay)},this);m()}else for(var e=this._needsClustering;p<d;p++)(o=n[p])instanceof L.LayerGroup?(c&&(n=n.slice(),c=!1),this._extractNonGroupLayers(o,n),d=n.length):o.getLatLng?this.hasLayer(o)||e.push(o):h.addLayer(o);return this},removeLayers:function(e){var t,i,r=e.length,n=this._featureGroup,s=this._nonPointGroup,o=!0;if(!this._map){for(t=0;t<r;t++)(i=e[t])instanceof L.LayerGroup?(o&&(e=e.slice(),o=!1),this._extractNonGroupLayers(i,e),r=e.length):(this._arraySplice(this._needsClustering,i),s.removeLayer(i),this.hasLayer(i)&&this._needsRemoving.push({layer:i,latlng:i._latlng}),this.fire("layerremove",{layer:i}));return this}if(this._unspiderfy){this._unspiderfy();var a=e.slice(),h=r;for(t=0;t<h;t++)(i=a[t])instanceof L.LayerGroup?(this._extractNonGroupLayers(i,a),h=a.length):this._unspiderfyLayer(i)}for(t=0;t<r;t++)(i=e[t])instanceof L.LayerGroup?(o&&(e=e.slice(),o=!1),this._extractNonGroupLayers(i,e),r=e.length):i.__parent?(this._removeLayer(i,!0,!0),this.fire("layerremove",{layer:i}),n.hasLayer(i)&&(n.removeLayer(i),i.clusterShow&&i.clusterShow())):(s.removeLayer(i),this.fire("layerremove",{layer:i}));return this._topClusterLevel._recalculateBounds(),this._refreshClustersIcons(),this._topClusterLevel._recursivelyAddChildrenToMap(null,this._zoom,this._currentShownBounds),this},clearLayers:function(){return this._map||(this._needsClustering=[],this._needsRemoving=[],delete this._gridClusters,delete this._gridUnclustered),this._noanimationUnspiderfy&&this._noanimationUnspiderfy(),this._featureGroup.clearLayers(),this._nonPointGroup.clearLayers(),this.eachLayer(function(e){e.off(this._childMarkerEventHandlers,this),delete e.__parent},this),this._map&&this._generateInitialClusters(),this},getBounds:function(){var e=new L.LatLngBounds;this._topClusterLevel&&e.extend(this._topClusterLevel._bounds);for(var t=this._needsClustering.length-1;0<=t;t--)e.extend(this._needsClustering[t].getLatLng());return e.extend(this._nonPointGroup.getBounds()),e},eachLayer:function(e,t){var i,r,n,s=this._needsClustering.slice(),o=this._needsRemoving;for(this._topClusterLevel&&this._topClusterLevel.getAllChildMarkers(s),r=s.length-1;0<=r;r--){for(i=!0,n=o.length-1;0<=n;n--)if(o[n].layer===s[r]){i=!1;break}i&&e.call(t,s[r])}this._nonPointGroup.eachLayer(e,t)},getLayers:function(){var t=[];return this.eachLayer(function(e){t.push(e)}),t},getLayer:function(t){var i=null;return t=parseInt(t,10),this.eachLayer(function(e){L.stamp(e)===t&&(i=e)}),i},hasLayer:function(e){if(!e)return!1;var t,i=this._needsClustering;for(t=i.length-1;0<=t;t--)if(i[t]===e)return!0;for(t=(i=this._needsRemoving).length-1;0<=t;t--)if(i[t].layer===e)return!1;return!(!e.__parent||e.__parent._group!==this)||this._nonPointGroup.hasLayer(e)},zoomToShowLayer:function(e,t){var i=this._map;"function"!=typeof t&&(t=function(){});var r=function(){!i.hasLayer(e)&&!i.hasLayer(e.__parent)||this._inZoomAnimation||(this._map.off("moveend",r,this),this.off("animationend",r,this),i.hasLayer(e)?t():e.__parent._icon&&(this.once("spiderfied",t,this),e.__parent.spiderfy()))};e._icon&&this._map.getBounds().contains(e.getLatLng())?t():e.__parent._zoom<Math.round(this._map._zoom)?(this._map.on("moveend",r,this),this._map.panTo(e.getLatLng())):(this._map.on("moveend",r,this),this.on("animationend",r,this),e.__parent.zoomToBounds())},onAdd:function(e){var t,i,r;if(this._map=e,!isFinite(this._map.getMaxZoom()))throw"Map has no maxZoom specified";for(this._featureGroup.addTo(e),this._nonPointGroup.addTo(e),this._gridClusters||this._generateInitialClusters(),this._maxLat=e.options.crs.projection.MAX_LATITUDE,t=0,i=this._needsRemoving.length;t<i;t++)(r=this._needsRemoving[t]).newlatlng=r.layer._latlng,r.layer._latlng=r.latlng;for(t=0,i=this._needsRemoving.length;t<i;t++)r=this._needsRemoving[t],this._removeLayer(r.layer,!0),r.layer._latlng=r.newlatlng;this._needsRemoving=[],this._zoom=Math.round(this._map._zoom),this._currentShownBounds=this._getExpandedVisibleBounds(),this._map.on("zoomend",this._zoomEnd,this),this._map.on("moveend",this._moveEnd,this),this._spiderfierOnAdd&&this._spiderfierOnAdd(),this._bindEvents(),i=this._needsClustering,this._needsClustering=[],this.addLayers(i,!0)},onRemove:function(e){e.off("zoomend",this._zoomEnd,this),e.off("moveend",this._moveEnd,this),this._unbindEvents(),this._map._mapPane.className=this._map._mapPane.className.replace(" leaflet-cluster-anim",""),this._spiderfierOnRemove&&this._spiderfierOnRemove(),delete this._maxLat,this._hideCoverage(),this._featureGroup.remove(),this._nonPointGroup.remove(),this._featureGroup.clearLayers(),this._map=null},getVisibleParent:function(e){for(var t=e;t&&!t._icon;)t=t.__parent;return t||null},_arraySplice:function(e,t){for(var i=e.length-1;0<=i;i--)if(e[i]===t)return e.splice(i,1),!0},_removeFromGridUnclustered:function(e,t){for(var i=this._map,r=this._gridUnclustered,n=Math.floor(this._map.getMinZoom());n<=t&&r[t].removeObject(e,i.project(e.getLatLng(),t));t--);},_childMarkerDragStart:function(e){e.target.__dragStart=e.target._latlng},_childMarkerMoved:function(e){if(!this._ignoreMove&&!e.target.__dragStart){var t=e.target._popup&&e.target._popup.isOpen();this._moveChild(e.target,e.oldLatLng,e.latlng),t&&e.target.openPopup()}},_moveChild:function(e,t,i){e._latlng=t,this.removeLayer(e),e._latlng=i,this.addLayer(e)},_childMarkerDragEnd:function(e){var t=e.target.__dragStart;delete e.target.__dragStart,t&&this._moveChild(e.target,t,e.target._latlng)},_removeLayer:function(e,t,i){var r=this._gridClusters,n=this._gridUnclustered,s=this._featureGroup,o=this._map,a=Math.floor(this._map.getMinZoom());t&&this._removeFromGridUnclustered(e,this._maxZoom);var h,l=e.__parent,u=l._markers;for(this._arraySplice(u,e);l&&(l._childCount--,l._boundsNeedUpdate=!0,!(l._zoom<a));)t&&l._childCount<=1?(h=l._markers[0]===e?l._markers[1]:l._markers[0],r[l._zoom].removeObject(l,o.project(l._cLatLng,l._zoom)),n[l._zoom].addObject(h,o.project(h.getLatLng(),l._zoom)),this._arraySplice(l.__parent._childClusters,l),l.__parent._markers.push(h),h.__parent=l.__parent,l._icon&&(s.removeLayer(l),i||s.addLayer(h))):l._iconNeedsUpdate=!0,l=l.__parent;delete e.__parent},_isOrIsParent:function(e,t){for(;t;){if(e===t)return!0;t=t.parentNode}return!1},fire:function(e,t,i){if(t&&t.layer instanceof L.MarkerCluster){if(t.originalEvent&&this._isOrIsParent(t.layer._icon,t.originalEvent.relatedTarget))return;e="cluster"+e}L.FeatureGroup.prototype.fire.call(this,e,t,i)},listens:function(e,t){return L.FeatureGroup.prototype.listens.call(this,e,t)||L.FeatureGroup.prototype.listens.call(this,"cluster"+e,t)},_defaultIconCreateFunction:function(e){var t=e.getChildCount(),i=" marker-cluster-";return i+=t<10?"small":t<100?"medium":"large",new L.DivIcon({html:"<div><span>"+t+"</span></div>",className:"marker-cluster"+i,iconSize:new L.Point(40,40)})},_bindEvents:function(){var e=this._map,t=this.options.spiderfyOnMaxZoom,i=this.options.showCoverageOnHover,r=this.options.zoomToBoundsOnClick,n=this.options.spiderfyOnEveryZoom;(t||r||n)&&this.on("clusterclick clusterkeypress",this._zoomOrSpiderfy,this),i&&(this.on("clustermouseover",this._showCoverage,this),this.on("clustermouseout",this._hideCoverage,this),e.on("zoomend",this._hideCoverage,this))},_zoomOrSpiderfy:function(e){var t=e.layer,i=t;if("clusterkeypress"!==e.type||!e.originalEvent||13===e.originalEvent.keyCode){for(;1===i._childClusters.length;)i=i._childClusters[0];i._zoom===this._maxZoom&&i._childCount===t._childCount&&this.options.spiderfyOnMaxZoom?t.spiderfy():this.options.zoomToBoundsOnClick&&t.zoomToBounds(),this.options.spiderfyOnEveryZoom&&t.spiderfy(),e.originalEvent&&13===e.originalEvent.keyCode&&this._map._container.focus()}},_showCoverage:function(e){var t=this._map;this._inZoomAnimation||(this._shownPolygon&&t.removeLayer(this._shownPolygon),2<e.layer.getChildCount()&&e.layer!==this._spiderfied&&(this._shownPolygon=new L.Polygon(e.layer.getConvexHull(),this.options.polygonOptions),t.addLayer(this._shownPolygon)))},_hideCoverage:function(){this._shownPolygon&&(this._map.removeLayer(this._shownPolygon),this._shownPolygon=null)},_unbindEvents:function(){var e=this.options.spiderfyOnMaxZoom,t=this.options.showCoverageOnHover,i=this.options.zoomToBoundsOnClick,r=this.options.spiderfyOnEveryZoom,n=this._map;(e||i||r)&&this.off("clusterclick clusterkeypress",this._zoomOrSpiderfy,this),t&&(this.off("clustermouseover",this._showCoverage,this),this.off("clustermouseout",this._hideCoverage,this),n.off("zoomend",this._hideCoverage,this))},_zoomEnd:function(){this._map&&(this._mergeSplitClusters(),this._zoom=Math.round(this._map._zoom),this._currentShownBounds=this._getExpandedVisibleBounds())},_moveEnd:function(){if(!this._inZoomAnimation){var e=this._getExpandedVisibleBounds();this._topClusterLevel._recursivelyRemoveChildrenFromMap(this._currentShownBounds,Math.floor(this._map.getMinZoom()),this._zoom,e),this._topClusterLevel._recursivelyAddChildrenToMap(null,Math.round(this._map._zoom),e),this._currentShownBounds=e}},_generateInitialClusters:function(){var e=Math.ceil(this._map.getMaxZoom()),t=Math.floor(this._map.getMinZoom()),i=this.options.maxClusterRadius,r=i;"function"!=typeof i&&(r=function(){return i}),null!==this.options.disableClusteringAtZoom&&(e=this.options.disableClusteringAtZoom-1),this._maxZoom=e,this._gridClusters={},this._gridUnclustered={};for(var n=e;t<=n;n--)this._gridClusters[n]=new L.DistanceGrid(r(n)),this._gridUnclustered[n]=new L.DistanceGrid(r(n));this._topClusterLevel=new this._markerCluster(this,t-1)},_addLayer:function(e,t){var i,r,n=this._gridClusters,s=this._gridUnclustered,o=Math.floor(this._map.getMinZoom());for(this.options.singleMarkerMode&&this._overrideMarkerIcon(e),e.on(this._childMarkerEventHandlers,this);o<=t;t--){i=this._map.project(e.getLatLng(),t);var a=n[t].getNearObject(i);if(a)return a._addChild(e),void(e.__parent=a);if(a=s[t].getNearObject(i)){var h=a.__parent;h&&this._removeLayer(a,!1);var l=new this._markerCluster(this,t,a,e);n[t].addObject(l,this._map.project(l._cLatLng,t)),a.__parent=l;var u=e.__parent=l;for(r=t-1;r>h._zoom;r--)u=new this._markerCluster(this,r,u),n[r].addObject(u,this._map.project(a.getLatLng(),r));return h._addChild(u),void this._removeFromGridUnclustered(a,t)}s[t].addObject(e,i)}this._topClusterLevel._addChild(e),e.__parent=this._topClusterLevel},_refreshClustersIcons:function(){this._featureGroup.eachLayer(function(e){e instanceof L.MarkerCluster&&e._iconNeedsUpdate&&e._updateIcon()})},_enqueue:function(e){this._queue.push(e),this._queueTimeout||(this._queueTimeout=setTimeout(L.bind(this._processQueue,this),300))},_processQueue:function(){for(var e=0;e<this._queue.length;e++)this._queue[e].call(this);this._queue.length=0,clearTimeout(this._queueTimeout),this._queueTimeout=null},_mergeSplitClusters:function(){var e=Math.round(this._map._zoom);this._processQueue(),this._zoom<e&&this._currentShownBounds.intersects(this._getExpandedVisibleBounds())?(this._animationStart(),this._topClusterLevel._recursivelyRemoveChildrenFromMap(this._currentShownBounds,Math.floor(this._map.getMinZoom()),this._zoom,this._getExpandedVisibleBounds()),this._animationZoomIn(this._zoom,e)):this._zoom>e?(this._animationStart(),this._animationZoomOut(this._zoom,e)):this._moveEnd()},_getExpandedVisibleBounds:function(){return this.options.removeOutsideVisibleBounds?L.Browser.mobile?this._checkBoundsMaxLat(this._map.getBounds()):this._checkBoundsMaxLat(this._map.getBounds().pad(1)):this._mapBoundsInfinite},_checkBoundsMaxLat:function(e){var t=this._maxLat;return void 0!==t&&(e.getNorth()>=t&&(e._northEast.lat=1/0),e.getSouth()<=-t&&(e._southWest.lat=-1/0)),e},_animationAddLayerNonAnimated:function(e,t){if(t===e)this._featureGroup.addLayer(e);else if(2===t._childCount){t._addToMap();var i=t.getAllChildMarkers();this._featureGroup.removeLayer(i[0]),this._featureGroup.removeLayer(i[1])}else t._updateIcon()},_extractNonGroupLayers:function(e,t){var i,r=e.getLayers(),n=0;for(t=t||[];n<r.length;n++)(i=r[n])instanceof L.LayerGroup?this._extractNonGroupLayers(i,t):t.push(i);return t},_overrideMarkerIcon:function(e){return e.options.icon=this.options.iconCreateFunction({getChildCount:function(){return 1},getAllChildMarkers:function(){return[e]}})}});L.MarkerClusterGroup.include({_mapBoundsInfinite:new L.LatLngBounds(new L.LatLng(-1/0,-1/0),new L.LatLng(1/0,1/0))}),L.MarkerClusterGroup.include({_noAnimation:{_animationStart:function(){},_animationZoomIn:function(e,t){this._topClusterLevel._recursivelyRemoveChildrenFromMap(this._currentShownBounds,Math.floor(this._map.getMinZoom()),e),this._topClusterLevel._recursivelyAddChildrenToMap(null,t,this._getExpandedVisibleBounds()),this.fire("animationend")},_animationZoomOut:function(e,t){this._topClusterLevel._recursivelyRemoveChildrenFromMap(this._currentShownBounds,Math.floor(this._map.getMinZoom()),e),this._topClusterLevel._recursivelyAddChildrenToMap(null,t,this._getExpandedVisibleBounds()),this.fire("animationend")},_animationAddLayer:function(e,t){this._animationAddLayerNonAnimated(e,t)}},_withAnimation:{_animationStart:function(){this._map._mapPane.className+=" leaflet-cluster-anim",this._inZoomAnimation++},_animationZoomIn:function(n,s){var o,a=this._getExpandedVisibleBounds(),h=this._featureGroup,e=Math.floor(this._map.getMinZoom());this._ignoreMove=!0,this._topClusterLevel._recursively(a,n,e,function(e){var t,i=e._latlng,r=e._markers;for(a.contains(i)||(i=null),e._isSingleParent()&&n+1===s?(h.removeLayer(e),e._recursivelyAddChildrenToMap(null,s,a)):(e.clusterHide(),e._recursivelyAddChildrenToMap(i,s,a)),o=r.length-1;0<=o;o--)t=r[o],a.contains(t._latlng)||h.removeLayer(t)}),this._forceLayout(),this._topClusterLevel._recursivelyBecomeVisible(a,s),h.eachLayer(function(e){e instanceof L.MarkerCluster||!e._icon||e.clusterShow()}),this._topClusterLevel._recursively(a,n,s,function(e){e._recursivelyRestoreChildPositions(s)}),this._ignoreMove=!1,this._enqueue(function(){this._topClusterLevel._recursively(a,n,e,function(e){h.removeLayer(e),e.clusterShow()}),this._animationEnd()})},_animationZoomOut:function(e,t){this._animationZoomOutSingle(this._topClusterLevel,e-1,t),this._topClusterLevel._recursivelyAddChildrenToMap(null,t,this._getExpandedVisibleBounds()),this._topClusterLevel._recursivelyRemoveChildrenFromMap(this._currentShownBounds,Math.floor(this._map.getMinZoom()),e,this._getExpandedVisibleBounds())},_animationAddLayer:function(e,t){var i=this,r=this._featureGroup;r.addLayer(e),t!==e&&(2<t._childCount?(t._updateIcon(),this._forceLayout(),this._animationStart(),e._setPos(this._map.latLngToLayerPoint(t.getLatLng())),e.clusterHide(),this._enqueue(function(){r.removeLayer(e),e.clusterShow(),i._animationEnd()})):(this._forceLayout(),i._animationStart(),i._animationZoomOutSingle(t,this._map.getMaxZoom(),this._zoom)))}},_animationZoomOutSingle:function(t,i,r){var n=this._getExpandedVisibleBounds(),s=Math.floor(this._map.getMinZoom());t._recursivelyAnimateChildrenInAndAddSelfToMap(n,s,i+1,r);var o=this;this._forceLayout(),t._recursivelyBecomeVisible(n,r),this._enqueue(function(){if(1===t._childCount){var e=t._markers[0];this._ignoreMove=!0,e.setLatLng(e.getLatLng()),this._ignoreMove=!1,e.clusterShow&&e.clusterShow()}else t._recursively(n,r,s,function(e){e._recursivelyRemoveChildrenFromMap(n,s,i+1)});o._animationEnd()})},_animationEnd:function(){this._map&&(this._map._mapPane.className=this._map._mapPane.className.replace(" leaflet-cluster-anim","")),this._inZoomAnimation--,this.fire("animationend")},_forceLayout:function(){L.Util.falseFn(document.body.offsetWidth)}}),L.markerClusterGroup=function(e){return new L.MarkerClusterGroup(e)};var i=L.MarkerCluster=L.Marker.extend({options:L.Icon.prototype.options,initialize:function(e,t,i,r){L.Marker.prototype.initialize.call(this,i?i._cLatLng||i.getLatLng():new L.LatLng(0,0),{icon:this,pane:e.options.clusterPane}),this._group=e,this._zoom=t,this._markers=[],this._childClusters=[],this._childCount=0,this._iconNeedsUpdate=!0,this._boundsNeedUpdate=!0,this._bounds=new L.LatLngBounds,i&&this._addChild(i),r&&this._addChild(r)},getAllChildMarkers:function(e,t){e=e||[];for(var i=this._childClusters.length-1;0<=i;i--)this._childClusters[i].getAllChildMarkers(e,t);for(var r=this._markers.length-1;0<=r;r--)t&&this._markers[r].__dragStart||e.push(this._markers[r]);return e},getChildCount:function(){return this._childCount},zoomToBounds:function(e){for(var t,i=this._childClusters.slice(),r=this._group._map,n=r.getBoundsZoom(this._bounds),s=this._zoom+1,o=r.getZoom();0<i.length&&s<n;){s++;var a=[];for(t=0;t<i.length;t++)a=a.concat(i[t]._childClusters);i=a}s<n?this._group._map.setView(this._latlng,s):n<=o?this._group._map.setView(this._latlng,o+1):this._group._map.fitBounds(this._bounds,e)},getBounds:function(){var e=new L.LatLngBounds;return e.extend(this._bounds),e},_updateIcon:function(){this._iconNeedsUpdate=!0,this._icon&&this.setIcon(this)},createIcon:function(){return this._iconNeedsUpdate&&(this._iconObj=this._group.options.iconCreateFunction(this),this._iconNeedsUpdate=!1),this._iconObj.createIcon()},createShadow:function(){return this._iconObj.createShadow()},_addChild:function(e,t){this._iconNeedsUpdate=!0,this._boundsNeedUpdate=!0,this._setClusterCenter(e),e instanceof L.MarkerCluster?(t||(this._childClusters.push(e),e.__parent=this),this._childCount+=e._childCount):(t||this._markers.push(e),this._childCount++),this.__parent&&this.__parent._addChild(e,!0)},_setClusterCenter:function(e){this._cLatLng||(this._cLatLng=e._cLatLng||e._latlng)},_resetBounds:function(){var e=this._bounds;e._southWest&&(e._southWest.lat=1/0,e._southWest.lng=1/0),e._northEast&&(e._northEast.lat=-1/0,e._northEast.lng=-1/0)},_recalculateBounds:function(){var e,t,i,r,n=this._markers,s=this._childClusters,o=0,a=0,h=this._childCount;if(0!==h){for(this._resetBounds(),e=0;e<n.length;e++)i=n[e]._latlng,this._bounds.extend(i),o+=i.lat,a+=i.lng;for(e=0;e<s.length;e++)(t=s[e])._boundsNeedUpdate&&t._recalculateBounds(),this._bounds.extend(t._bounds),i=t._wLatLng,r=t._childCount,o+=i.lat*r,a+=i.lng*r;this._latlng=this._wLatLng=new L.LatLng(o/h,a/h),this._boundsNeedUpdate=!1}},_addToMap:function(e){e&&(this._backupLatlng=this._latlng,this.setLatLng(e)),this._group._featureGroup.addLayer(this)},_recursivelyAnimateChildrenIn:function(e,n,t){this._recursively(e,this._group._map.getMinZoom(),t-1,function(e){var t,i,r=e._markers;for(t=r.length-1;0<=t;t--)(i=r[t])._icon&&(i._setPos(n),i.clusterHide())},function(e){var t,i,r=e._childClusters;for(t=r.length-1;0<=t;t--)(i=r[t])._icon&&(i._setPos(n),i.clusterHide())})},_recursivelyAnimateChildrenInAndAddSelfToMap:function(t,i,r,n){this._recursively(t,n,i,function(e){e._recursivelyAnimateChildrenIn(t,e._group._map.latLngToLayerPoint(e.getLatLng()).round(),r),e._isSingleParent()&&r-1===n?(e.clusterShow(),e._recursivelyRemoveChildrenFromMap(t,i,r)):e.clusterHide(),e._addToMap()})},_recursivelyBecomeVisible:function(e,t){this._recursively(e,this._group._map.getMinZoom(),t,null,function(e){e.clusterShow()})},_recursivelyAddChildrenToMap:function(r,n,s){this._recursively(s,this._group._map.getMinZoom()-1,n,function(e){if(n!==e._zoom)for(var t=e._markers.length-1;0<=t;t--){var i=e._markers[t];s.contains(i._latlng)&&(r&&(i._backupLatlng=i.getLatLng(),i.setLatLng(r),i.clusterHide&&i.clusterHide()),e._group._featureGroup.addLayer(i))}},function(e){e._addToMap(r)})},_recursivelyRestoreChildPositions:function(e){for(var t=this._markers.length-1;0<=t;t--){var i=this._markers[t];i._backupLatlng&&(i.setLatLng(i._backupLatlng),delete i._backupLatlng)}if(e-1===this._zoom)for(var r=this._childClusters.length-1;0<=r;r--)this._childClusters[r]._restorePosition();else for(var n=this._childClusters.length-1;0<=n;n--)this._childClusters[n]._recursivelyRestoreChildPositions(e)},_restorePosition:function(){this._backupLatlng&&(this.setLatLng(this._backupLatlng),delete this._backupLatlng)},_recursivelyRemoveChildrenFromMap:function(e,t,i,r){var n,s;this._recursively(e,t-1,i-1,function(e){for(s=e._markers.length-1;0<=s;s--)n=e._markers[s],r&&r.contains(n._latlng)||(e._group._featureGroup.removeLayer(n),n.clusterShow&&n.clusterShow())},function(e){for(s=e._childClusters.length-1;0<=s;s--)n=e._childClusters[s],r&&r.contains(n._latlng)||(e._group._featureGroup.removeLayer(n),n.clusterShow&&n.clusterShow())})},_recursively:function(e,t,i,r,n){var s,o,a=this._childClusters,h=this._zoom;if(t<=h&&(r&&r(this),n&&h===i&&n(this)),h<t||h<i)for(s=a.length-1;0<=s;s--)(o=a[s])._boundsNeedUpdate&&o._recalculateBounds(),e.intersects(o._bounds)&&o._recursively(e,t,i,r,n)},_isSingleParent:function(){return 0<this._childClusters.length&&this._childClusters[0]._childCount===this._childCount}});L.Marker.include({clusterHide:function(){var e=this.options.opacity;return this.setOpacity(0),this.options.opacity=e,this},clusterShow:function(){return this.setOpacity(this.options.opacity)}}),L.DistanceGrid=function(e){this._cellSize=e,this._sqCellSize=e*e,this._grid={},this._objectPoint={}},L.DistanceGrid.prototype={addObject:function(e,t){var i=this._getCoord(t.x),r=this._getCoord(t.y),n=this._grid,s=n[r]=n[r]||{},o=s[i]=s[i]||[],a=L.Util.stamp(e);this._objectPoint[a]=t,o.push(e)},updateObject:function(e,t){this.removeObject(e),this.addObject(e,t)},removeObject:function(e,t){var i,r,n=this._getCoord(t.x),s=this._getCoord(t.y),o=this._grid,a=o[s]=o[s]||{},h=a[n]=a[n]||[];for(delete this._objectPoint[L.Util.stamp(e)],i=0,r=h.length;i<r;i++)if(h[i]===e)return h.splice(i,1),1===r&&delete a[n],!0},eachObject:function(e,t){var i,r,n,s,o,a,h=this._grid;for(i in h)for(r in o=h[i])for(n=0,s=(a=o[r]).length;n<s;n++)e.call(t,a[n])&&(n--,s--)},getNearObject:function(e){var t,i,r,n,s,o,a,h,l=this._getCoord(e.x),u=this._getCoord(e.y),_=this._objectPoint,d=this._sqCellSize,p=null;for(t=u-1;t<=u+1;t++)if(n=this._grid[t])for(i=l-1;i<=l+1;i++)if(s=n[i])for(r=0,o=s.length;r<o;r++)a=s[r],((h=this._sqDist(_[L.Util.stamp(a)],e))<d||h<=d&&null===p)&&(d=h,p=a);return p},_getCoord:function(e){var t=Math.floor(e/this._cellSize);return isFinite(t)?t:e},_sqDist:function(e,t){var i=t.x-e.x,r=t.y-e.y;return i*i+r*r}},L.QuickHull={getDistant:function(e,t){var i=t[1].lat-t[0].lat;return(t[0].lng-t[1].lng)*(e.lat-t[0].lat)+i*(e.lng-t[0].lng)},findMostDistantPointFromBaseLine:function(e,t){var i,r,n,s=0,o=null,a=[];for(i=t.length-1;0<=i;i--)r=t[i],0<(n=this.getDistant(r,e))&&(a.push(r),s<n&&(s=n,o=r));return{maxPoint:o,newPoints:a}},buildConvexHull:function(e,t){var i=[],r=this.findMostDistantPointFromBaseLine(e,t);return r.maxPoint?i=(i=i.concat(this.buildConvexHull([e[0],r.maxPoint],r.newPoints))).concat(this.buildConvexHull([r.maxPoint,e[1]],r.newPoints)):[e[0]]},getConvexHull:function(e){var t,i=!1,r=!1,n=!1,s=!1,o=null,a=null,h=null,l=null,u=null,_=null;for(t=e.length-1;0<=t;t--){var d=e[t];(!1===i||d.lat>i)&&(i=(o=d).lat),(!1===r||d.lat<r)&&(r=(a=d).lat),(!1===n||d.lng>n)&&(n=(h=d).lng),(!1===s||d.lng<s)&&(s=(l=d).lng)}return u=r!==i?(_=a,o):(_=l,h),[].concat(this.buildConvexHull([_,u],e),this.buildConvexHull([u,_],e))}},L.MarkerCluster.include({getConvexHull:function(){var e,t,i=this.getAllChildMarkers(),r=[];for(t=i.length-1;0<=t;t--)e=i[t].getLatLng(),r.push(e);return L.QuickHull.getConvexHull(r)}}),L.MarkerCluster.include({_2PI:2*Math.PI,_circleFootSeparation:25,_circleStartAngle:0,_spiralFootSeparation:28,_spiralLengthStart:11,_spiralLengthFactor:5,_circleSpiralSwitchover:9,spiderfy:function(){if(this._group._spiderfied!==this&&!this._group._inZoomAnimation){var e,t=this.getAllChildMarkers(null,!0),i=this._group._map.latLngToLayerPoint(this._latlng);this._group._unspiderfy(),e=(this._group._spiderfied=this)._group.options.spiderfyShapePositions?this._group.options.spiderfyShapePositions(t.length,i):t.length>=this._circleSpiralSwitchover?this._generatePointsSpiral(t.length,i):(i.y+=10,this._generatePointsCircle(t.length,i)),this._animationSpiderfy(t,e)}},unspiderfy:function(e){this._group._inZoomAnimation||(this._animationUnspiderfy(e),this._group._spiderfied=null)},_generatePointsCircle:function(e,t){var i,r,n=this._group.options.spiderfyDistanceMultiplier*this._circleFootSeparation*(2+e)/this._2PI,s=this._2PI/e,o=[];for(n=Math.max(n,35),o.length=e,i=0;i<e;i++)r=this._circleStartAngle+i*s,o[i]=new L.Point(t.x+n*Math.cos(r),t.y+n*Math.sin(r))._round();return o},_generatePointsSpiral:function(e,t){var i,r=this._group.options.spiderfyDistanceMultiplier,n=r*this._spiralLengthStart,s=r*this._spiralFootSeparation,o=r*this._spiralLengthFactor*this._2PI,a=0,h=[];for(i=h.length=e;0<=i;i--)i<e&&(h[i]=new L.Point(t.x+n*Math.cos(a),t.y+n*Math.sin(a))._round()),n+=o/(a+=s/n+5e-4*i);return h},_noanimationUnspiderfy:function(){var e,t,i=this._group,r=i._map,n=i._featureGroup,s=this.getAllChildMarkers(null,!0);for(i._ignoreMove=!0,this.setOpacity(1),t=s.length-1;0<=t;t--)e=s[t],n.removeLayer(e),e._preSpiderfyLatlng&&(e.setLatLng(e._preSpiderfyLatlng),delete e._preSpiderfyLatlng),e.setZIndexOffset&&e.setZIndexOffset(0),e._spiderLeg&&(r.removeLayer(e._spiderLeg),delete e._spiderLeg);i.fire("unspiderfied",{cluster:this,markers:s}),i._ignoreMove=!1,i._spiderfied=null}}),L.MarkerClusterNonAnimated=L.MarkerCluster.extend({_animationSpiderfy:function(e,t){var i,r,n,s,o=this._group,a=o._map,h=o._featureGroup,l=this._group.options.spiderLegPolylineOptions;for(o._ignoreMove=!0,i=0;i<e.length;i++)s=a.layerPointToLatLng(t[i]),r=e[i],n=new L.Polyline([this._latlng,s],l),a.addLayer(n),r._spiderLeg=n,r._preSpiderfyLatlng=r._latlng,r.setLatLng(s),r.setZIndexOffset&&r.setZIndexOffset(1e6),h.addLayer(r);this.setOpacity(.3),o._ignoreMove=!1,o.fire("spiderfied",{cluster:this,markers:e})},_animationUnspiderfy:function(){this._noanimationUnspiderfy()}}),L.MarkerCluster.include({_animationSpiderfy:function(e,t){var i,r,n,s,o,a,h=this,l=this._group,u=l._map,_=l._featureGroup,d=this._latlng,p=u.latLngToLayerPoint(d),c=L.Path.SVG,f=L.extend({},this._group.options.spiderLegPolylineOptions),m=f.opacity;for(void 0===m&&(m=L.MarkerClusterGroup.prototype.options.spiderLegPolylineOptions.opacity),c?(f.opacity=0,f.className=(f.className||"")+" leaflet-cluster-spider-leg"):f.opacity=m,l._ignoreMove=!0,i=0;i<e.length;i++)r=e[i],a=u.layerPointToLatLng(t[i]),n=new L.Polyline([d,a],f),u.addLayer(n),r._spiderLeg=n,c&&(o=(s=n._path).getTotalLength()+.1,s.style.strokeDasharray=o,s.style.strokeDashoffset=o),r.setZIndexOffset&&r.setZIndexOffset(1e6),r.clusterHide&&r.clusterHide(),_.addLayer(r),r._setPos&&r._setPos(p);for(l._forceLayout(),l._animationStart(),i=e.length-1;0<=i;i--)a=u.layerPointToLatLng(t[i]),(r=e[i])._preSpiderfyLatlng=r._latlng,r.setLatLng(a),r.clusterShow&&r.clusterShow(),c&&((s=(n=r._spiderLeg)._path).style.strokeDashoffset=0,n.setStyle({opacity:m}));this.setOpacity(.3),l._ignoreMove=!1,setTimeout(function(){l._animationEnd(),l.fire("spiderfied",{cluster:h,markers:e})},200)},_animationUnspiderfy:function(e){var t,i,r,n,s,o,a=this,h=this._group,l=h._map,u=h._featureGroup,_=e?l._latLngToNewLayerPoint(this._latlng,e.zoom,e.center):l.latLngToLayerPoint(this._latlng),d=this.getAllChildMarkers(null,!0),p=L.Path.SVG;for(h._ignoreMove=!0,h._animationStart(),this.setOpacity(1),i=d.length-1;0<=i;i--)(t=d[i])._preSpiderfyLatlng&&(t.closePopup(),t.setLatLng(t._preSpiderfyLatlng),delete t._preSpiderfyLatlng,o=!0,t._setPos&&(t._setPos(_),o=!1),t.clusterHide&&(t.clusterHide(),o=!1),o&&u.removeLayer(t),p&&(s=(n=(r=t._spiderLeg)._path).getTotalLength()+.1,n.style.strokeDashoffset=s,r.setStyle({opacity:0})));h._ignoreMove=!1,setTimeout(function(){var e=0;for(i=d.length-1;0<=i;i--)(t=d[i])._spiderLeg&&e++;for(i=d.length-1;0<=i;i--)(t=d[i])._spiderLeg&&(t.clusterShow&&t.clusterShow(),t.setZIndexOffset&&t.setZIndexOffset(0),1<e&&u.removeLayer(t),l.removeLayer(t._spiderLeg),delete t._spiderLeg);h._animationEnd(),h.fire("unspiderfied",{cluster:a,markers:d})},200)}}),L.MarkerClusterGroup.include({_spiderfied:null,unspiderfy:function(){this._unspiderfy.apply(this,arguments)},_spiderfierOnAdd:function(){this._map.on("click",this._unspiderfyWrapper,this),this._map.options.zoomAnimation&&this._map.on("zoomstart",this._unspiderfyZoomStart,this),this._map.on("zoomend",this._noanimationUnspiderfy,this),L.Browser.touch||this._map.getRenderer(this)},_spiderfierOnRemove:function(){this._map.off("click",this._unspiderfyWrapper,this),this._map.off("zoomstart",this._unspiderfyZoomStart,this),this._map.off("zoomanim",this._unspiderfyZoomAnim,this),this._map.off("zoomend",this._noanimationUnspiderfy,this),this._noanimationUnspiderfy()},_unspiderfyZoomStart:function(){this._map&&this._map.on("zoomanim",this._unspiderfyZoomAnim,this)},_unspiderfyZoomAnim:function(e){L.DomUtil.hasClass(this._map._mapPane,"leaflet-touching")||(this._map.off("zoomanim",this._unspiderfyZoomAnim,this),this._unspiderfy(e))},_unspiderfyWrapper:function(){this._unspiderfy()},_unspiderfy:function(e){this._spiderfied&&this._spiderfied.unspiderfy(e)},_noanimationUnspiderfy:function(){this._spiderfied&&this._spiderfied._noanimationUnspiderfy()},_unspiderfyLayer:function(e){e._spiderLeg&&(this._featureGroup.removeLayer(e),e.clusterShow&&e.clusterShow(),e.setZIndexOffset&&e.setZIndexOffset(0),this._map.removeLayer(e._spiderLeg),delete e._spiderLeg)}}),L.MarkerClusterGroup.include({refreshClusters:function(e){return e?e instanceof L.MarkerClusterGroup?e=e._topClusterLevel.getAllChildMarkers():e instanceof L.LayerGroup?e=e._layers:e instanceof L.MarkerCluster?e=e.getAllChildMarkers():e instanceof L.Marker&&(e=[e]):e=this._topClusterLevel.getAllChildMarkers(),this._flagParentsIconsNeedUpdate(e),this._refreshClustersIcons(),this.options.singleMarkerMode&&this._refreshSingleMarkerModeMarkers(e),this},_flagParentsIconsNeedUpdate:function(e){var t,i;for(t in e)for(i=e[t].__parent;i;)i._iconNeedsUpdate=!0,i=i.__parent},_refreshSingleMarkerModeMarkers:function(e){var t,i;for(t in e)i=e[t],this.hasLayer(i)&&i.setIcon(this._overrideMarkerIcon(i))}}),L.Marker.include({refreshIconOptions:function(e,t){var i=this.options.icon;return L.setOptions(i,e),this.setIcon(i),t&&this.__parent&&this.__parent._group.refreshClusters(this),this}}),e.MarkerClusterGroup=t,e.MarkerCluster=i,Object.defineProperty(e,"__esModule",{value:!0})});
+</script>
 <style>
   :root{
     --navy:#0F2E7A; --navy-dark:#032D97; --orange:#F96B21; --orange-dark:#E05A14;
@@ -58,7 +61,7 @@
   .ml-acts a, .ml-acts button { display:inline-block; margin:2px 4px 2px 0; padding:5px 9px; border-radius:6px; border:1px solid var(--line);
     background:var(--white); color:var(--navy); font:inherit; font-size:12px; text-decoration:none; cursor:pointer; white-space:nowrap; }
 
-  /* ---------- View tabs (Mapa / Añadir Lead) ---------- */
+  /* ---------- View tabs (Mapa / Mis Leads / Calendario) ---------- */
   #viewTabs {
     background:#0738A9; display:flex; gap:4px; padding:0 14px;
   }
@@ -66,16 +69,10 @@
     border:none; background:transparent; color:var(--white); opacity:.65; font-size:13px;
     font-weight:700; padding:10px 14px; cursor:pointer; border-bottom:3px solid transparent;
   }
+  #calLink { margin-left:auto; align-self:center; color:#fff; background:#0F2E7A; border:1px solid rgba(255,255,255,.35); border-radius:18px;
+    padding:7px 12px; font-size:12.5px; font-weight:800; text-decoration:none; white-space:nowrap; }
   #viewTabs button.active { opacity:1; border-bottom-color:var(--orange); }
   #mapaView { flex:1; display:flex; flex-direction:column; min-height:0; }
-  #leadsView { flex:1; display:none; flex-direction:column; min-height:0; }
-  #leadsBar {
-    background:var(--ice); border-bottom:1px solid var(--line); padding:8px 14px; font-size:11.5px;
-    color:var(--muted); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
-  }
-  #leadsBar a { color:var(--navy); font-weight:700; text-decoration:none; white-space:nowrap; }
-  #leadsIframe { flex:1; width:100%; border:none; }
-
   /* ---------- Mis Leads (tabla imprimible) ---------- */
   #misLeadsView { flex:1; display:none; flex-direction:column; min-height:0; background:var(--white); }
   #misLeadsBar {
@@ -117,6 +114,29 @@
     width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; font-size:13px;
     font-family:inherit; background:var(--white); color:var(--navy);
   }
+  /* Secciones del panel que abren y cierran */
+  .card h3.fold { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:pointer; margin:-12px -12px 0; padding:13px 12px; user-select:none; -webkit-user-select:none; }
+  .card h3.fold::after { content:"▾"; font-size:15px; color:var(--orange); transition:transform .15s; }
+  .card.closed h3.fold { margin-bottom:-12px; }
+  .card.closed h3.fold::after { transform:rotate(-90deg); }
+  .card.closed > :not(h3) { display:none !important; }
+  #sidebar { gap:10px; }
+  #sidebar > * { flex:none; }
+  .area-pick { position:relative; }
+  .area-res { border:1px solid var(--line); border-radius:8px; background:var(--white); max-height:190px; overflow:auto; margin-top:4px; }
+  .area-res button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid var(--line); background:none; padding:11px 12px; font:inherit; font-size:13px; color:var(--navy); cursor:pointer; }
+  .area-res button.sel { font-weight:800; background:var(--ice); }
+  .list-tools { display:flex; gap:6px; align-items:center; margin-top:8px; }
+  .list-tools input[type=date] { flex:1; min-width:0; }
+  input[type=date] { padding:8px; border:1px solid var(--line); border-radius:6px; font-size:13px; font-family:inherit; background:var(--white); color:var(--navy); }
+  .tap { cursor:pointer; }
+  .puerta-cluster { display:flex; align-items:center; justify-content:center; border-radius:50%; background:#0F2E7A; color:#fff; font-weight:800;
+    border:4px solid #fff; box-shadow:0 2px 7px rgba(0,0,0,.45); font-family:'Montserrat','Segoe UI',sans-serif; }
+  .puerta-cluster.int { border-color:#22B573; }
+  #map { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .popup-actions.wrap { flex-wrap:wrap; }
+  #misLeadsFiltro { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  #misLeadsFiltro .btn.on { background:var(--navy); color:#fff; border-color:var(--navy); }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .btn {
     border:none; border-radius:7px; padding:9px 12px; font-size:12.5px; font-weight:700;
@@ -217,6 +237,7 @@
   }
 
   .leaflet-popup-content-wrapper { border-radius:10px; }
+  .leaflet-cluster-anim .leaflet-marker-icon, .leaflet-cluster-anim .leaflet-marker-shadow { transition:transform .3s ease-out, opacity .3s ease-in; }
   .popup-card { font-family:inherit; min-width:180px; }
   .popup-card h4 { font-size:14px; margin:0 0 4px; color:var(--navy); }
   .popup-card .role { font-size:11px; color:var(--muted); margin-bottom:6px; }
@@ -270,7 +291,7 @@
     <button id="authOut" hidden style="display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1.5px dashed #D3DEF6;background:#fff;color:#566694;cursor:pointer;">Usar otra cuenta</button>
   </div>
 </div>
-<div id="pendingBadge" hidden style="position:fixed;right:10px;bottom:10px;z-index:1200;background:#F96B21;color:#032D97;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>
+<div id="pendingBadge" hidden style="position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:1200;background:#F96B21;color:#032D97;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.3)"></div>
 <div id="netBadge" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:1200;background:#C24E4E;color:#fff;padding:6px 12px;border-radius:20px;font-weight:800;font-size:12px;">📴 Sin señal · se guarda en el teléfono</div>
 <div id="testBanner" hidden style="background:#f59e0b;color:#111;font-weight:800;text-align:center;padding:5px;font-size:12px;position:relative;z-index:1000;">VERSIÓN DE PRUEBA · los datos de aquí no son los reales</div>
 <div id="app">
@@ -286,6 +307,7 @@
       <button data-mode="area">+ Área</button>
       <button data-mode="parking">🚗 Parking</button>
       <button data-mode="puerta">🚪 Puerta</button>
+      <button data-mode="pin">📌 Pin</button>
     </div>
     <div class="seg" id="layerSeg">
       <button data-layer="calles" class="active">Calles</button>
@@ -299,8 +321,8 @@
 
   <div id="viewTabs">
     <button data-view="mapa" class="active">🗺️ Mapa</button>
-    <button data-view="leads">📝 Añadir Lead</button>
     <button data-view="misleads">📋 Mis Leads</button>
+    <a id="calLink" href="../">📅 Calendario</a>
   </div>
 
   <div id="mapaView">
@@ -319,7 +341,11 @@
         <h3>🖊️ Modo Pizarra</h3>
         <div class="hint">Para líderes: planea el área, circula zonas y deja notas antes de que llegue el equipo. Se sincroniza en vivo con todos.</div>
         <label>Centrar en área</label>
-        <select id="pizarraAreaSelect"></select>
+        <div class="area-pick" data-for="pizarraAreaSelect">
+          <input type="text" class="area-q" placeholder="🔎 Busca el área" autocomplete="off">
+          <div class="area-res" hidden></div>
+          <select id="pizarraAreaSelect" hidden></select>
+        </div>
         <button class="btn btn-outline btn-block" id="btnPizarraCenter">🎯 Centrar aquí</button>
         <label style="margin-top:10px;">Color</label>
         <div id="pizarraColors"></div>
@@ -332,9 +358,20 @@
       </div>
 
       <div class="card">
+        <h3>📌 Pines</h3>
+        <button class="btn btn-primary btn-block" id="btnPinPanel">+ Poner pin en el mapa</button>
+        <div id="pinList"></div>
+        <div class="hint">También puedes dejar el dedo presionado en el mapa, o pegar coordenadas en el buscador. Cada pin se borra solo a las 12 de la noche de su día.</div>
+      </div>
+
+      <div class="card">
         <h3>⏱ Calculadora de salida</h3>
         <label>Área de referencia</label>
-        <select id="calcArea"></select>
+        <div class="area-pick" data-for="calcArea">
+          <input type="text" class="area-q" placeholder="🔎 Busca el área" autocomplete="off">
+          <div class="area-res" hidden></div>
+          <select id="calcArea" hidden></select>
+        </div>
         <div class="row2">
           <div>
             <label>Salida de oficina</label>
@@ -410,6 +447,7 @@
       <div class="card">
         <h3>📍 Check-ins de campo</h3>
         <button class="btn btn-primary btn-block" id="btnCheckin">Marcar mi ubicación ahora</button>
+        <div class="list-tools"><input type="date" id="checkinFecha" aria-label="Buscar check-ins por fecha"><button class="btn btn-outline" id="checkinFechaX" hidden>✕</button></div>
         <div id="checkinList"></div>
         <div class="hint">Cada duo lo toca al empezar o terminar una calle — queda la hora y el lugar, sin rastreo continuo.</div>
       </div>
@@ -423,8 +461,9 @@
       <div class="card">
         <h3>📅 Historial de días</h3>
         <button class="btn btn-outline btn-block" id="btnCloseDay">Cerrar día y archivar rutas</button>
+        <div class="list-tools"><input type="date" id="histFecha" aria-label="Buscar día por fecha"><button class="btn btn-outline" id="histFechaX" hidden>✕</button></div>
         <div id="historialList"></div>
-        <div class="hint">Guarda las rutas de hoy con fecha y limpia el mapa para mañana. Los duos, áreas y el parking no se borran.</div>
+        <div class="hint">Si nadie lo cierra, el día se cierra solo a las 12 de la noche. Guarda las rutas con fecha y limpia el mapa para mañana. Los duos, las áreas y las puertas no se borran.</div>
       </div>
 
       <div class="card">
@@ -432,6 +471,7 @@
         <select id="filterDuo"><option value="all">Todos</option></select>
       </div>
 
+      <a class="btn btn-outline btn-block" style="text-align:center;text-decoration:none;" href="https://landing.powersolarpr.com/moca/" target="_blank" rel="noopener">📝 Formulario de Zoho en blanco ↗</a>
       <button class="btn btn-outline btn-block" id="btnImportOld" hidden style="margin-bottom:8px;">⬆ Importar mapa viejo (.json) y pasar leads al calendario</button>
       <input type="file" id="fileImportOld" accept=".json,application/json" hidden>
       <button class="btn btn-outline btn-block" id="btnReset" style="color:var(--red); border-color:var(--red);">Borrar todos los datos compartidos</button>
@@ -465,14 +505,6 @@
   </div>
   </div>
 
-  <div id="leadsView">
-    <div id="leadsBar">
-      <span>Formulario de leads (Zoho) — si no carga aquí abajo, ábrelo directo:</span>
-      <a href="https://landing.powersolarpr.com/moca/" target="_blank" rel="noopener">Abrir en pestaña nueva ↗</a>
-    </div>
-    <iframe id="leadsIframe" title="Formulario de Leads Power Solar - Moca"></iframe>
-  </div>
-
   <div id="misLeadsView">
     <div id="misLeadsBar" class="no-print">
       <div>
@@ -480,14 +512,17 @@
         <span id="misLeadsCount" class="hint" style="margin:0;"></span>
       </div>
       <div style="display:flex; gap:8px; align-items:center;">
-        <label style="display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); margin:0;">
-          <input type="checkbox" id="misLeadsSoloHoy" checked style="width:auto;"> Solo hoy
-        </label>
+        <div id="misLeadsFiltro">
+          <button class="btn btn-outline" data-ml="hoy">Hoy</button>
+          <button class="btn btn-outline" data-ml="ayer">Ayer</button>
+          <button class="btn btn-outline" data-ml="todos">Todos</button>
+          <input type="date" id="misLeadsFecha" aria-label="Escoger día">
+        </div>
         <button class="btn btn-primary" id="btnPrintLeads">🖨️ Imprimir</button>
       </div>
     </div>
     <div id="misLeadsPrintHeader" class="print-only">
-      <h2>Power Solar — Leads del día</h2>
+      <h2>Power Solar — Leads</h2>
       <p id="misLeadsPrintDate"></p>
     </div>
     <div id="misLeadsTableWrap">
@@ -521,7 +556,7 @@
 (async () => {
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
-    const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
+    const { getDatabase, ref, set, update, runTransaction, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
     const { initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
     /* Login por el mismo dominio de la app: Chrome/Safari en tablet y celular bloquean el login si va por otro dominio. */
     const host = location.hostname;
@@ -551,7 +586,7 @@
     };
     getRedirectResult(auth).catch(showAuthErr);
     window.__fb = {
-      db: getDatabase(app), ref, set,
+      db: getDatabase(app), ref, set, update, runTransaction,
       onValue: (r, ok, bad) => onValue(r, ok, bad || (() => {})),
       onAuth: (cb) => onAuthStateChanged(auth, cb),
       signIn: () => signInWithPopup(auth, provider).catch((e) => {
@@ -614,7 +649,13 @@ document.getElementById("authGoogle").addEventListener("click", () => { window._
 document.getElementById("authOut").addEventListener("click", () => { window.__fb && window.__fb.signOut(); });
 if (ROOT === "prueba") document.getElementById("testBanner").hidden = false;
 /* enlace de vuelta al calendario */
-(function () { const a = document.createElement("a"); a.href = "../" + (ROOT === "prueba" ? "?prueba" : ""); a.textContent = "📅 Calendario"; a.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:1200;background:#0F2E7A;color:#fff;padding:8px 12px;border-radius:20px;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.3)"; document.body.appendChild(a); })();
+document.getElementById("calLink").href = "../" + (ROOT === "prueba" ? "?prueba" : "");
+
+/* ---- Día de Puerto Rico (UTC-4 todo el año) ---- */
+const PR_MS = 4 * 3600 * 1000;
+function diaKey(ts) { const t = ts == null ? Date.now() : (typeof ts === "number" ? ts : Date.parse(ts)); return isNaN(t) ? "" : new Date(t - PR_MS).toISOString().slice(0, 10); }
+function inicioDeHoy() { return diaKey() + "T04:00:00.000Z"; }
+function fmtDia(k) { return new Date(k + "T12:00").toLocaleDateString("es-PR", { dateStyle: "long" }); }
 
 /* Consultores para asignar leads */
 function consultorOptions() {
@@ -841,6 +882,7 @@ let checkins = []; // {id, lat, lng, nombre, duoId, nota, timestamp}
 let historialDias = []; // {id, fecha, rutas:[...], parking, totalKm}
 let puertas = []; // {id, lat, lng, contesto, interes, duoId, nota, timestamp}
 let pizarraItems = []; // {id, type:'trazo'|'nota', color, points|lat/lng, texto, hora, timestamp}
+let pines = []; // {id, lat, lng, nombre, nota, duoId, dia:'YYYY-MM-DD', por, ts}
 let pizarraColor = "#C24E4E";
 let diaInicio = null; // marca desde cuándo cuenta el conteo de puertas "de hoy" (no borra pines del mapa)
 let pizarraDrawing = false;
@@ -906,13 +948,14 @@ function initRealtimeSync() {
     }, () => gate("La cuenta " + MYEMAIL + " no está autorizada todavía. Pídele a Luis que te añada en Team Rhino.", false, true));
   });
   function startListeners() {
-    onValue(ref(db, D2D + "duos"), (snap) => { duos = toArr(snap.val()); renderDuoList(); renderRoutes(); renderRouteList(); renderTerritorios(); });
+    onValue(ref(db, D2D + "duos"), (snap) => { duos = toArr(snap.val()); renderDuoList(); renderRoutes(); renderRouteList(); renderTerritorios(); renderPines(); listo("duos"); });
     onValue(ref(db, D2D + "areas"), (snap) => { areas = toArr(snap.val()); if (areas.length === 0) areas = DEFAULT_AREAS.slice(); renderAreas(); runCalculator(); });
-    onValue(ref(db, D2D + "rutas"), (snap) => { rutas = toArr(snap.val()); renderRoutes(); renderRouteList(); });
-    onValue(ref(db, D2D + "parking"), (snap) => { parking = snap.val() || null; renderParking(); });
+    onValue(ref(db, D2D + "rutas"), (snap) => { rutas = toArr(snap.val()); renderRoutes(); renderRouteList(); listo("rutas"); });
+    onValue(ref(db, D2D + "parking"), (snap) => { parking = snap.val() || null; renderParking(); listo("parking"); });
     onValue(ref(db, D2D + "parkingHistory"), (snap) => { parkingHistory = toArr(snap.val()); renderParking(); });
-    onValue(ref(db, D2D + "checkins"), (snap) => { checkins = toArr(snap.val()); renderCheckins(); });
-    onValue(ref(db, D2D + "historialDias"), (snap) => { historialDias = toArr(snap.val()); renderHistorial(); });
+    onValue(ref(db, D2D + "checkins"), (snap) => { checkins = toArrK(snap.val(), checkinKeys).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp))); renderCheckins(); });
+    onValue(ref(db, D2D + "historialDias"), (snap) => { historialDias = toArrK(snap.val(), histKeys).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))); renderHistorial(); listo("historial"); });
+    onValue(ref(db, D2D + "pines"), (snap) => { pines = toArr(snap.val()); renderPines(); listo("pines"); });
     let byIdEmpty = null, legacy = null, migrated = false;
     function maybeMigrate() {
       if (migrated || byIdEmpty !== true || !legacy || !legacy.length) return;
@@ -922,19 +965,20 @@ function initRealtimeSync() {
     onValue(ref(db, D2D + "puertasById"), (snap) => {
       const v = snap.val(); byIdEmpty = !v;
       puertas = mergeWithOutbox(v || (legacy ? Object.fromEntries(legacy.map(x => [x.id, x])) : {}));
-      lsSetJ(CACHE_KEY, puertas); renderPuertas(); maybeMigrate();
+      lsSetJ(CACHE_KEY, puertas); renderPuertas(); maybeMigrate(); if (v || legacy) listo("puertas");
     });
-    onValue(ref(db, D2D + "puertas"), (snap) => { legacy = toArr(snap.val()); if (byIdEmpty) { puertas = mergeWithOutbox(Object.fromEntries(legacy.map(x => [x.id, x]))); renderPuertas(); } maybeMigrate(); });
+    onValue(ref(db, D2D + "puertas"), (snap) => { legacy = toArr(snap.val()); if (byIdEmpty) { puertas = mergeWithOutbox(Object.fromEntries(legacy.map(x => [x.id, x]))); renderPuertas(); } maybeMigrate(); if (byIdEmpty) listo("puertas"); });
     let netT = 0;
     onValue(ref(db, ".info/connected"), (snap) => {
-      const on = !!snap.val(), c = document.getElementById("netBadge"); clearTimeout(netT);
+      const on = !!snap.val(); enLinea = on; if (on) setTimeout(cierreAutomatico, 3000);
+      const c = document.getElementById("netBadge"); clearTimeout(netT);
       if (on) { flushOutbox(); if (c) c.hidden = true; } else netT = setTimeout(() => { if (c) c.hidden = false; }, 4000);
     });
     onValue(ref(db, ROOT + "/d2dstatus"), (snap) => { STATUS = snap.val() || {}; renderPuertas(); try { renderEmbudo(); } catch (e) {} });
     onValue(ref(db, D2D + "territorios"), (snap) => { territorios = toArr(snap.val()); renderTerritorios(); });
     onValue(ref(db, ROOT + "/d2dcita"), (snap) => { CITAS = snap.val() || {}; renderPuertas(); renderCitasPanel(); });
     onValue(ref(db, D2D + "pizarra"), (snap) => { pizarraItems = toArr(snap.val()); renderPizarra(); renderPizarraList(); });
-    onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); });
+    onValue(ref(db, D2D + "diaInicio"), (snap) => { diaInicio = snap.val() || null; renderPuertas(); listo("diaInicio"); });
     onValue(ref(db, ROOT + "/people"), (snap) => { PEOPLE = snap.val() || {}; renderCitasPanel(); renderPuertas(); });
     onValue(ref(db, ROOT + "/admins"), (snap) => { ADMINS = snap.val() || {}; document.getElementById("btnImportOld").hidden = !isAdmin(); }, () => { document.getElementById("btnImportOld").hidden = !isAdmin(); });
     onValue(ref(db, ROOT + "/leads"), (snap) => { CAL_LEADS = snap.val() || {}; renderPuertas(); }, () => { CAL_LEADS = {}; });
@@ -946,13 +990,20 @@ function toArr(val) {
   if (typeof val === "object") return Object.values(val);
   return [];
 }
+/* Igual que toArr, pero recuerda en qué llave vive cada cosa, para añadir y borrar una sola sin reescribir la lista entera */
+const checkinKeys = {}, histKeys = {};
+function toArrK(val, keys) {
+  Object.keys(keys).forEach(k => delete keys[k]);
+  if (!val || typeof val !== "object") return [];
+  return Object.keys(val).filter(k => val[k]).map(k => { if (val[k].id) keys[val[k].id] = k; return val[k]; });
+}
 async function saveDuos() { await fbSave("duos", duos); }
 async function saveAreas() { await fbSave("areas", areas); }
 async function saveRutas() { await fbSave("rutas", rutas); }
 async function saveParking() { await fbSave("parking", parking); }
 async function saveParkingHistory() { await fbSave("parkingHistory", parkingHistory); }
-async function saveCheckins() { await fbSave("checkins", checkins); }
-async function saveHistorialDias() { await fbSave("historialDias", historialDias); }
+async function saveCheckins() { await fbSave("checkins", checkins); } // solo para "Borrar todo"
+async function saveHistorialDias() { await fbSave("historialDias", historialDias); } // solo para "Borrar todo"
 async function savePuertas() { /* reemplazado: se guarda puerta por puerta con savePuerta() */ }
 async function savePizarra() { await fbSave("pizarra", pizarraItems); }
 async function saveDiaInicio() { await fbSave("diaInicio", diaInicio); }
@@ -967,7 +1018,13 @@ const hibrido = L.tileLayer("https://basemap.nationalmap.gov/arcgis/rest/service
 calles.addTo(map);
 areaMarkersLayer = L.layerGroup().addTo(map);
 routesLayer = L.layerGroup().addTo(map);
-puertasLayer = L.layerGroup().addTo(map);
+puertasLayer = L.markerClusterGroup({
+  maxClusterRadius: 60, disableClusteringAtZoom: 17, showCoverageOnHover: false, spiderfyOnMaxZoom: false,
+  iconCreateFunction: (c) => {
+    const n = c.getChildCount(), hayInt = c.getAllChildMarkers().some(m => m.options.interesado), d = n < 10 ? 38 : n < 100 ? 46 : 54;
+    return L.divIcon({ className: "", iconSize: [d, d], html: `<div class="puerta-cluster${hayInt ? " int" : ""}" style="width:${d}px;height:${d}px;font-size:${n < 100 ? 14 : 13}px">${n}</div>` });
+  },
+}).addTo(map);
 pizarraLayer = L.layerGroup().addTo(map);
 
 function showTileWarning(layerName) {
@@ -1246,8 +1303,8 @@ function focusPuerta(id) {
   if (!puertaMarkers[id] && puertaFiltro !== "todas") { puertaFiltro = "todas"; const sel = document.getElementById("puertaFiltro"); if (sel) sel.value = "todas"; renderPuertas(); }
   setTimeout(() => {
     map.setView([p.lat, p.lng], 19);
-    const m = puertaMarkers[id];
-    if (m) m.openPopup();
+    let n = 0; // espera a que el grupo se abra antes de enseñar la puerta
+    (function abrir() { const m = puertaMarkers[id]; if (m && map.hasLayer(m) && !map._animatingZoom) m.openPopup(); else if (n++ < 25) setTimeout(abrir, 100); })();
   }, 120);
 }
 function goToCoord() {
@@ -1261,7 +1318,7 @@ function goToCoord() {
   }
   if (searchMarker) map.removeLayer(searchMarker);
   searchMarker = L.marker([parsed.lat, parsed.lng], { icon: searchIcon(), zIndexOffset: 1200 }).addTo(map);
-  searchMarker.bindPopup(`<div class="popup-card"><h4>📍 Ubicación buscada</h4><div class="field">${parsed.lat.toFixed(6)}, ${parsed.lng.toFixed(6)}</div></div>`).openPopup();
+  searchMarker.bindPopup(`<div class="popup-card"><h4>📍 Ubicación buscada</h4><div class="field">${parsed.lat.toFixed(6)}, ${parsed.lng.toFixed(6)}</div><div class="popup-actions"><button data-pin-aqui="${parsed.lat},${parsed.lng}">📌 Guardar como pin</button></div></div>`).openPopup();
   map.setView([parsed.lat, parsed.lng], 17);
   document.getElementById("btnClearCoord").style.display = "inline-block";
 }
@@ -1483,10 +1540,42 @@ function renderAreas() {
       .bindPopup(`<div class="popup-card"><h4>${a.nombre}</h4><div class="role">Área de trabajo D2D</div><div class="field">${a.lat.toFixed(6)}, ${a.lng.toFixed(6)}</div></div>`);
   });
   const calcSel = document.getElementById("calcArea");
-  calcSel.innerHTML = areas.map(a => `<option value="${a.id}">${a.nombre}</option>`).join("");
+  const orden = areas.slice().sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), "es"));
+  const opts = orden.map(a => `<option value="${escH(a.id)}">${escH(a.nombre)}</option>`).join("");
+  const antesCalc = calcSel.value;
+  calcSel.innerHTML = opts; if (areaById(antesCalc)) calcSel.value = antesCalc;
   const pizarraSel = document.getElementById("pizarraAreaSelect");
-  pizarraSel.innerHTML = areas.map(a => `<option value="${a.id}">${a.nombre}</option>`).join("");
+  const antesPz = pizarraSel.value;
+  pizarraSel.innerHTML = opts; if (areaById(antesPz)) pizarraSel.value = antesPz;
+  document.querySelectorAll(".area-pick").forEach(pintarAreaPick);
 }
+/* Buscador de área: escribe y escoge (el <select> escondido guarda el valor para el resto del código) */
+function pintarAreaPick(box) {
+  const sel = box.querySelector("select"), q = box.querySelector(".area-q"), a = areaById(sel.value);
+  if (document.activeElement !== q) q.value = a ? a.nombre : "";
+}
+document.querySelectorAll(".area-pick").forEach(box => {
+  const sel = box.querySelector("select"), q = box.querySelector(".area-q"), res = box.querySelector(".area-res");
+  function lista(txt) {
+    const t = normTxt(txt).trim();
+    const l = [...sel.options].filter(o => !t || normTxt(o.textContent).indexOf(t) > -1);
+    res.innerHTML = l.length ? l.map(o => `<button type="button" data-a="${escH(o.value)}" class="${o.value === sel.value ? "sel" : ""}">${escH(o.textContent)}</button>`).join("") : '<div class="hint" style="padding:9px 12px;margin:0;">No hay un área con ese nombre.</div>';
+    res.hidden = false;
+  }
+  function escoger(id) {
+    sel.value = id; res.hidden = true; q.blur(); pintarAreaPick(box);
+    sel.dispatchEvent(new Event("change"));
+    if (sel.id === "pizarraAreaSelect") document.getElementById("btnPizarraCenter").click();
+  }
+  q.addEventListener("focus", () => { q.value = ""; lista(""); });
+  q.addEventListener("input", () => lista(q.value));
+  q.addEventListener("keydown", e => {
+    if (e.key === "Enter") { const b = res.querySelector("[data-a]"); if (b) escoger(b.getAttribute("data-a")); }
+    if (e.key === "Escape") { res.hidden = true; q.blur(); }
+  });
+  res.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) escoger(b.getAttribute("data-a")); });
+  document.addEventListener("click", e => { if (!box.contains(e.target)) { res.hidden = true; pintarAreaPick(box); } });
+});
 
 /* ---------------- Render: parking ---------------- */
 function fmtTime(iso) {
@@ -1541,8 +1630,8 @@ function buildPuertaSummary(p) {
 }
 function esPuertaReal(p) { return p && p.origen !== "calendario"; }
 function puertasHoyList() {
-  if (!diaInicio) return puertas.filter(esPuertaReal);
-  return puertas.filter(p => esPuertaReal(p) && p.timestamp >= diaInicio);
+  const hoy = inicioDeHoy(), desde = diaInicio && diaInicio > hoy ? diaInicio : hoy; // "hoy" nunca pasa de un día
+  return puertas.filter(p => esPuertaReal(p) && p.timestamp >= desde);
 }
 /* Número de la puerta en su día (todas las puertas tocadas ese día, en orden de hora) */
 function puertaNumDelDia(p) {
@@ -1623,6 +1712,7 @@ function dueñoLead(p) { return personName(p.leadUid || p.asignado || p.por || "
 var puertaMarkers = {};
 function renderPuertas() {
   puertasLayer.clearLayers();
+  const nuevos = [];
   puertaMarkers = {};
   let nRetocar = 0;
   puertas.forEach(p => { if (knockState(p).t === "retocar") nRetocar++; });
@@ -1631,7 +1721,8 @@ function renderPuertas() {
     const k = knockState(p);
     if (puertaFiltro === "retocar" && k.t !== "retocar") return;
     if (puertaFiltro === "sin_notocar" && (k.t === "notocar" || k.t === "agotada" || k.t === "cliente")) return;
-    const m = L.marker([p.lat, p.lng], { icon: puertaIcon(p) }).addTo(puertasLayer);
+    const m = L.marker([p.lat, p.lng], { icon: puertaIcon(p), interesado: p.contesto === "si" && p.interes === "interesado" });
+    nuevos.push(m);
     puertaMarkers[p.id] = m;
     const duo = duoById(p.duoId);
     const interesTxt = p.contesto === "si" ? PUERTA_LABEL[p.interes] || "N/A" : "—";
@@ -1689,6 +1780,8 @@ function renderPuertas() {
       });
     });
   });
+
+  puertasLayer.addLayers(nuevos);
 
   renderEmbudo(); renderHeat();
   const box = document.getElementById("doorStats");
@@ -1952,6 +2045,9 @@ async function setMode(m) {
     hintBanner.style.display = "block";
   } else if (m === "parking") {
     hintBanner.textContent = "Toca el mapa donde está el vehículo / punto de encuentro";
+    hintBanner.style.display = "block";
+  } else if (m === "pin") {
+    hintBanner.textContent = "Toca el mapa donde quieres el pin";
     hintBanner.style.display = "block";
   } else if (m === "puerta") {
     hintBanner.textContent = "Toca cada casa que visites — puedes seguir tocando varias seguidas";
@@ -2260,6 +2356,9 @@ map.on("click", async (e) => {
       runCalculator();
     }
     setMode("ver");
+  } else if (mode === "pin") {
+    setMode("ver");
+    await crearPin(e.latlng.lat, e.latlng.lng);
   } else if (mode === "parking") {
     const res = await openModal({
       title: "Punto de parking / encuentro",
@@ -2323,6 +2422,123 @@ map.on("click", async (e) => {
   }
 });
 document.getElementById("btnMoveParking").addEventListener("click", () => setMode("parking"));
+
+/* ---------------- Pines (puntos para enviar a los equipos) ---------------- */
+const pinesLayer = L.layerGroup().addTo(map);
+let pinMarkers = {};
+function pinIcon(p) {
+  const d = duoById(p.duoId), c = d ? d.color : "#F96B21";
+  return L.divIcon({ className: "", iconSize: [32, 42], iconAnchor: [16, 41], popupAnchor: [0, -38],
+    html: `<svg width="32" height="42" viewBox="0 0 32 42" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))"><path d="M16 41C16 41 30 25 30 15.5A14 14 0 1 0 2 15.5C2 25 16 41 16 41Z" fill="${c}" stroke="#fff" stroke-width="2.5"/><circle cx="16" cy="15.5" r="5.5" fill="#fff"/></svg>` });
+}
+function pinesVigentes() { const h = diaKey(); return pines.filter(p => p && p.id && typeof p.lat === "number" && (p.dia || diaKey(p.ts)) >= h); }
+function puedeBorrarPin(p) { const t = PEOPLE[ME] && PEOPLE[ME].titulo; return p.por === ME || canManageTerr() || t === "sublider"; }
+function pinDiaTxt(p) { return p.dia && p.dia !== diaKey() ? "Para el " + fmtDia(p.dia) : "Para hoy"; }
+function pinTexto(p) {
+  const d = duoById(p.duoId);
+  return ["📌 " + p.nombre, d ? "Equipo: " + d.nombre : "", p.dia && p.dia !== diaKey() ? pinDiaTxt(p) : "", p.nota || "", "Coordenadas: " + p.lat.toFixed(6) + ", " + p.lng.toFixed(6), "Cómo llegar: " + navUrl(p)].filter(Boolean).join("\n");
+}
+async function pinModal(p, titulo) {
+  return openModal({ title: titulo, confirmText: "Guardar pin", fields: [
+    { id: "coords", label: "Coordenadas", value: p.lat.toFixed(6) + ", " + p.lng.toFixed(6), readOnly: true },
+    { id: "nombre", label: "Nombre del pin", value: p.nombre || "", placeholder: "Ej. Equipo 1 empieza aquí" },
+    { id: "duoId", label: "Duo (opcional)", type: "select", options: [{ value: "", label: "Para todos" }, ...duos.map(d => ({ value: d.id, label: d.nombre }))], value: p.duoId || "" },
+    { id: "dia", label: "¿Para qué día? Se borra solo a las 12 de esa noche", type: "date", value: p.dia || diaKey() },
+    { id: "nota", label: "Nota (opcional)", value: p.nota || "" },
+  ] });
+}
+async function guardarPin(p, res) {
+  const h = diaKey();
+  Object.assign(p, { nombre: res.nombre.trim() || "Pin", duoId: res.duoId || "", nota: res.nota.trim(), dia: res.dia && res.dia >= h ? res.dia : h });
+  pines = pines.filter(x => x.id !== p.id).concat([p]);
+  renderPines();
+  await fbSave("pines/" + p.id, p);
+}
+async function crearPin(lat, lng) {
+  const p = { id: "pin_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), lat, lng, por: ME || "", ts: Date.now() };
+  const res = await pinModal(p, "Nuevo pin");
+  if (!res) return;
+  await guardarPin(p, res);
+  if (pinMarkers[p.id]) pinMarkers[p.id].openPopup();
+}
+function renderPines() {
+  const abierto = Object.keys(pinMarkers).find(id => pinMarkers[id].isPopupOpen());
+  pinesLayer.clearLayers(); pinMarkers = {};
+  const l = pinesVigentes().sort((a, b) => String(a.dia).localeCompare(String(b.dia)) || a.ts - b.ts);
+  l.forEach(p => {
+    const d = duoById(p.duoId);
+    const m = L.marker([p.lat, p.lng], { icon: pinIcon(p), zIndexOffset: 1050 }).addTo(pinesLayer);
+    m.bindPopup(`<div class="popup-card"><h4>📌 ${escH(p.nombre)}</h4><div class="role">${d ? escH(d.nombre) : "Para todos"} · ${pinDiaTxt(p)}${p.por ? " · " + escH(personName(p.por)) : ""}</div>
+      ${p.nota ? `<div class="field">${escH(p.nota)}</div>` : ""}<div class="field"><b>Coordenadas:</b> ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</div>
+      <div class="popup-actions wrap"><button data-pin-ir="${escH(p.id)}">🧭 Cómo llegar</button><button data-pin-wa="${escH(p.id)}">📲 WhatsApp</button><button data-pin-copy="${escH(p.id)}">📋 Copiar</button>${puedeBorrarPin(p) ? `<button data-pin-edit="${escH(p.id)}">✎ Editar</button><button data-pin-del="${escH(p.id)}">Eliminar</button>` : ""}</div></div>`);
+    pinMarkers[p.id] = m;
+  });
+  if (abierto && pinMarkers[abierto]) pinMarkers[abierto].openPopup();
+  document.getElementById("pinList").innerHTML = l.length ? l.map(p => { const d = duoById(p.duoId); return `<div class="checkin-item tap" data-pin-ver="${escH(p.id)}"><span class="duo-dot" style="background:${d ? d.color : "#F96B21"}"></span><div class="duo-meta"><div class="name">${escH(p.nombre)}</div><div class="sub">${d ? escH(d.nombre) : "Para todos"} · ${pinDiaTxt(p)}</div></div></div>`; }).join("") : '<div class="hint">Ningún pin puesto.</div>';
+}
+function cerrarPanel() { document.getElementById("sidebar").classList.remove("open"); }
+document.getElementById("btnPinPanel").addEventListener("click", () => { cerrarPanel(); setMode("pin"); });
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest && e.target.closest("[data-pin-ver],[data-pin-ir],[data-pin-wa],[data-pin-copy],[data-pin-edit],[data-pin-del],[data-pin-aqui]");
+  if (!b) return;
+  const ds = b.dataset;
+  if (ds.pinAqui) { const c = ds.pinAqui.split(",").map(Number); document.getElementById("btnClearCoord").click(); crearPin(c[0], c[1]); return; }
+  const p = pines.find(x => x.id === (ds.pinVer || ds.pinIr || ds.pinWa || ds.pinCopy || ds.pinEdit || ds.pinDel));
+  if (!p) return;
+  if (ds.pinVer) { cerrarPanel(); map.setView([p.lat, p.lng], 17); if (pinMarkers[p.id]) pinMarkers[p.id].openPopup(); }
+  else if (ds.pinIr) window.open(navUrl(p), "_blank");
+  else if (ds.pinWa) window.open("https://wa.me/?text=" + encodeURIComponent(pinTexto(p)), "_blank");
+  else if (ds.pinCopy) { try { await navigator.clipboard.writeText(pinTexto(p)); toast("Pin copiado ✓"); } catch (err) { showTextModal("Copia el pin", pinTexto(p)); } }
+  else if (ds.pinEdit) { const r = await pinModal(p, "Editar pin"); if (r) await guardarPin(Object.assign({}, p), r); }
+  else if (ds.pinDel && puedeBorrarPin(p)) {
+    if (!await openModal({ title: "Eliminar pin", message: "¿Eliminar el pin \"" + p.nombre + "\" para todo el equipo?", confirmText: "Eliminar", danger: true })) return;
+    pines = pines.filter(x => x.id !== p.id); renderPines(); await fbSave("pines/" + p.id, null);
+  }
+});
+/* Dejar presionado el mapa = pin. Solo en modo "Ver", para no chocar con puertas, rutas ni dibujos. */
+(function () {
+  let t = 0, ini = null, listoPin = null, marca = null, tragar = 0;
+  const dedos = new Set();
+  const cancelar = () => { clearTimeout(t); t = 0; ini = null; };
+  mapContainer.addEventListener("pointerdown", (e) => {
+    dedos.add(e.pointerId);
+    if (dedos.size > 1 || e.button > 0 || mode !== "ver" || e.target.closest(".leaflet-marker-icon,.leaflet-popup,.leaflet-control")) { cancelar(); return; }
+    ini = { x: e.clientX, y: e.clientY, ll: pointFromEvent(e) };
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (!ini) return;
+      listoPin = ini.ll; ini = null;
+      marca = L.marker(listoPin, { icon: pinIcon({}), interactive: false, zIndexOffset: 1400 }).addTo(map);
+      if (navigator.vibrate) try { navigator.vibrate(30); } catch (err) {}
+    }, 550);
+  });
+  window.addEventListener("pointermove", (e) => { if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > 10) cancelar(); });
+  const soltar = (e) => {
+    dedos.delete(e.pointerId); cancelar();
+    if (!listoPin) return;
+    const ll = listoPin; listoPin = null; tragar = Date.now() + 400;
+    setTimeout(async () => { await crearPin(ll.lat, ll.lng); if (marca) { map.removeLayer(marca); marca = null; } }, 60);
+  };
+  window.addEventListener("pointerup", soltar);
+  window.addEventListener("pointercancel", soltar);
+  window.addEventListener("click", (e) => { if (Date.now() < tragar) { e.stopPropagation(); e.preventDefault(); tragar = 0; } }, true);
+  mapContainer.addEventListener("contextmenu", (e) => e.preventDefault());
+})();
+
+/* ---------------- Panel: secciones que abren y cierran ---------------- */
+(function () {
+  const K = "d2d_panel", est = lsGetJ(K, {}), abiertas = ["🚪 Conteo de puertas", "⏳ Citas por confirmar"];
+  document.querySelectorAll("#sidebar > .card").forEach(c => {
+    const h = c.querySelector("h3"), k = h.textContent.trim();
+    const abierta = k in est ? est[k] : abiertas.indexOf(k) > -1;
+    h.classList.add("fold"); h.tabIndex = 0; h.setAttribute("role", "button");
+    const poner = v => { c.classList.toggle("closed", !v); h.setAttribute("aria-expanded", String(v)); };
+    poner(abierta);
+    const cambiar = () => { const v = c.classList.contains("closed"); poner(v); est[k] = v; lsSetJ(K, est); };
+    h.addEventListener("click", cambiar);
+    h.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cambiar(); } });
+  });
+})();
 map.on("dblclick", (e) => {
   if (mode === "ruta" && tracing.active && routeSubMode === "puntos") {
     map.doubleClickZoom.disable();
@@ -2531,30 +2747,44 @@ document.getElementById("btnOsrm").addEventListener("click", async () => {
 });
 
 /* ---------------- Check-ins de campo ---------------- */
+let verCheckins = 3, verHist = 3, checkinVisto = null, checkinMarkers = {};
+function verMasBtn(total, n) { return total > n ? `<button class="btn btn-outline btn-block" data-ver-mas="1">Ver más (${total - n})</button>` : ""; }
+["checkinFecha", "histFecha"].forEach(id => {
+  const pintar = () => { if (id === "checkinFecha") { verCheckins = 3; renderCheckins(); } else { verHist = 3; renderHistorial(); } };
+  document.getElementById(id).addEventListener("change", pintar);
+  document.getElementById(id + "X").addEventListener("click", () => { document.getElementById(id).value = ""; pintar(); });
+});
 function renderCheckins() {
   const box = document.getElementById("checkinList");
   if (!window._checkinLayer) window._checkinLayer = L.layerGroup().addTo(map);
   window._checkinLayer.clearLayers();
 
-  if (checkins.length === 0) {
-    box.innerHTML = `<div class="hint">Ningún check-in todavía.</div>`;
+  const fCh = document.getElementById("checkinFecha").value;
+  document.getElementById("checkinFechaX").hidden = !fCh;
+  const lista = fCh ? checkins.filter(c => diaKey(c.timestamp) === fCh) : checkins;
+  if (lista.length === 0) {
+    box.innerHTML = `<div class="hint">${fCh ? "Ningún check-in ese día." : "Ningún check-in todavía."}</div>`;
   } else {
-    box.innerHTML = checkins.slice(0, 8).map(c => {
+    box.innerHTML = lista.slice(0, verCheckins).map(c => {
       const duo = duoById(c.duoId);
       return `<div class="checkin-item">
         <span class="duo-dot" style="background:${duo ? duo.color : "#9AA5B8"}"></span>
-        <div class="duo-meta">
+        <div class="duo-meta tap" data-ver-checkin="${c.id}">
           <div class="name">${c.nombre}</div>
           <div class="sub">${fmtTime(c.timestamp)}${duo ? " · " + duo.nombre : ""}${c.nota ? " — " + c.nota : ""}</div>
         </div>
         <button class="icon-btn" data-del-checkin="${c.id}">🗑</button>
       </div>`;
-    }).join("");
+    }).join("") + verMasBtn(lista.length, verCheckins);
   }
 
-  checkins.forEach(c => {
+  // En el mapa salen los de hoy (o los del día escogido), para no llenarlo de marcas viejas
+  const enMapa = checkins.filter(c => diaKey(c.timestamp) === (fCh || diaKey()) || c.id === checkinVisto);
+  checkinMarkers = {};
+  enMapa.forEach(c => {
     const duo = duoById(c.duoId);
     const m = L.marker([c.lat, c.lng], { icon: checkinIcon(duo ? duo.color : "#0F2E7A") }).addTo(window._checkinLayer);
+    checkinMarkers[c.id] = m;
     m.bindPopup(`<div class="popup-card">
       <h4>📍 ${c.nombre}</h4>
       <div class="role">${fmtTime(c.timestamp)}${duo ? " · " + duo.nombre : ""}</div>
@@ -2563,11 +2793,20 @@ function renderCheckins() {
   });
 }
 document.getElementById("checkinList").addEventListener("click", async (e) => {
+  if (e.target.hasAttribute("data-ver-mas")) { verCheckins += 10; renderCheckins(); return; }
+  const ver = e.target.closest("[data-ver-checkin]");
+  if (ver) {
+    const c = checkins.find(x => x.id === ver.getAttribute("data-ver-checkin")); if (!c) return;
+    checkinVisto = c.id; renderCheckins(); cerrarPanel();
+    map.setView([c.lat, c.lng], 17); if (checkinMarkers[c.id]) checkinMarkers[c.id].openPopup();
+    return;
+  }
   const delId = e.target.getAttribute("data-del-checkin");
   if (delId) {
+    const k = checkinKeys[delId] || delId;
     checkins = checkins.filter(c => c.id !== delId);
-    await saveCheckins();
     renderCheckins();
+    await fbSave("checkins/" + k, null);
   }
 });
 document.getElementById("btnCheckin").addEventListener("click", () => {
@@ -2586,9 +2825,9 @@ document.getElementById("btnCheckin").addEventListener("click", () => {
     if (!res || !res.nombre.trim()) return;
     const entry = { id: "chk_" + Date.now(), lat: latitude, lng: longitude, nombre: res.nombre.trim(), duoId: res.duoId, nota: res.nota.trim(), timestamp: new Date().toISOString() };
     checkins.unshift(entry);
-    checkins = checkins.slice(0, 30);
-    await saveCheckins();
+    checkinKeys[entry.id] = entry.id;
     renderCheckins();
+    await fbSave("checkins/" + entry.id, entry);
     toast("Ubicación marcada ✓");
   }, () => {
     toast("No se pudo obtener tu ubicación. Revisa que el permiso esté activado para este sitio.", true);
@@ -2656,9 +2895,10 @@ function buildDailySummary() {
   }
 
   // Check-ins
-  if (checkins.length > 0) {
+  const chHoy = checkins.filter(c => diaKey(c.timestamp) === diaKey());
+  if (chHoy.length > 0) {
     lines.push("");
-    lines.push(`📍 Check-ins de campo (${checkins.length}): última actualización ${fmtTime(checkins[0].timestamp)}${checkins[0].nombre ? " · " + checkins[0].nombre : ""}`);
+    lines.push(`📍 Check-ins de campo (${chHoy.length}): última actualización ${fmtTime(chHoy[0].timestamp)}${chHoy[0].nombre ? " · " + chHoy[0].nombre : ""}`);
   }
 
   return lines.join("\n");
@@ -2695,22 +2935,27 @@ function buildDaySummaryText(dia) {
 }
 function renderHistorial() {
   const box = document.getElementById("historialList");
+  document.getElementById("histFechaX").hidden = !document.getElementById("histFecha").value;
   if (!historialDias || historialDias.length === 0) {
     box.innerHTML = `<div class="hint">Ningún día archivado todavía.</div>`;
     return;
   }
-  box.innerHTML = historialDias.slice(0, 10).map(d => `
+  const f = document.getElementById("histFecha").value;
+  const lista = f ? historialDias.filter(d => diaKey(d.fecha) === f) : historialDias;
+  if (!lista.length) { box.innerHTML = `<div class="hint">No hay un día archivado con esa fecha.</div>`; return; }
+  box.innerHTML = lista.slice(0, verHist).map(d => `
     <div class="day-item">
       <div class="duo-meta">
         <div class="name">${new Date(d.fecha).toLocaleDateString("es-PR", { dateStyle: "medium" })}</div>
-        <div class="sub">${(d.rutas || []).length} ruta(s) · ${toMi(d.totalKm || 0).toFixed(2)} mi</div>
+        <div class="sub">${(d.puertasStats && d.puertasStats.total) || 0} puerta(s) · ${(d.rutas || []).length} ruta(s) · ${toMi(d.totalKm || 0).toFixed(2)} mi${d.auto ? " · cerrado solo" : ""}</div>
       </div>
       <button class="icon-btn" data-view-day="${d.id}" style="color:var(--navy)">👁</button>
       <button class="icon-btn" data-wa-day="${d.id}" style="color:#3A9D6E">📲</button>
       <button class="icon-btn" data-del-day="${d.id}">🗑</button>
-    </div>`).join("");
+    </div>`).join("") + verMasBtn(lista.length, verHist);
 }
 document.getElementById("historialList").addEventListener("click", async (e) => {
+  if (e.target.hasAttribute("data-ver-mas")) { verHist += 10; renderHistorial(); return; }
   const viewId = e.target.getAttribute("data-view-day");
   const waId = e.target.getAttribute("data-wa-day");
   const delId = e.target.getAttribute("data-del-day");
@@ -2723,12 +2968,75 @@ document.getElementById("historialList").addEventListener("click", async (e) => 
   } else if (delId) {
     const ok = await openModal({ title: "Eliminar día archivado", message: "¿Eliminar este registro del historial? No se puede deshacer.", confirmText: "Eliminar", danger: true });
     if (ok) {
+      const k = histKeys[delId] || delId;
       historialDias = historialDias.filter(d => d.id !== delId);
-      await saveHistorialDias();
       renderHistorial();
+      await fbSave("historialDias/" + k, null);
     }
   }
 });
+function armarDia(id, fecha, susPuertas, susRutas, suParking) {
+  const cuenta = f => susPuertas.filter(f).length;
+  const puertasStats = {
+    total: susPuertas.length, contestaron: cuenta(p => p.contesto === "si"), noContestaron: cuenta(p => p.contesto !== "si"),
+    interesados: cuenta(p => p.interes === "interesado"), noInteresados: cuenta(p => p.interes === "no_interesado"),
+    yaTienen: cuenta(p => p.interes === "ya_tiene"), yaTienenPS: cuenta(p => p.interes === "ya_tiene_ps"), lumaLovers: cuenta(p => p.interes === "luma_lover"),
+  };
+  const fh = computeFieldHours(susPuertas);
+  if (fh) { puertasStats.horaInicio = fh.inicioIso; puertasStats.horaFin = fh.finIso; puertasStats.horasCampo = fh.horas; }
+  return {
+    id, fecha, puertasStats,
+    rutas: susRutas.map(r => ({ ...r, duoNombre: duoById(r.duoId)?.nombre || "Sin duo", duoColor: duoById(r.duoId)?.color || "#9AA5B8" })),
+    parking: suParking ? { ...suParking } : null,
+    totalKm: susRutas.reduce((sum, r) => sum + routeDistanceKm(r.points), 0),
+  };
+}
+/* ---- Cierre automático a las 12 de la noche (hora de Puerto Rico) ----
+   No hay servidor: lo hace el primer teléfono con el mapa abierto y con señal después de las 12.
+   Guarda un registro por cada día que quedó abierto. Las puertas nunca se borran. */
+const YA_LLEGO = {}; let enLinea = false, cerrando = false;
+function listo(k) { YA_LLEGO[k] = true; clearTimeout(listo._t); listo._t = setTimeout(cierreAutomatico, 1500); }
+function rutaDia(r) { const n = parseInt(String(r.id || "").replace(/\D/g, ""), 10); return n > 1e12 ? diaKey(n) : diaKey(); }
+async function cierreAutomatico() {
+  if (cerrando || !enLinea || !ME || !window.__fb || !window.__fb.runTransaction) return;
+  if (!["duos", "rutas", "parking", "puertas", "diaInicio", "historial", "pines"].every(k => YA_LLEGO[k])) return;
+  const { db, ref, update, runTransaction } = window.__fb, hoy = diaKey(), corte = inicioDeHoy();
+  const viejos = pines.filter(p => p && p.id && (p.dia || diaKey(p.ts)) < hoy);
+  cerrando = true;
+  try {
+    if (viejos.length) await update(ref(db, D2D + "pines"), Object.fromEntries(viejos.map(p => [p.id, null])));
+    if (diaInicio && diaInicio >= corte) return;
+    const desde = diaInicio || "";
+    const pts = puertas.filter(p => esPuertaReal(p) && p.timestamp >= desde && p.timestamp < corte);
+    const rts = rutas.filter(r => rutaDia(r) < hoy);
+    const park = parking && String(parking.updatedAt || "") < corte ? parking : null;
+    if (!pts.length && !rts.length && !park) return;
+    // Solo un teléfono gana el turno: el servidor lo confirma, así no se duplica ni se cierra dos veces.
+    const turno = await runTransaction(ref(db, D2D + "diaInicio"), v => (v && v >= corte ? undefined : corte));
+    if (!turno.committed) return;
+    const porDia = {}, de = k => (porDia[k] = porDia[k] || { p: [], r: [], park: null });
+    pts.forEach(p => de(diaKey(p.timestamp)).p.push(p));
+    rts.forEach(r => de(rutaDia(r)).r.push(r));
+    if (park && porDia[diaKey(park.updatedAt)]) porDia[diaKey(park.updatedAt)].park = park;
+    const cambios = {};
+    Object.keys(porDia).filter(Boolean).forEach(k => {
+      const id = "dia_auto_" + k, x = porDia[k];
+      cambios["historialDias/" + id] = JSON.parse(JSON.stringify(Object.assign(armarDia(id, k + "T16:00:00.000Z", x.p, x.r, x.park), { auto: true })));
+    });
+    if (rts.length) cambios.rutas = rutas.filter(r => rutaDia(r) >= hoy);
+    if (park) cambios.parking = null;
+    await update(ref(db, ROOT + "/d2d"), cambios);
+  } catch (e) { console.error("Cierre automático:", e); }
+  finally { cerrando = false; }
+}
+let diaVisto = diaKey();
+function revisarDia() {
+  if (diaKey() !== diaVisto) { diaVisto = diaKey(); renderPuertas(); renderPines(); renderCheckins(); if (misLeadsDia === "hoy" || misLeadsDia === "ayer") renderMisLeads(); }
+  cierreAutomatico();
+}
+setInterval(revisarDia, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarDia(); });
+
 document.getElementById("btnCloseDay").addEventListener("click", async () => {
   const puertasHoy = puertasHoyList();
   if (rutas.length === 0 && puertasHoy.length === 0) {
@@ -2742,34 +3050,10 @@ document.getElementById("btnCloseDay").addEventListener("click", async () => {
   });
   if (!ok) return;
 
-  const totalKm = rutas.reduce((sum, r) => sum + routeDistanceKm(r.points), 0);
-  const puertasStats = {
-    total: puertasHoy.length,
-    contestaron: puertasHoy.filter(p => p.contesto === "si").length,
-    noContestaron: puertasHoy.filter(p => p.contesto !== "si").length,
-    interesados: puertasHoy.filter(p => p.interes === "interesado").length,
-    noInteresados: puertasHoy.filter(p => p.interes === "no_interesado").length,
-    yaTienen: puertasHoy.filter(p => p.interes === "ya_tiene").length,
-    yaTienenPS: puertasHoy.filter(p => p.interes === "ya_tiene_ps").length,
-    lumaLovers: puertasHoy.filter(p => p.interes === "luma_lover").length,
-  };
-  const fhArchive = computeFieldHours(puertasHoy);
-  if (fhArchive) {
-    puertasStats.horaInicio = fhArchive.inicioIso;
-    puertasStats.horaFin = fhArchive.finIso;
-    puertasStats.horasCampo = fhArchive.horas;
-  }
-  const record = {
-    id: "dia_" + Date.now(),
-    fecha: new Date().toISOString(),
-    rutas: rutas.map(r => ({ ...r, duoNombre: duoById(r.duoId)?.nombre || "Sin duo", duoColor: duoById(r.duoId)?.color || "#9AA5B8" })),
-    parking: parking ? { ...parking } : null,
-    totalKm,
-    puertasStats,
-  };
+  const record = armarDia("dia_" + Date.now(), new Date().toISOString(), puertasHoy, rutas, parking);
   historialDias.unshift(record);
-  historialDias = historialDias.slice(0, 60);
-  await saveHistorialDias();
+  histKeys[record.id] = record.id;
+  await fbSave("historialDias/" + record.id, JSON.parse(JSON.stringify(record)));
 
   rutas = [];
   await saveRutas();
@@ -2784,23 +3068,17 @@ document.getElementById("btnCloseDay").addEventListener("click", async () => {
   toast("Día archivado. Rutas, parking y conteo de puertas listos para empezar de cero — los pines de puertas siguen en el mapa.");
 });
 
-/* ---------------- View tabs (Mapa / Añadir Lead / Mis Leads) ---------------- */
+/* ---------------- View tabs (Mapa / Mis Leads) ---------------- */
 document.querySelectorAll("#viewTabs button").forEach(b => {
   b.addEventListener("click", () => {
     document.querySelectorAll("#viewTabs button").forEach(x => x.classList.remove("active"));
     b.classList.add("active");
     const view = b.dataset.view;
     const mapaView = document.getElementById("mapaView");
-    const leadsView = document.getElementById("leadsView");
     const misLeadsView = document.getElementById("misLeadsView");
     mapaView.style.display = "none";
-    leadsView.style.display = "none";
     misLeadsView.style.display = "none";
-    if (view === "leads") {
-      leadsView.style.display = "flex";
-      const iframe = document.getElementById("leadsIframe");
-      if (!iframe.src) iframe.src = "https://landing.powersolarpr.com/moca/";
-    } else if (view === "misleads") {
+    if (view === "misleads") {
       misLeadsView.style.display = "flex";
       renderMisLeads();
     } else {
@@ -2811,15 +3089,19 @@ document.querySelectorAll("#viewTabs button").forEach(b => {
 });
 
 /* ---------------- Mis Leads (tabla imprimible) ---------------- */
+let misLeadsDia = "hoy"; // "hoy" | "ayer" | "todos" | "YYYY-MM-DD"
 function renderMisLeads() {
-  const soloHoy = document.getElementById("misLeadsSoloHoy").checked;
-  const base = soloHoy ? puertasHoyList() : puertas;
-  const leads = base.filter(p => p.interes === "interesado" && verCompleto(p));
-  document.getElementById("misLeadsCount").textContent = `${leads.length} lead(s) interesado(s)${soloHoy ? " hoy" : " en total"}`;
-  document.getElementById("misLeadsPrintDate").textContent = new Date().toLocaleDateString("es-PR", { dateStyle: "long" });
+  const dia = misLeadsDia === "hoy" ? diaKey() : misLeadsDia === "ayer" ? diaKey(Date.now() - 86400000) : misLeadsDia === "todos" ? "" : misLeadsDia;
+  const base = dia ? puertas.filter(p => esPuertaReal(p) && diaKey(p.timestamp) === dia) : puertas;
+  const leads = base.filter(p => p.interes === "interesado" && verCompleto(p)).sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+  const cuando = !dia ? "en total" : misLeadsDia === "hoy" ? "hoy" : misLeadsDia === "ayer" ? "ayer" : "el " + fmtDia(dia);
+  document.querySelectorAll("#misLeadsFiltro [data-ml]").forEach(b => b.classList.toggle("on", b.dataset.ml === misLeadsDia));
+  document.getElementById("misLeadsFecha").value = dia;
+  document.getElementById("misLeadsCount").textContent = `${leads.length} lead(s) interesado(s) ${cuando}`;
+  document.getElementById("misLeadsPrintDate").textContent = dia ? fmtDia(dia) : "Todos los leads";
   const tbody = document.getElementById("misLeadsBody");
   if (leads.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">Sin leads interesados${soloHoy ? " hoy" : ""} todavía.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">Sin leads interesados ${cuando}.</td></tr>`;
     return;
   }
   tbody.innerHTML = leads.map(p => {
@@ -2835,7 +3117,8 @@ function renderMisLeads() {
   }).join("");
   tbody.querySelectorAll("[data-ml-ver]").forEach(b => b.addEventListener("click", () => focusPuerta(b.getAttribute("data-ml-ver"))));
 }
-document.getElementById("misLeadsSoloHoy").addEventListener("change", renderMisLeads);
+document.getElementById("misLeadsFiltro").addEventListener("click", e => { const b = e.target.closest("[data-ml]"); if (b) { misLeadsDia = b.dataset.ml; renderMisLeads(); } });
+document.getElementById("misLeadsFecha").addEventListener("change", e => { misLeadsDia = e.target.value || "hoy"; renderMisLeads(); });
 document.getElementById("btnPrintLeads").addEventListener("click", () => window.print());
 
 /* ---------------- Reset ---------------- */
@@ -2843,7 +3126,7 @@ const RESET_PIN = "2721";
 document.getElementById("btnReset").addEventListener("click", async () => {
   const pinRes = await openModal({
     title: "Código de seguridad requerido",
-    message: "Esto borra TODOS los duos, áreas, rutas, parking, check-ins, puertas registradas, pizarra e historial compartidos del mapa. Esta acción no se puede deshacer. Escribe el PIN de líder para continuar.",
+    message: "Esto borra TODOS los duos, áreas, rutas, parking, check-ins, puertas registradas, pines, pizarra e historial compartidos del mapa. Esta acción no se puede deshacer. Escribe el PIN de líder para continuar.",
     fields: [{ id: "pin", label: "PIN de 4 dígitos" }],
     confirmText: "Verificar",
     danger: true,
@@ -2855,7 +3138,7 @@ document.getElementById("btnReset").addEventListener("click", async () => {
   }
   const ok = await openModal({ title: "¿Confirmar borrado total?", message: "Última confirmación: se va a borrar todo, sin poder deshacerlo.", confirmText: "Sí, borrar todo", danger: true });
   if (!ok) return;
-  duos = []; areas = DEFAULT_AREAS.slice(); rutas = []; parking = null; parkingHistory = []; checkins = []; historialDias = []; puertas = []; pizarraItems = []; diaInicio = null;
+  duos = []; areas = DEFAULT_AREAS.slice(); rutas = []; parking = null; parkingHistory = []; checkins = []; historialDias = []; puertas = []; pizarraItems = []; pines = []; diaInicio = null; await fbSave("pines", null); renderPines();
   await saveDuos(); await saveAreas(); await saveRutas(); await saveParking(); await saveParkingHistory(); await saveCheckins(); await saveHistorialDias(); await fbSave("puertasById", null); await fbSave("puertas", null); outboxSet({}); await savePizarra(); await saveDiaInicio();
   renderAreas(); renderDuoList(); renderRoutes(); renderRouteList(); renderParking(); renderCheckins(); renderHistorial(); renderPuertas(); renderPizarra(); renderPizarraList(); runCalculator();
   toast("Todos los datos fueron borrados.");

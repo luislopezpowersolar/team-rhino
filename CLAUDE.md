@@ -58,6 +58,11 @@ Presupuesto: $0.
 - Lead del calendario con coordenadas (cualquier fuente) → puerta `puerta_cal_{leadId}` en el mapa con `origen: 'calendario'` (`syncLeadDoor`); no cuenta como puerta tocada (conteos, embudo, número del día, calor).
 - El mensaje de WhatsApp de la puerta dice "🚪 Puerta #N del día" (`puertaNumDelDia`).
 - Privacidad de leads en el mapa (`verCompleto`): completo para promotor que lo registró, consultor asignado, su líder directo (o el equipo que administra), gerente, lider_prom y admin. Los demás ven solo nombre, interés, coordenadas y nota. "Mis Leads" usa la misma regla. Es privacidad de pantalla, no de base de datos.
+- Pines (`ROOT/d2d/pines/{id}`: lat, lng, nombre, nota, duoId, dia `YYYY-MM-DD`, por, ts): se crean con el botón 📌 Pin, dejando presionado el mapa (solo en modo "Ver") o desde coordenadas buscadas. Vencen a las 12am de PR al terminar su `dia`. Los borra quien lo creó, líderes o admin (regla de pantalla).
+- Cierre automático (`cierreAutomatico`): a las 12am de PR, sin servidor; lo hace el primer teléfono en línea con el mapa abierto, con `runTransaction` en `diaInicio` para que solo gane uno. Crea un registro `dia_auto_YYYY-MM-DD` por cada día que quedó abierto. "Hoy" (`puertasHoyList`) nunca pasa de un día calendario.
+- `checkins` e `historialDias` no tienen límite y se guardan/borran uno por uno (`checkinKeys`/`histKeys`); no volver a reescribir la lista entera.
+- Puertas agrupadas al alejar: Leaflet.markercluster 1.5.3 va DENTRO del archivo. Sueltas desde zoom 17. Borde verde = hay interesados adentro.
+- Las secciones del panel se abren/cierran (`localStorage d2d_panel`). La pestaña "Añadir Lead" se quitó; el formulario de Zoho en blanco está al final del panel.
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
 ## Plan D2D (acordado nov 2026)
