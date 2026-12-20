@@ -238,6 +238,13 @@
 
   .leaflet-popup-content-wrapper { border-radius:10px; }
   .leaflet-cluster-anim .leaflet-marker-icon, .leaflet-cluster-anim .leaflet-marker-shadow { transition:transform .3s ease-out, opacity .3s ease-in; }
+  #panelHandle { display:none; position:absolute; left:0; top:50%; transform:translateY(-50%); z-index:900; width:30px; height:76px; border:1px solid var(--line); border-left:none;
+    border-radius:0 12px 12px 0; background:var(--orange); color:#fff; font-size:17px; font-weight:800; cursor:pointer; box-shadow:2px 2px 8px rgba(0,0,0,.25); padding:0; }
+  @media (min-width: 901px) { #panelHandle { display:block; } #body.sinpanel #sidebar { display:none; } }
+  .opciones { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+  .opciones button { padding:15px 8px; border-radius:10px; border:2px solid var(--line); background:var(--white); color:var(--navy); font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
+  .opciones button.on { background:var(--navy); border-color:var(--navy); color:#fff; }
+  #gmFields [hidden] { display:none !important; }
   .popup-card { font-family:inherit; min-width:180px; }
   .popup-card h4 { font-size:14px; margin:0 0 4px; color:var(--navy); }
   .popup-card .role { font-size:11px; color:var(--muted); margin-bottom:6px; }
@@ -480,6 +487,7 @@
 
     <main id="mapwrap">
       <div id="map"></div>
+      <button id="panelHandle" type="button"></button>
       <div id="hintBanner"></div>
       <div id="terrBar" style="display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:60px;z-index:1000;background:#0F2E7A;color:#fff;padding:8px 10px;border-radius:14px;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.35);font-size:13px;font-weight:700;">
         <span id="terrCount">0 puntos</span>
@@ -1400,12 +1408,21 @@ function openModal({ title, message = "", fields = [], confirmText = "Guardar", 
       p.textContent = message;
       fieldsBox.appendChild(p);
     }
+    const condicionales = [];
     fields.forEach(f => {
       const label = document.createElement("label");
       label.textContent = f.label;
       fieldsBox.appendChild(label);
-      let input;
-      if (f.type === "select") {
+      let input, extra = null;
+      if (f.type === "opciones") {
+        input = document.createElement("input"); input.type = "hidden"; input.value = f.value;
+        extra = document.createElement("div"); extra.className = "opciones";
+        f.options.forEach(o => {
+          const b = document.createElement("button"); b.type = "button"; b.textContent = o.label; b.classList.toggle("on", o.value === f.value);
+          b.addEventListener("click", () => { input.value = o.value; extra.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); verCampos(); });
+          extra.appendChild(b);
+        });
+      } else if (f.type === "select") {
         input = document.createElement("select");
         (f.options || []).forEach(o => {
           const opt = document.createElement("option");
@@ -1433,7 +1450,11 @@ function openModal({ title, message = "", fields = [], confirmText = "Guardar", 
       }
       input.id = "gm_" + f.id;
       fieldsBox.appendChild(input);
+      if (extra) fieldsBox.appendChild(extra);
+      if (f.showIf) condicionales.push({ f, els: [label, input] });
     });
+    function verCampos() { condicionales.forEach(c => { const v = document.getElementById("gm_" + c.f.showIf[0]).value === c.f.showIf[1]; c.els.forEach(x => { x.hidden = !v; }); }); }
+    verCampos();
 
     const confirmBtn = document.getElementById("gmConfirm");
     const cancelBtn = document.getElementById("gmCancel");
@@ -1444,7 +1465,7 @@ function openModal({ title, message = "", fields = [], confirmText = "Guardar", 
 
     overlay.classList.add("open");
     // focus first field for faster typing
-    setTimeout(() => { const first = fieldsBox.querySelector("input,select"); if (first) first.focus(); }, 50);
+    setTimeout(() => { const first = fieldsBox.querySelector("input:not([type=hidden]),select"); if (first && !first.hidden) first.focus(); }, 50);
 
     function cleanup() {
       confirmBtn.removeEventListener("click", onConfirm);
@@ -2381,19 +2402,22 @@ map.on("click", async (e) => {
     setMode("ver");
   } else if (mode === "puerta") {
     const duoOptions = [{ value: "", label: "Sin asignar" }, ...duos.map(d => ({ value: d.id, label: d.nombre }))];
+    const ult = lsGetJ("d2d_ultimo_duo", {}), duoPrevio = ult.dia === diaKey() && duoById(ult.id) ? ult.id : "";
     const res = await openModal({
       title: "Registrar puerta",
+      message: duoPrevio ? "Duo: " + duoById(duoPrevio).nombre + " (el último que usaste hoy)" : "",
       fields: [
-        { id: "coords", label: "Coordenadas", value: `${e.latlng.lat.toFixed(6)}, ${e.latlng.lng.toFixed(6)}`, readOnly: true },
-        { id: "nombre", label: "Nombre y apellidos" },
-        { id: "telefono", label: "Teléfono" },
-        { id: "contesto", label: "¿Contestaron?", type: "select", options: [{ value: "si", label: "Sí" }, { value: "no", label: "No" }], value: "si" },
-        { id: "interes", label: "Interés (si contestaron)", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: "na" },
-        { id: "duoId", label: "Duo (opcional)", type: "select", options: duoOptions, value: "" },
-        { id: "nota", label: "Nota (opcional)" },
+        { id: "contesto", label: "¿Contestaron?", type: "opciones", options: [{ value: "no", label: "No" }, { value: "si", label: "Sí" }], value: "no" },
+        { id: "nombre", showIf: ["contesto", "si"], label: "Nombre y apellidos" },
+        { id: "telefono", showIf: ["contesto", "si"], label: "Teléfono" },
+        { id: "interes", showIf: ["contesto", "si"], label: "Interés", type: "select", options: [{ value: "na", label: "N/A" }, { value: "interesado", label: "✅ Interesado" }, { value: "no_interesado", label: "❌ No interesado" }, { value: "ya_tiene", label: "☀️ Ya tiene sistema (otra empresa)" }, { value: "ya_tiene_ps", label: "🔆 Ya tiene Power Solar" }, { value: "luma_lover", label: "⚡ LUMA Lover" }], value: "na" },
+        { id: "duoId", showIf: ["contesto", "si"], label: "Duo (opcional)", type: "select", options: duoOptions, value: duoPrevio },
+        { id: "nota", showIf: ["contesto", "si"], label: "Nota (opcional)" },
       ],
     });
     if (res) {
+      if (res.contesto === "si") lsSetJ("d2d_ultimo_duo", { id: res.duoId, dia: diaKey() });
+      else Object.assign(res, { nombre: "", telefono: "", interes: "na", duoId: duoPrevio, nota: "" }); // no contestó: solo cuenta la puerta
       const entry = { id: "puerta_" + Date.now(), lat: e.latlng.lat, lng: e.latlng.lng, nombre: res.nombre.trim(), telefono: res.telefono.trim(), contesto: res.contesto, interes: res.interes, duoId: res.duoId, nota: res.nota.trim(), pueblo: nearestAreaName(e.latlng.lat, e.latlng.lng), asignado: ME, por: ME, timestamp: new Date().toISOString() };
       if (entry.contesto === "si" && entry.interes === "interesado") await askLeadDetails(entry);
       puertas.push(entry);
@@ -2631,6 +2655,17 @@ document.querySelectorAll("#layerSeg button").forEach(b => {
 });
 
 /* ---------------- Panel toggle (mobile) ---------------- */
+/* Pantallas anchas: la pestañita naranja esconde o enseña el panel (cada aparato recuerda el suyo) */
+(function () {
+  const b = document.getElementById("panelHandle"), body = document.getElementById("body"), K = "d2d_sinpanel";
+  const poner = v => {
+    body.classList.toggle("sinpanel", v); b.textContent = v ? "▶" : "◀";
+    b.setAttribute("aria-label", v ? "Enseñar el panel" : "Esconder el panel");
+    map.invalidateSize();
+  };
+  poner(lsGetJ(K, false));
+  b.addEventListener("click", () => { const v = !body.classList.contains("sinpanel"); poner(v); lsSetJ(K, v); });
+})();
 document.getElementById("panelToggle").addEventListener("click", () => {
   document.getElementById("sidebar").classList.toggle("open");
 });

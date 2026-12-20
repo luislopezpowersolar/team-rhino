@@ -63,6 +63,8 @@ Presupuesto: $0.
 - `checkins` e `historialDias` no tienen límite y se guardan/borran uno por uno (`checkinKeys`/`histKeys`); no volver a reescribir la lista entera.
 - Puertas agrupadas al alejar: Leaflet.markercluster 1.5.3 va DENTRO del archivo. Sueltas desde zoom 17. Borde verde = hay interesados adentro.
 - Las secciones del panel se abren/cierran (`localStorage d2d_panel`). La pestaña "Añadir Lead" se quitó; el formulario de Zoho en blanco está al final del panel.
+- Registrar puerta: "¿Contestaron?" sale en No y sin más campos; al tocar Sí salen nombre, teléfono, interés, duo y nota (`showIf` y tipo `opciones` en `openModal`). Las puertas en No usan el último duo escogido ese día en ese aparato (`localStorage d2d_ultimo_duo`).
+- En pantallas de más de 900px, la pestañita naranja (`#panelHandle`) esconde el panel; cada aparato lo recuerda (`localStorage d2d_sinpanel`).
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
 ## Plan D2D (acordado nov 2026)
