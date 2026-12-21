@@ -224,7 +224,7 @@
 
 <!-- HOY -->
 <main id="vHoy">
-  <section class="card"><h2 id="hoyTitle">Hoy</h2><div id="hoyCitas"></div></section>
+  <section class="card"><h2 id="hoyTitle">Hoy</h2><div id="gcBar" hidden></div><div id="hoyCitas"></div></section>
   <section class="card"><h2>Hoy toca enviar <span class="badge" id="hoySendCount">0</span></h2>
     <div class="hint" style="margin:0 0 8px">Toca <b>Enviar por WhatsApp</b>: se abre el chat con el mensaje listo; revísalo y dale enviar. Mejor entre 8am y 7pm.</div>
     <div id="hoySend"></div></section>
@@ -1647,6 +1647,7 @@
   function renderHoy() {
     var tk = todayKey(), tm = addDays(tk, 1), d = new Date();
     $('hoyTitle').textContent = 'Hoy · ' + DIAS_L[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+    gcPaint();
     var evs = myEvents().filter(function (e) { return e.estado !== 'cancelada'; }).sort(function (a, b) { return (a.hora || '99') < (b.hora || '99') ? -1 : 1; });
     var hoy = evs.filter(function (e) { return e.fecha === tk; }), man = evs.filter(function (e) { return e.fecha === tm && e.tipo !== 'venta'; });
     $('hoyCitas').innerHTML = hoy.length ? hoy.map(hoyEvCard).join('') : '<div class="hint">No tienes citas para hoy.</div>';
@@ -1665,13 +1666,153 @@
       }).join('') : '<div class="hint">No hay mensajes pendientes hoy. 👌</div>');
   }
   $('vHoy').addEventListener('click', function (ev) {
-    var t = ev.target, s = t.getAttribute('data-send'), k = t.getAttribute('data-skip'), ed = t.getAttribute('data-hedit');
+    var t = ev.target, s = t.getAttribute('data-send'), k = t.getAttribute('data-skip'), ed = t.getAttribute('data-hedit'), gc = t.getAttribute('data-gc');
+    if (gc) { gcAction(gc); return; }
     if (ed) { var e = findRec('events', ME, ed); if (e) openEvent(e); return; }
     var i = s != null ? s : k; if (i == null || !HOY_LIST[+i]) return;
     var it = HOY_LIST[+i];
     /* Se marca después de abrir WhatsApp para que el enlace no se pierda al redibujar */
     setTimeout(function () { markItem(it); toast(s != null ? 'Marcado como enviado ✓' : 'Saltado'); }, 300);
   });
+
+  /* ---------------- Google Calendar (sincronización automática; por ahora solo para el admin) ----------------
+     Copia las citas de la persona (ROOT/events/{ME}) al calendario "Citas Power Solar" de su Google
+     ("Citas Power Solar (prueba)" en ?prueba). Cada evento lleva la marca TR:{uid}/{id} en la descripción y en
+     extendedProperties.private.trId, con un hash h de su contenido. Cada vez que cambian los datos se lee el
+     calendario completo y se igualan: crear lo que falta, actualizar lo que cambió, borrar lo que ya no existe.
+     El permiso de Google dura 1 hora (Firebase no da token de refresco): después hay que tocar el botón otra vez. */
+  var GC_SCOPES = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'];
+  var GC_NAME = ROOT === 'prueba' ? 'Citas Power Solar (prueba)' : 'Citas Power Solar';
+  var GC_API = 'https://www.googleapis.com/calendar/v3';
+  var GC = { st: '', msg: '', busy: false, again: false, timer: null, last: 0 };
+  var GC_LIVE = false; /* true cuando Luis lo apruebe en ?prueba: entonces sale también en el link real */
+  function gcAllowed() { return !!ME && MYEMAIL === window.__ADMIN_EMAIL && (GC_LIVE || ROOT === 'prueba'); }
+  function gcOn() { return lsGet('gc_on_' + ROOT) === '1'; }
+  function gcTok() { try { var t = JSON.parse(lsGet('gc_tok') || 'null'); return t && t.em === MYEMAIL && t.exp > Date.now() ? t.t : ''; } catch (e) { return ''; } }
+  function gcHash(str) { var h = 5381; for (var i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function gcBody(e) {
+    var lead = e.leadId && DB.leads[e.uid] ? DB.leads[e.uid][e.leadId] : null;
+    var canc = e.estado === 'cancelada', decl = e.aprob === 'declinado';
+    var pueblo = e.pueblo || (lead && lead.pueblo) || '', co = coordsOf(e) || coordsOf(lead), tel = evPhone(e);
+    var pre = canc ? '✗ Cancelada · ' : decl ? '✗ Declinada · ' : e.estado === 'realizada' ? '✓ ' : '';
+    var L = [];
+    if (tel) L.push('Teléfono: ' + tel);
+    if (e.producto) L.push('Producto: ' + lbl(PRODUCTOS, e.producto));
+    if (e.tipo === 'venta' && e.epc) L.push('EPC: $' + Math.round(+e.epc || 0).toLocaleString('en-US'));
+    L.push('Estado: ' + lbl(EV_ESTADOS, e.estado || 'agendada'));
+    if (e.aprob) L.push('Aprobación: ' + (e.aprob === 'aprobado' ? 'Aprobado' : 'Declinado'));
+    if (e.fuente) L.push('Fuente: ' + e.fuente);
+    if (e.instal) L.push('Instalación: ' + e.instal);
+    if (e.nota) L.push('Nota: ' + String(e.nota).slice(0, 1500));
+    if (co && !/maps/.test(e.nota || '')) L.push('Mapa: https://www.google.com/maps?q=' + co.replace(/\s/g, ''));
+    L.push('Team Rhino: https://team-rhino-e3495.web.app/');
+    L.push('TR:' + e.uid + '/' + e.id);
+    var b = { summary: pre + lbl(TIPOS, e.tipo) + ' · ' + (e.persona || 'Cliente') + (pueblo ? ' · ' + pueblo : ''),
+      description: L.join('\n'), location: e.dir || co || pueblo || '',
+      colorId: canc || decl ? '8' : ({ orientacion: '9', visita: '3', venta: '10' }[e.tipo] || '9') };
+    if (e.hora) {
+      var h = e.hora.split(':'), hh = +h[0], mm = h[1] || '00', eh = Math.min(hh + 1, 23), em = hh + 1 > 23 ? '59' : mm;
+      b.start = { dateTime: e.fecha + 'T' + pad(hh) + ':' + mm + ':00', timeZone: 'America/Puerto_Rico' };
+      b.end = { dateTime: e.fecha + 'T' + pad(eh) + ':' + em + ':00', timeZone: 'America/Puerto_Rico' };
+    } else {
+      b.start = { date: e.fecha }; b.end = { date: addDays(e.fecha, 1) };
+    }
+    b.reminders = !canc && !decl && e.hora ? { useDefault: false, overrides: [{ method: 'popup', minutes: 60 }] } : { useDefault: false, overrides: [] };
+    var hv = gcHash(JSON.stringify(b));
+    b.extendedProperties = { private: { trId: e.uid + '/' + e.id, h: hv } };
+    return b;
+  }
+  async function gcFetch(path, opt) {
+    opt = opt || {};
+    var r = await fetch(GC_API + path, { method: opt.method || 'GET', headers: { Authorization: 'Bearer ' + gcTok(), 'Content-Type': 'application/json' }, body: opt.body ? JSON.stringify(opt.body) : undefined });
+    if (r.status === 401) { lsSet('gc_tok', ''); var x = new Error('auth'); x.auth = true; throw x; }
+    if (r.status === 404 && opt.method === 'DELETE') return null;
+    if (r.status === 410 && opt.method === 'DELETE') return null;
+    if (!r.ok) { var t = ''; try { t = (await r.json()).error.message; } catch (e) {} throw new Error('Google ' + r.status + (t ? ': ' + t : '')); }
+    return r.status === 204 ? null : r.json();
+  }
+  async function gcCal() {
+    var c = lsGet('gc_cal_' + ROOT); if (c) return c;
+    var r = await gcFetch('/users/me/calendarList?minAccessRole=writer&maxResults=250&fields=items(id,summary)');
+    var f = (r.items || []).find(function (x) { return x.summary === GC_NAME; });
+    if (!f) { var x = new Error('No encontré el calendario "' + GC_NAME + '" en tu Google Calendar. Créalo con ese nombre exacto y vuelve a tocar Sincronizar.'); x.nocal = true; throw x; }
+    lsSet('gc_cal_' + ROOT, f.id); return f.id;
+  }
+  function gcSet(st, msg) { GC.st = st; GC.msg = msg || ''; gcPaint(); }
+  function gcPaint() {
+    var el = $('gcBar'); if (!el) return;
+    if (!gcAllowed()) { el.hidden = true; return; }
+    el.hidden = false;
+    var st = !gcOn() ? 'off' : GC.busy ? 'sync' : !gcTok() ? 'need' : GC.st || 'ok', h = '';
+    if (st === 'off') h = '<button class="btn-small" data-gc="connect">📅 Conectar Google Calendar</button>';
+    else if (st === 'need') h = '<button class="btn-small" data-gc="connect">📅 Toca para sincronizar con Google Calendar</button>';
+    else if (st === 'sync') h = '<span class="hint">📅 Sincronizando con Google Calendar…</span>';
+    else if (st === 'err') h = '<span class="hint" style="color:var(--orange-dark)">📅 ' + esc(GC.msg) + '</span> <button class="btn-small" data-gc="sync">Reintentar</button>';
+    else h = '<span class="hint">📅 Google Calendar al día' + (GC.last ? ' · ' + fmtTime(pad(new Date(GC.last).getHours()) + ':' + pad(new Date(GC.last).getMinutes())) : '') + (GC.msg ? ' · ' + esc(GC.msg) : '') + '</span> <button class="btn-small" data-gc="sync">Sincronizar</button> <button class="btn-small" data-gc="off">Desconectar</button>';
+    el.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px">' + h + '</div>';
+  }
+  async function gcAction(a) {
+    if (a === 'off') {
+      if (!(await confirmBox('Desconectar', 'Las citas que ya están en Google Calendar se quedan ahí; solo deja de sincronizar. ¿Desconectar?'))) return;
+      lsSet('gc_on_' + ROOT, ''); lsSet('gc_tok', ''); gcSet(''); return;
+    }
+    if (!gcTok() || a === 'connect') {
+      if (!fb || !fb.calToken) { toast('No hay conexión con Google ahora.', true); return; }
+      try {
+        var t = await fb.calToken(GC_SCOPES, MYEMAIL);
+        if (!t) throw new Error('Google no dio el permiso');
+        lsSet('gc_tok', JSON.stringify({ t: t, exp: Date.now() + 55 * 60000, em: MYEMAIL }));
+        lsSet('gc_on_' + ROOT, '1');
+      } catch (e) {
+        if (e && /popup-closed|cancelled-popup/.test(e.code || '')) { toast('Se cerró la ventana de Google.', true); return; }
+        toast('No se pudo conectar: ' + ((e && (e.code || e.message)) || e), true); return;
+      }
+    }
+    gcSync(true);
+  }
+  function gcSchedule() {
+    if (!gcAllowed() || !gcOn() || !gcTok()) { gcPaint(); return; }
+    clearTimeout(GC.timer); GC.timer = setTimeout(function () { gcSync(false); }, 2500);
+  }
+  async function gcSync(manual) {
+    if (GC.busy) { GC.again = true; return; }
+    if (!gcAllowed() || !snapReady || !gcOn()) return;
+    if (!gcTok()) { gcPaint(); return; }
+    GC.busy = true; gcPaint();
+    try {
+      var cal = await gcCal(), cid = encodeURIComponent(cal), have = {}, dups = [], page = '', n = 0;
+      do {
+        var r = await gcFetch('/calendars/' + cid + '/events?maxResults=2500&showDeleted=false&fields=nextPageToken,items(id,description,extendedProperties)' + (page ? '&pageToken=' + encodeURIComponent(page) : ''));
+        (r.items || []).forEach(function (g) {
+          var pr = (g.extendedProperties && g.extendedProperties.private) || {}, key = pr.trId;
+          if (!key) { var m = /TR:(\S+\/\S+)/.exec(g.description || ''); key = m ? m[1] : ''; }
+          if (!key || key.split('/')[0] !== ME) return;
+          if (have[key]) dups.push(g.id); else have[key] = { id: g.id, h: pr.h || '' };
+        });
+        page = r.nextPageToken || '';
+      } while (page && ++n < 20);
+      var mine = DB.events[ME] || {}, ops = 0;
+      for (var id in mine) {
+        var e = mine[id]; if (!e || !e.fecha) continue;
+        var b = gcBody(e), key = ME + '/' + e.id, g = have[key];
+        if (!g) { await gcFetch('/calendars/' + cid + '/events?sendUpdates=none', { method: 'POST', body: b }); ops++; }
+        else if (g.h !== b.extendedProperties.private.h) { await gcFetch('/calendars/' + cid + '/events/' + encodeURIComponent(g.id) + '?sendUpdates=none', { method: 'PUT', body: b }); ops++; }
+        delete have[key];
+      }
+      var gone = Object.keys(have).map(function (k) { return have[k].id; }).concat(dups), skipped = 0;
+      /* Seguro: si de momento faltan muchas citas (datos incompletos), no se borra nada sin que lo pidas */
+      if (gone.length > 10 && !manual) { skipped = gone.length; gone = []; }
+      for (var i = 0; i < gone.length; i++) { await gcFetch('/calendars/' + cid + '/events/' + encodeURIComponent(gone[i]) + '?sendUpdates=none', { method: 'DELETE' }); ops++; }
+      GC.last = Date.now();
+      gcSet('ok', skipped ? skipped + ' citas por borrar: toca Sincronizar para confirmarlo' : '');
+      if (manual) toast(ops ? 'Google Calendar al día (' + ops + ' cambio' + (ops === 1 ? '' : 's') + ')' : 'Google Calendar ya estaba al día');
+    } catch (e) {
+      if (e && e.auth) gcSet('');
+      else { if (e && e.nocal) lsSet('gc_cal_' + ROOT, ''); if (/404/.test(e && e.message)) lsSet('gc_cal_' + ROOT, ''); gcSet('err', (e && e.message) || String(e)); }
+    }
+    GC.busy = false; gcPaint();
+    if (GC.again) { GC.again = false; gcSchedule(); }
+  }
 
   /* ---------------- Navegación y render ---------------- */
   function showTab(t) {
@@ -1820,7 +1961,7 @@
         });
       }
       merging = false;
-      DB = remote; persist(); rebuildOrg(); snapReady = true; resolveMe(); render();
+      DB = remote; persist(); rebuildOrg(); snapReady = true; resolveMe(); render(); gcSchedule();
       }, function (err) {
         ME = null;
         fb.onValue(fb.ref(fb.db, ROOT + '/access/' + MYKEY), function (s2) {
@@ -1853,7 +1994,7 @@
   try {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js");
     const { getDatabase, ref, set, onValue } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-database.js");
-    const { initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
+    const { initializeAuth, browserLocalPersistence, browserSessionPersistence, inMemoryPersistence, browserPopupRedirectResolver, GoogleAuthProvider, signInWithPopup, signInWithRedirect, reauthenticateWithPopup, getRedirectResult, onAuthStateChanged, signOut } = await import("https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js");
     /* El login pasa por el mismo dominio de la app: el iPhone (Safari y Chrome) bloquea el login si va por otro dominio.
        Requiere https://team-rhino-e3495.web.app/__/auth/handler en el cliente OAuth de Google Cloud. */
     const host = location.hostname;
@@ -1891,6 +2032,15 @@
         showAuthErr(e); throw e;
       }),
       signOut: () => signOut(auth),
+      /* Permiso de Google Calendar (token de 1 hora). Abre la ventana de Google; hay que llamarlo desde un toque. */
+      calToken: async (scopes, hint) => {
+        const p = new GoogleAuthProvider();
+        scopes.forEach((x) => p.addScope(x));
+        if (hint) p.setCustomParameters({ login_hint: hint });
+        const r = await reauthenticateWithPopup(auth.currentUser, p);
+        const c = GoogleAuthProvider.credentialFromResult(r);
+        return c && c.accessToken;
+      },
     };
     window.__fbReady = true;
   } catch (e) {
