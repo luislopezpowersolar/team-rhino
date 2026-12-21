@@ -1685,7 +1685,7 @@
   var GC_NAME = ROOT === 'prueba' ? 'Citas Power Solar (prueba)' : 'Citas Power Solar';
   var GC_API = 'https://www.googleapis.com/calendar/v3';
   var GC = { st: '', msg: '', busy: false, again: false, timer: null, last: 0 };
-  var GC_LIVE = false; /* true cuando Luis lo apruebe en ?prueba: entonces sale también en el link real */
+  var GC_LIVE = true; /* aprobado por Luis el 20 dic 2026: sale también en el link real */
   function gcAllowed() { return !!ME && MYEMAIL === window.__ADMIN_EMAIL && (GC_LIVE || ROOT === 'prueba'); }
   function gcOn() { return lsGet('gc_on_' + ROOT) === '1'; }
   function gcTok() { try { var t = JSON.parse(lsGet('gc_tok') || 'null'); return t && t.em === MYEMAIL && t.exp > Date.now() ? t.t : ''; } catch (e) { return ''; } }

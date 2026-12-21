@@ -50,7 +50,7 @@ Presupuesto: $0.
 - Botón "Conectar Google Calendar" (funciones `gc*` en `index.html`). Copia `ROOT/events/{ME}` al calendario de Google "Citas Power Solar" ("Citas Power Solar (prueba)" en `?prueba`); lo busca por nombre (`calendarList`) y guarda su id en `localStorage gc_cal_{ROOT}`.
 - Cada evento lleva `TR:{uid}/{id}` al final de la descripción y `extendedProperties.private` {trId, h}. Cada cambio en los datos lee el calendario completo y lo iguala (crear, actualizar si cambió el hash, borrar lo que ya no existe; más de 10 borrados juntos solo con el botón Sincronizar). Canceladas/declinadas en gris con "✗" al principio.
 - Permiso: `reauthenticateWithPopup` de Firebase con los scopes `calendar.events` y `calendar.calendarlist.readonly`. App no verificada por Google (no hace falta para pocos usuarios: sale el aviso "Google no verificó esta app" → Configuración avanzada → Ir). El token dura 1 hora; después hay que tocar el botón otra vez.
-- `GC_LIVE = false`: solo sale en `?prueba` hasta que Luis lo apruebe.
+- `GC_LIVE = true` (aprobado por Luis el 20 dic 2026): sale en el link real y en `?prueba`.
 - Las 88 citas de Luis hasta el 20 dic 2026 se copiaron a mano a "Citas Power Solar" con la misma marca TR, así que la app las adopta sin duplicar.
 
 ## Mapa D2D (`public/d2d/index.html`)
