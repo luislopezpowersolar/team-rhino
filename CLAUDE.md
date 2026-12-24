@@ -76,6 +76,11 @@ Presupuesto: $0.
 - Zonas guardadas: `ROOT/d2d/territorios/{zona_*}` con `sug: true`, dia, color, promotor, consultor, casas, min, inicio. Vencen a las 12am de su `dia`; los territorios normales no vencen.
 - Roles solo-mapa: `promotor` y `lider_prom` (Marcelino). Si entran al calendario, los manda al mapa.
 
+## Orientación (`public/orientacion/`) y presentación (`public/presentacion/`)
+- Orientación tiene dos modos (clases en `<html>`, `localStorage ori_modo`, `?modo=presencial` lo activa). `solo-online` = nunca sale frente al cliente (crédito, plazo, Guardadas). `tras-aprobar` = sale solo con el candado abierto (pago, proyección, Propuesta). El Tier no puede salir en Presencial.
+- `aprobado` {pago, years, sistema} = pago que aprobó Power Financial; sustituye al de la lista y se borra si cambian las placas o baterías.
+- Las dos abren sin señal con su propio `sw.js`. Si cambia un archivo de `presentacion/` o de `orientacion/lib/`, subir `VERSION` en ese `sw.js`.
+
 ## Plan D2D (acordado nov 2026)
 1. Guardado puerta por puerta + sin señal + seguridad de promotores. HECHO (en prueba).
 2. HECHO (en prueba): formulario de la puerta igual al de Zoho (calificación opcional: casa propia, techo cemento, LUMA $, dirección automática por OpenStreetMap, pueblo, tipo de orientación: Sistema Solar / Danosa / Sistema Solar & Danosa / EcoFlow, cita coordinada sí/no + fecha y hora). Nota 1–10: casa propia +3, techo cemento +2, LUMA >150 +3 / 100–150 +2 / <100 +1, cita +2. Botón copiar a Zoho.

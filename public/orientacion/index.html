@@ -5,13 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Orientación Power Solar</title>
 <meta name="theme-color" content="#0738A9">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script>
+// Modo Presencial / Online: se pone antes de pintar la página para que el pago nunca se vea ni un segundo.
+(function(){
+  var m = 'online';
+  try{ m = localStorage.getItem('ori_modo') || 'online'; }catch(e){}
+  if(/[?&]modo=presencial\b/.test(location.search)){ m = 'presencial'; try{ localStorage.setItem('ori_modo', m); }catch(e){} }
+  if(m === 'presencial') document.documentElement.classList.add('presencial','cerrado');
+})();
+</script>
+<script src="lib/chart.umd.js"></script>
+<script src="lib/html2canvas.min.js" defer></script>
+<script src="lib/jspdf.umd.min.js" defer></script>
 <style>
+  @font-face{ font-family:'Montserrat'; font-weight:500 900; font-display:swap; src:url(lib/montserrat.woff2) format('woff2'); }
+  /* Presencial: lo de crédito no sale nunca; lo del pago sale solo con el candado abierto */
+  .presencial .solo-online, .presencial.cerrado .tras-aprobar{ display:none !important; }
+  .card h2.con-candado{ display:flex; align-items:center; gap:10px; }
+  #candado{ display:none; width:44px; height:44px; margin:-10px -6px -10px auto; border:0; border-radius:50%; background:none; color:var(--muted); cursor:pointer; align-items:center; justify-content:center; opacity:.55; }
+  .presencial #candado{ display:inline-flex; }
+  #candado svg{ width:19px; height:19px; }
+  .ap-plazo{ display:flex; gap:8px; margin:0 0 10px; } .ap-plazo .bt-chip{ flex:1; }
+  #apPago{ width:100%; font-size:24px; font-weight:800; text-align:center; margin-bottom:10px; }
+  .lf-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   :root{
     --blue:#1361E4; --blue-2:#0738A9; --blue-3:#032D97;
     --navy:#0F2E7A; --orange:#F96B21; --orange-d:#E05A14;
@@ -372,7 +388,7 @@
 <link rel="icon" type="image/png" href="/icons/orientacion-192.png">
 <link rel="apple-touch-icon" href="/icons/orientacion-192.png">
 <meta name="mobile-web-app-capable" content="yes">
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/orientacion/sw.js',{scope:'/orientacion/'}).catch(function(){});}</script>
 </head>
 <body>
 
@@ -385,6 +401,12 @@
 </header>
 
 <div class="toggles">
+  <div class="battery-toggle-row" id="modoRow" style="grid-column:1/-1">
+    <span class="bt-label">Orientación</span>
+    <button type="button" class="bt-chip" data-m="presencial">Presencial</button>
+    <button type="button" class="bt-chip active" data-m="online">Online</button>
+  </div>
+
   <div class="battery-toggle-row" id="bateriaToggleRow">
     <span class="bt-label">¿Lleva batería?</span>
     <button type="button" class="bt-chip active" data-lleva="si">Sí</button>
@@ -410,7 +432,11 @@
 
         <div id="facturasBlock">
           <div class="field" style="margin:0 0 10px;"><label for="mesInicio">Mes de la primera factura</label><input type="month" id="mesInicio"></div>
-          <button type="button" class="lf-btn" id="lfBtn">📷 Leer factura con la cámara</button>
+          <div class="lf-btns">
+            <button type="button" class="lf-btn" id="lfBtn">📷 Tomar foto de la factura</button>
+            <button type="button" class="lf-btn" id="lfBtnGal">Escoger de la galería</button>
+          </div>
+          <input type="file" id="lfCam" accept="image/*" capture="environment" style="display:none">
           <input type="file" id="lfFile" accept="image/*" style="display:none">
           <div class="monthly-grid" id="monthlyGrid"></div>
         </div>
@@ -540,7 +566,7 @@
   </div>
 
   <div class="card">
-    <h2>Comparación de pago</h2>
+    <h2 class="con-candado"><span>Comparación de pago</span><button type="button" id="candado" aria-label="Opciones"></button></h2>
 
     <div class="step" style="border-top:none; padding-top:0;">
       <div class="step-body">
@@ -572,7 +598,7 @@
           <input type="number" id="rateFuturo" value="0.43" step="0.01">
         </div>
 
-        <div class="picker-row" id="ficoRow">
+        <div class="picker-row solo-online" id="ficoRow">
           <label>Historial de crédito</label>
           <div class="chip-line">
             <button type="button" class="bt-chip active" data-fico="1">Tier 1 · 700+</button>
@@ -580,21 +606,21 @@
             <button type="button" class="bt-chip" data-fico="3">Tier 3 · &lt;650</button>
           </div>
         </div>
-        <div class="picker-row" id="plazoRow">
+        <div class="picker-row solo-online" id="plazoRow">
           <label>Plazo del Power Lease</label>
           <div class="chip-line">
             <button type="button" class="bt-chip" data-plazo="15">15 años</button>
             <button type="button" class="bt-chip active" data-plazo="25">25 años</button>
           </div>
         </div>
-        <div class="step-note" id="pagoFuenteNote"></div>
+        <div class="step-note solo-online" id="pagoFuenteNote"></div>
 
-        <div class="rate-row" id="rateSolarRow" style="display:none;">
+        <div class="rate-row solo-online" id="rateSolarRow" style="display:none;">
           <label>Con Power Solar (fijo, estimado)</label>
           <span class="dollar">$</span>
           <input type="number" id="rateSolar" value="0.17" step="0.01">
         </div>
-        <div class="rate-row" id="pagoMinimoRow" style="display:none;">
+        <div class="rate-row solo-online" id="pagoMinimoRow" style="display:none;">
           <label>Pago mínimo de sistema (estimado)</label>
           <span class="dollar">$</span>
           <input type="number" id="pagoMinimo" value="89" step="1">
@@ -631,7 +657,7 @@
               <div class="cc-unit">al mes</div>
             </div>
           </div>
-          <div class="compare-card solar">
+          <div class="compare-card solar tras-aprobar">
             <div>
               <div class="cc-label">Con Power Solar</div>
               <div class="cc-rate" id="labelSolar">pago fijo</div>
@@ -643,12 +669,12 @@
           </div>
         </div>
 
-        <div class="delta-note" id="deltaNote"></div>
+        <div class="delta-note tras-aprobar" id="deltaNote"></div>
       </div>
     </div>
   </div>
 
-  <div class="card">
+  <div class="card tras-aprobar">
     <h2 id="proyTitle">Proyección a 25 Años</h2>
 
     <div class="picker-row" id="proyYearsRow" style="border-top:none; padding-top:0; margin-top:0; margin-bottom:12px;">
@@ -702,7 +728,7 @@
     <h2>Medición neta</h2>
     <div id="mnBody" class="mn"></div>
     <div id="mnActions" style="display:none">
-      <label class="mn-opt"><input type="checkbox" id="mnIncluir" checked> Incluir en la propuesta (página 3)</label>
+      <label class="mn-opt tras-aprobar"><input type="checkbox" id="mnIncluir" checked> Incluir en la propuesta (página 3)</label>
       <button type="button" class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="generarPropuesta('mn')">Hoja de medición neta (PDF)</button>
     </div>
   </div>
@@ -723,9 +749,9 @@
 </div>
 
 <div class="footer-actions">
-  <button class="btn btn-ghost" onclick="openSaved()">Guardadas</button>
+  <button class="btn btn-ghost solo-online" onclick="openSaved()">Guardadas</button>
   <button class="btn btn-secondary" onclick="clearForm(true)">Nueva</button>
-  <button class="btn btn-secondary" onclick="generarPropuesta()">Propuesta</button>
+  <button class="btn btn-secondary tras-aprobar" onclick="generarPropuesta()">Propuesta</button>
   <button class="btn btn-primary" onclick="saveCopy()">Guardar</button>
 </div>
 
@@ -1042,8 +1068,10 @@ function lfRevision(res){
     calcular(); lfCerrar(); showToast('Cifras cargadas. Verifica el mes de inicio.');
   });
 }
-document.getElementById('lfBtn').addEventListener('click', ()=>document.getElementById('lfFile').click());
-document.getElementById('lfFile').addEventListener('change', async (e)=>{
+// En Android el selector normal solo enseña la galería: "Tomar foto" usa un campo aparte que abre la cámara directo.
+document.getElementById('lfBtn').addEventListener('click', ()=>document.getElementById('lfCam').click());
+document.getElementById('lfBtnGal').addEventListener('click', ()=>document.getElementById('lfFile').click());
+['lfCam','lfFile'].forEach(id=>document.getElementById(id).addEventListener('change', async (e)=>{
   const f = e.target.files && e.target.files[0]; e.target.value=''; if(!f) return;
   lfMostrarProgreso('Preparando…', 2);
   try{
@@ -1053,7 +1081,7 @@ document.getElementById('lfFile').addEventListener('change', async (e)=>{
   }catch(err){
     lfBox('<h3>No pude leer la foto</h3><p>'+esc(err.message||String(err))+'</p><button class="btn btn-ghost" id="lfCancel2" type="button">Cerrar (lo lleno a mano)</button>'); document.getElementById('lfCancel2').addEventListener('click', lfCerrar);
   }
-});
+}));
 
 let llevaBateria = true;
 let tieneSistemaExistente = false;
@@ -1127,7 +1155,7 @@ function stepValue(id, delta){
   input.dataset.userEdited = "true";
   if(id === 'panelesFinal') recalcBateriaSuggestion();
   syncProduccion();
-  if(id === 'bateriasFinal') calcular();
+  calcular();
 }
 
 // Guardado: siempre en el navegador (localStorage) y, si hay sesión de Google, también en la nube (Firebase).
@@ -1387,12 +1415,64 @@ const SOLO_MIN = 9, SOLO_MAX = 36, BAT_MIN = 10, BAT_MAX = 70;
 let ficoTier = 1;
 let leaseYears = 25;
 
+// ===== Presencial / Online y pago aprobado =====
+// aprobado: { pago, years, sistema } = lo que aprobó Power Financial. Sustituye al pago de la lista hasta que cambie el sistema.
+let aprobado = null;
+const RAIZ = document.documentElement;
+const esPresencial = () => RAIZ.classList.contains('presencial');
+const sistemaActual = () => document.getElementById('panelesFinal').value + '|' + (sinBateria() ? 0 : document.getElementById('bateriasFinal').value);
+const CANDADO = abierto => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="11" width="15" height="9.5" rx="2.2"/><path d="${abierto ? 'M8 11V7.5a4 4 0 0 1 7.6-1.7' : 'M8 11V7.5a4 4 0 0 1 8 0V11'}"/></svg>`;
+function pintarModo(){
+  document.querySelectorAll('#modoRow .bt-chip').forEach(c=>c.classList.toggle('active', (c.dataset.m === 'presencial') === esPresencial()));
+  document.getElementById('candado').innerHTML = CANDADO(!RAIZ.classList.contains('cerrado'));
+}
+function cerrarPago(){ RAIZ.classList.toggle('cerrado', esPresencial()); pintarModo(); }
+function quitarAprobado(){
+  if(!aprobado) return;
+  aprobado = null;
+  const p = document.getElementById('proyPagoFijo'); p.value = ''; p.dataset.userEdited = '';
+}
+document.getElementById('modoRow').addEventListener('click', (e)=>{
+  const chip = e.target.closest('.bt-chip[data-m]');
+  if(!chip || (chip.dataset.m === 'presencial') === esPresencial()) return;
+  if(chip.dataset.m === 'online' && !confirm('¿Cambiar a Online?')) return;
+  RAIZ.classList.toggle('presencial', chip.dataset.m === 'presencial');
+  try{ localStorage.setItem('ori_modo', chip.dataset.m); }catch(err){}
+  cerrarPago(); calcular();
+  if(chartProy) chartProy.resize();
+});
+document.getElementById('candado').addEventListener('click', ()=>{
+  if(!RAIZ.classList.contains('cerrado')) return cerrarPago();
+  if(!(parseFloat(document.getElementById('consumoMensual').textContent) > 0)){ showToast('Primero llena el consumo'); return; }
+  const solo15 = sinBateria();
+  let years = aprobado ? aprobado.years : 25; if(solo15) years = 15;
+  lfBox(`<h3>Pago aprobado</h3><p>El pago mensual y el plazo, según Power Financial.</p>
+    <input type="number" id="apPago" inputmode="decimal" step="0.01" placeholder="$ al mes" aria-label="Pago mensual aprobado" value="${aprobado ? aprobado.pago : ''}">
+    <div class="ap-plazo"><button type="button" class="bt-chip" data-y="15">15 años</button><button type="button" class="bt-chip${solo15 ? ' off' : ''}" data-y="25">25 años</button></div>
+    <button class="btn btn-primary" id="apVer" type="button">Mostrar</button><button class="btn btn-ghost" id="apNo" type="button">Cancelar</button>`);
+  const chips = document.querySelectorAll('.ap-plazo .bt-chip');
+  const marcar = () => chips.forEach(c=>c.classList.toggle('active', +c.dataset.y === years));
+  chips.forEach(c=>c.addEventListener('click', ()=>{ years = +c.dataset.y; marcar(); })); marcar();
+  document.getElementById('apNo').addEventListener('click', lfCerrar);
+  document.getElementById('apVer').addEventListener('click', ()=>{
+    const pago = parseFloat(document.getElementById('apPago').value);
+    if(!(pago > 0)){ showToast('Escribe el pago aprobado'); return; }
+    aprobado = { pago, years, sistema: sistemaActual() };
+    const p = document.getElementById('proyPagoFijo'); p.value = pago.toFixed(2); p.dataset.userEdited = 'true';
+    proyYears = years;
+    document.querySelectorAll('#proyYearsRow .bt-chip').forEach(c=>c.classList.toggle('active', +c.dataset.years === years));
+    RAIZ.classList.remove('cerrado'); pintarModo(); lfCerrar(); calcular();
+    if(chartProy) chartProy.resize();
+  });
+});
+
 document.getElementById('ficoRow').addEventListener('click', (e)=>{
   const chip = e.target.closest('.bt-chip[data-fico]');
   if(!chip) return;
   document.querySelectorAll('#ficoRow .bt-chip').forEach(c=>c.classList.remove('active'));
   chip.classList.add('active');
   ficoTier = parseInt(chip.dataset.fico);
+  quitarAprobado(); // escoger crédito vuelve al pago de la lista
   calcular();
 });
 
@@ -1408,6 +1488,7 @@ document.getElementById('plazoRow').addEventListener('click', (e)=>{
   const chip = e.target.closest('.bt-chip[data-plazo]');
   if(!chip || chip.classList.contains('off')) return;
   leaseYears = parseInt(chip.dataset.plazo);
+  quitarAprobado();
   syncPlazoChips();
   calcular();
 });
@@ -1415,6 +1496,7 @@ document.getElementById('plazoRow').addEventListener('click', (e)=>{
 // Pago fijo del Power Lease para el tamaño de sistema calculado. Si el tamaño no está en la lista oficial,
 // devuelve un estimado por $/kWh con pago mínimo y real:false.
 function getPagoSistema(paneles, consumoMensual){
+  if(aprobado) return { pago: aprobado.pago, real:true, aprobado:true, years:aprobado.years, baterias: sinBateria() ? 0 : (parseInt(document.getElementById('bateriasFinal').value) || 0) };
   if(sinBateria()){
     const f = PRECIOS_SOLO[paneles];
     if(f) return { pago: f[ficoTier], real:true, years:15, baterias:0, net:f[0] };
@@ -1513,6 +1595,9 @@ function syncProduccion(){
 }
 
 function actualizarComparacion(consumoMensual){
+  if(aprobado && aprobado.sistema !== sistemaActual()){ // cambió el sistema: ese pago ya no aplica
+    quitarAprobado(); cerrarPago(); showToast('Cambió el sistema. Vuelve a poner el pago.');
+  }
   const rPasado = parseFloat(document.getElementById('ratePasado').value) || 0;
   const rPresente = parseFloat(document.getElementById('ratePresente').value) || 0;
   const rFuturo = parseFloat(document.getElementById('rateFuturo').value) || 0;
@@ -1522,19 +1607,21 @@ function actualizarComparacion(consumoMensual){
   const tFuturo = consumoMensual * rFuturo;
 
   const paneles = parseInt(document.getElementById('panelesFinal').value) || 0;
-  const { pago: tSolar, real, years, baterias } = getPagoSistema(paneles, consumoMensual);
+  const { pago: tSolar, real, years, baterias, aprobado: esAprobado } = getPagoSistema(paneles, consumoMensual);
   syncPlazoChips();
 
   document.getElementById('rateSolarRow').style.display = real ? 'none' : '';
   document.getElementById('pagoMinimoRow').style.display = real ? 'none' : '';
-  document.getElementById('pagoFuenteNote').textContent = real
+  document.getElementById('pagoFuenteNote').textContent = esAprobado
+    ? `Pago aprobado en Power Financial: ${fmtMoney2(tSolar)} por ${years} años. Toca un crédito o un plazo para volver a la lista.`
+    : real
     ? `Pago fijo oficial: ${paneles} placas Tesla 420W${baterias ? ' + ' + baterias + (baterias === 1 ? ' batería' : ' baterías') : ' sin batería'}, Tier ${ficoTier}, ${years} años.`
     : `Fuera de la lista oficial (${!sinBateria() ? BAT_MIN + '–' + BAT_MAX + ' placas con batería' : SOLO_MIN + '–' + SOLO_MAX + ' placas sin batería'}): estimado por $/kWh con pago mínimo.`;
 
   document.getElementById('labelPasado').textContent = `$${rPasado.toFixed(2)}/kWh`;
   document.getElementById('labelPresente').textContent = `$${rPresente.toFixed(2)}/kWh`;
   document.getElementById('labelFuturo').textContent = `$${rFuturo.toFixed(2)}/kWh`;
-  document.getElementById('labelSolar').textContent = real ? `Tier ${ficoTier} · ${years} años · fijo` : `estimado · pago fijo`;
+  document.getElementById('labelSolar').textContent = esAprobado ? `${years} años · pago fijo` : real ? `Tier ${ficoTier} · ${years} años · fijo` : `estimado · pago fijo`;
 
   document.getElementById('totalPasado').textContent = fmtMoney(tPasado);
   document.getElementById('totalPresente').textContent = fmtMoney(tPresente);
@@ -1545,7 +1632,7 @@ function actualizarComparacion(consumoMensual){
   const ahorro = tPresente - tSolar;
   if(consumoMensual > 0){
     document.getElementById('deltaNote').textContent =
-      `Con el aumento aprobado, la factura sube ${fmtMoney(aumento)} más al mes. Con Power Solar, el cliente paga ${real ? fmtMoney2(tSolar) : fmtMoney(tSolar)} fijo — un ahorro de ${fmtMoney(ahorro)} al mes desde hoy.`;
+      `Con el aumento aprobado, la factura sube ${fmtMoney(aumento)} más al mes. Con Power Solar, el cliente paga ${real ? fmtMoney2(tSolar) : fmtMoney(tSolar)} fijo${ahorro > 0 ? ` — un ahorro de ${fmtMoney(ahorro)} al mes desde hoy` : ''}.`;
   } else {
     document.getElementById('deltaNote').textContent = '';
   }
@@ -1655,6 +1742,7 @@ document.addEventListener('input', (e)=>{
     e.target.dataset.userEdited = "true";
     recalcBateriaSuggestion();
     syncProduccion();
+    calcular();
   }
   if(e.target.id === 'bateriasFinal'){
     e.target.dataset.userEdited = "true";
@@ -1697,6 +1785,7 @@ function gatherData(){
     consumoHogarEstimado: document.getElementById('consumoHogarEstimado').value,
     ficoTier,
     leaseYears,
+    aprobado,
     mesInicio: document.getElementById('mesInicio').value,
     acUnits,
     monthly,
@@ -1788,6 +1877,7 @@ function applyData(data){
   document.getElementById('stepExistente').style.display = esNueva ? 'none' : '';
   document.getElementById('consumoHogarEstimado').value = data.consumoHogarEstimado || 900;
 
+  aprobado = data.aprobado || null;
   acUnits = (data.acUnits || []).map(u => ({...u}));
   acCounter = acUnits.reduce((max,u)=> Math.max(max, u.id||0), 0);
   renderACRows();
@@ -1806,6 +1896,7 @@ function applyData(data){
 
 function clearForm(confirmFirst){
   if(confirmFirst && !confirm('¿Empezar una hoja nueva? Se perderá lo que no hayas guardado.')) return;
+  aprobado = null; cerrarPago();
   document.querySelectorAll('.monthInput').forEach(i=>i.value='');
   document.getElementById('mesInicio').value = mesInicioDefault();
   refreshMonthLabels();
@@ -1945,6 +2036,7 @@ function closeSaved(){
   document.getElementById('modalBg').classList.remove('show');
 }
 
+pintarModo();
 renderACRows();
 syncPlazoChips();
 calcular();
