@@ -390,6 +390,69 @@
     #propuesta{ display:block !important; position:absolute; left:0; top:0; }
     html,body{ height:auto !important; min-height:0 !important; overflow:visible !important; margin:0 !important; padding:0 !important; }
   }
+  /* ===== Presencial: 3 pantallas con Sigue ===== */
+  #pres{ display:none; }
+  .presencial body{ padding:0; overflow:hidden; }
+  .presencial body > header, .presencial .toggles, .presencial .wrap, .presencial .footer-actions{ display:none !important; }
+  .presencial #pres{ display:flex; flex-direction:column; position:fixed; inset:0; z-index:60; color:#fff; font-weight:600; background:linear-gradient(#1361e4,#032d97); }
+  #pres button{ font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+  .p-top{ flex:none; display:flex; align-items:center; gap:10px; padding:12px max(16px,3.3vw); }
+  .p-top img{ height:46px; width:auto; margin-right:auto; }
+  .p-top button{ min-height:44px; padding:0 18px; border:0; border-radius:99px; background:#0b46b4; color:#fff; font-size:15px; font-weight:700; }
+  .p-top #pCand{ width:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; } #pCand svg{ width:19px; height:19px; }
+  .p-pant{ flex:1; min-height:0; display:none; padding:1.4vh max(16px,3.3vw) 2.4vh; gap:max(20px,3.6vw); }
+  .p-pant.ver{ display:grid; }
+  .p-pant h2.pt{ margin:0; font-size:clamp(28px,3.6vw,54px); font-weight:900; line-height:1.05; text-transform:uppercase; }
+  .p-card{ background:#fff; color:var(--navy); border-radius:26px; min-height:0; }
+  .p-pie{ flex:none; display:flex; align-items:center; justify-content:space-between; background:#021f6b; padding:10px max(16px,3.3vw) calc(10px + env(safe-area-inset-bottom)); }
+  .p-pie button{ width:130px; height:52px; border:0; border-radius:99px; font-size:18px; font-weight:800; background:#fff; color:var(--navy); } .p-pie #pAtras{ background:#17388c; color:#fff; } .p-pie .nada{ visibility:hidden; }
+  #pPts{ display:flex; gap:14px; } #pPts i{ width:14px; height:14px; border-radius:9px; background:#6f86bf; transition:.3s; } #pPts .ya{ background:var(--orange); } #pPts .on{ width:44px; }
+  /* 1. Tu consumo */
+  #p0{ grid-template-columns:minmax(300px,34%) minmax(0,1fr); }
+  #pFact{ padding:20px 22px; overflow:auto; } #pFact .monthly-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 10px; }
+  #pFact .monthly-grid input{ height:clamp(46px,8.6vh,86px); font-size:22px; font-weight:800; text-align:center; color:var(--navy); } #pFact .monthly-grid label{ font-size:13px; letter-spacing:0; }
+  .p-der{ display:flex; flex-direction:column; gap:2vh; min-height:0; }
+  .p-cab{ display:flex; align-items:flex-end; justify-content:space-between; gap:20px; } .p-cab > div{ text-align:right; font-size:19px; white-space:nowrap; } .p-cab b{ display:block; font-weight:900; font-size:clamp(44px,6vw,88px); line-height:.95; }
+  #pBarras{ flex:1; min-height:170px; display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:clamp(4px,.8vw,12px); }
+  #pBarras div{ display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; font-size:clamp(11px,1.1vw,15px); min-height:0; } #pBarras b{ font-weight:800; font-size:clamp(12px,1.3vw,18px); }
+  #pBarras i{ width:100%; flex:0 1 auto; height:calc(var(--h)*1%); min-height:4px; border-radius:10px 10px 4px 4px; background:#fff; transition:height .5s cubic-bezier(.2,.8,.2,1), background-color .3s; } #pBarras .max i{ background:var(--orange); }
+  .p-nota{ margin:0; font-size:clamp(15px,1.4vw,20px); }
+  /* 2. Tu sistema */
+  #p1{ grid-template-columns:minmax(290px,30%) minmax(0,1fr); }
+  #pCuenta div{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:1.5vh 0; border-bottom:1px solid #5d8cec; font-size:clamp(15px,1.3vw,18px); } #pCuenta div:last-child{ border:0; } #pCuenta b{ font-size:clamp(20px,1.9vw,27px); font-weight:800; white-space:nowrap; }
+  #pSis{ padding:clamp(18px,3.4vh,36px) clamp(18px,2.8vw,40px); display:flex; flex-direction:column; justify-content:space-between; gap:2.4vh; }
+  #pPlacas{ flex:1 1 0; min-height:120px; max-height:300px; display:grid; grid-auto-rows:minmax(0,1fr); } #pPlacas i{ border-radius:5px; border:2px solid #39445a; background:repeating-linear-gradient(90deg,#11151d 0 calc(16.66% - 2px),#2a3345 calc(16.66% - 2px) 16.66%); animation:pp .35s backwards; } @keyframes pp{ from{ opacity:0; transform:scale(.7); } }
+  .p-dos{ display:grid; grid-template-columns:1fr 1fr; gap:clamp(20px,5vw,88px); } .p-paso{ display:flex; align-items:center; gap:14px; } .p-paso button{ flex:none; width:54px; height:54px; border:0; border-radius:50%; background:#e6eefd; color:var(--navy); font-size:28px; font-weight:800; }
+  .p-paso div{ flex:1; text-align:center; font-weight:700; font-size:clamp(14px,1.3vw,18px); } .p-paso b{ display:block; font-weight:900; font-size:clamp(48px,6vw,88px); line-height:.95; }
+  .p-vs{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 16px; align-items:center; font-weight:700; font-size:clamp(14px,1.3vw,18px); } .p-vs i{ font-style:normal; box-sizing:border-box; min-width:max-content; width:calc(var(--w)*1%); background:var(--navy); color:#fff; border-radius:12px; padding:1.3vh 18px; font-size:clamp(17px,1.7vw,24px); font-weight:800; transition:width .5s; } .p-vs i.o{ background:#c74608; } .p-vs small{ grid-column:1/-1; color:#465a8c; font-weight:600; font-size:14px; }
+  /* 3. Mírate esto */
+  #p2.ver{ display:flex; flex-direction:column; gap:1vh; padding-bottom:0; } #p2 .p-cab{ align-items:baseline; } #p2 .p-cab div{ font-size:clamp(16px,1.6vw,22px); } #p2 .p-cab b{ display:inline; font-size:inherit; }
+  #pCols{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,2.8vw,40px); }
+  .p-col{ min-height:0; display:flex; flex-direction:column; justify-content:flex-end; text-align:center; visibility:hidden; } .p-col.sale{ visibility:visible; }
+  .p-col h3{ margin:0 0 1.2vh; font-size:clamp(15px,1.9vw,27px); font-weight:800; opacity:0; transition:opacity .4s; }
+  .p-bar{ flex:none; height:100px; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:2vh 8px; border-radius:24px 24px 0 0; color:var(--navy); transition:height .65s cubic-bezier(.2,.8,.2,1), background-color .3s; }
+  .p-bar > div:first-child{ flex:none; margin-bottom:auto; opacity:0; transition:opacity .4s; font-size:clamp(14px,1.4vw,20px); } .p-bar b{ display:block; font-weight:900; line-height:1; letter-spacing:-.02em; font-size:min(8vw,15vh); }
+  .p-col.on h3, .p-col.on .p-bar > div:first-child{ opacity:1; } .p-col.on .p-bar{ height:calc(var(--h)*.88%); background:#cfe0ff; } .p-col.on:nth-child(2) .p-bar{ background:#9dbdf8; } .p-col.on:nth-child(3) .p-bar{ background:#c74608; color:#fff; }
+  .p-kw{ flex:none; display:flex; align-items:center; gap:8px; } .p-kw button{ border:0; border-radius:99px; background:#fff; color:var(--navy); font-weight:900; font-size:clamp(14px,1.8vw,26px); min-height:60px; padding:0 clamp(12px,1.9vw,28px); white-space:nowrap; } .p-kw .aj{ display:none; width:52px; min-height:52px; padding:0; font-size:26px; border:3px solid var(--navy); flex:none; } .edita .p-kw .aj{ display:block; } .edita .p-kw{ gap:6px; } .edita .p-kw button:not(.aj){ font-size:clamp(13px,1.5vw,21px); padding:0 clamp(8px,1vw,16px); }
+  /* Después del candado */
+  #p3{ grid-template-columns:minmax(300px,41%) minmax(0,1fr); }
+  .p-pago{ display:flex; flex-direction:column; justify-content:space-between; gap:2vh; } .p-pago .g{ font-size:clamp(56px,10vw,150px); font-weight:900; line-height:.95; letter-spacing:-.04em; white-space:nowrap; } .p-pago .g + div{ font-size:clamp(18px,1.9vw,27px); font-weight:800; margin-top:1.4vh; }
+  .p-fila{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; font-size:clamp(16px,1.4vw,20px); font-weight:700; padding:1.2vh 0; } .p-fila + .p-fila{ border-top:1px solid #5d8cec; } .p-fila b{ font-size:clamp(24px,2.3vw,34px); font-weight:900; }
+  #pProy{ padding:clamp(18px,3.2vh,32px) clamp(18px,2.6vw,36px); display:flex; flex-direction:column; justify-content:space-between; gap:1.6vh; } #pProy h3{ margin:0; font-size:clamp(20px,2vw,28px); font-weight:900; } #pProy svg{ flex:1; min-height:120px; width:100%; }
+  .p-tot{ display:grid; grid-template-columns:1fr 1fr; gap:20px; font-size:clamp(14px,1.3vw,18px); } .p-tot div{ border-top:8px solid #c74608; padding-top:10px; } .p-tot div + div{ border-color:var(--blue); } .p-tot b{ display:block; font-size:clamp(26px,3.2vw,46px); font-weight:900; line-height:1.1; }
+  #pProy p, .p-pago p{ margin:0; font-size:14px; line-height:1.4; } #pProy p{ color:#465a8c; }
+  /* Paneles que se abren: A/C, medición neta, ajustes */
+  #pHoja{ display:none; position:fixed; inset:0; z-index:70; background:rgba(2,20,75,.72); align-items:center; justify-content:center; padding:16px; } #pHoja.show{ display:flex; }
+  #pHoja > div{ background:#fff; color:var(--navy); border-radius:26px; width:min(760px,100%); max-height:94vh; overflow:auto; padding:20px 22px 24px; }
+  .p-hc{ display:flex; align-items:center; justify-content:space-between; position:sticky; top:-20px; background:#fff; padding:6px 0 10px; z-index:1; } .p-hc h3{ margin:0; font-size:22px; font-weight:900; } .p-hc button{ min-height:44px; padding:0 20px; border:0; border-radius:99px; background:var(--tint); color:var(--navy); font-weight:800; font-size:15px; }
+  #pHoja .battery-toggle-row{ box-shadow:none; padding:8px 0; } #pHoja .step{ border-top:1px solid var(--line); padding-top:14px; } #pHoja .proy-field:last-child{ display:none; } .p-acc{ display:flex; gap:10px; margin-top:14px; }
+  @media (max-width:820px), (max-aspect-ratio:1/1){
+    #p0.ver,#p1.ver,#p3.ver{ display:flex; flex-direction:column; overflow:auto; } #p0 > *, #p1 > *, #p3 > *{ flex:none; } #pFact{ overflow:visible; } #pBarras{ height:240px; } #pPlacas{ flex:none; height:190px; } #pProy svg{ flex:none; height:200px; }
+    #p2 .p-cab{ flex-wrap:wrap; gap:2px 16px; }
+    .p-top{ flex-wrap:wrap; } .p-top button{ padding:0 13px; font-size:13px; } .p-top img{ height:36px; } .p-pie button{ width:104px; }
+    .edita .p-kw{ flex-wrap:wrap; justify-content:center; } .edita .p-kw button:not(.aj){ order:-1; flex:1 1 100%; } .p-bar{ height:86px; } .edita .p-bar{ min-height:150px; } .p-kw button{ white-space:normal; line-height:1.1; }
+  }
+  @media (prefers-reduced-motion:reduce){ #pres *{ transition:none !important; animation:none !important; } }
 </style>
 <link rel="manifest" href="/orientacion/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/icons/orientacion-192.png">
@@ -602,9 +665,9 @@
           <input type="number" id="ratePresente" value="0.34" step="0.01">
         </div>
         <div class="rate-row">
-          <label>Futuro (LUMA, +$0.09 proyectado)</label>
+          <label>Futuro (LUMA, proyectado)</label>
           <span class="dollar">$</span>
-          <input type="number" id="rateFuturo" value="0.43" step="0.01">
+          <input type="number" id="rateFuturo" value="0.40" step="0.01">
         </div>
 
         <div class="picker-row solo-online" id="ficoRow">
@@ -744,7 +807,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="datosCard">
     <div class="field"><label for="miNombre">Tus datos en la propuesta (consultor)</label><input type="text" id="miNombre" placeholder="Tu nombre completo" autocomplete="name"></div>
     <div class="field" style="margin:0 0 14px;"><input type="tel" id="miTel" placeholder="Tu teléfono / WhatsApp" autocomplete="tel"></div>
     <div class="field" style="margin:0;"><label for="referencia">Referencia para guardar (nombre o pueblo)</label><input type="text" id="referencia" placeholder="Ej. Luis - Aguadilla"></div>
@@ -765,6 +828,19 @@
   <button class="btn btn-secondary tras-aprobar" onclick="generarPropuesta()">Propuesta</button>
   <button class="btn btn-primary" onclick="saveCopy()">Guardar</button>
 </div>
+
+<section id="pres" aria-label="Orientación presencial">
+  <div class="p-top"><img id="pLogo" alt="Power Solar"><button type="button" data-h="ac" data-en="0 1">A/C</button><button type="button" id="pProp" data-en="3">Propuesta</button><button type="button" id="pEdP" data-h="proy" data-en="3">Editar</button><button type="button" data-h="mn" data-en="0 1 2">Medición neta</button><button type="button" id="pEdK" data-en="2">Editar costos</button><button type="button" data-h="aj" data-en="0 1 2 3">Ajustes</button><button type="button" id="pCand" data-en="2 3" aria-label="Opciones"></button></div>
+  <div class="p-pant" id="p0"><div class="p-card" id="pFact"></div><div class="p-der"><div class="p-cab"><h2 class="pt">Tu consumo</h2><div><b id="pAnual">0</b>kWh al año</div></div><div id="pBarras"></div><p class="p-nota" id="pN0"></p></div></div>
+  <div class="p-pant" id="p1"><div class="p-der"><h2 class="pt">Tu sistema</h2><div id="pCuenta"></div><p class="p-nota" id="pN1"></p></div>
+    <div class="p-card" id="pSis"><div id="pPlacas"></div><div class="p-dos"><div class="p-paso"><button type="button" data-st="panelesFinal,-1" aria-label="Quitar una placa">−</button><div><b id="pNp"></b>placas Tesla</div><button type="button" data-st="panelesFinal,1" aria-label="Añadir una placa">+</button></div><div class="p-paso" id="pBat"><button type="button" data-st="bateriasFinal,-1" aria-label="Quitar una batería">−</button><div><b id="pNb"></b>Powerwall 3</div><button type="button" data-st="bateriasFinal,1" aria-label="Añadir una batería">+</button></div></div>
+      <div class="p-vs"><span id="pLc">Consumes</span><i id="pC"></i><span>Produces</span><i class="o" id="pP"></i><small>Producción estimada del primer año.</small></div></div></div>
+  <div class="p-pant" id="p2"><div class="p-cab"><h2 class="pt">Mírate esto</h2><div>Con tus mismos <b id="pMes"></b> al mes</div></div><div id="pCols"></div></div>
+  <div class="p-pant" id="p3"><div class="p-pago"><h2 class="pt">Con Power Solar</h2><div><div class="g" id="pPago"></div><div id="pPlazo"></div></div><div><div class="p-fila"><span>LUMA hoy</span><b id="pHoy"></b></div><div class="p-fila"><span>LUMA si sigue subiendo</span><b id="pFut"></b></div></div><p>Pago aprobado en Power Financial.</p></div>
+    <div class="p-card" id="pProy"><h3 id="pYrs"></h3><svg viewBox="0 0 700 300" preserveAspectRatio="none" role="img" aria-label="Lo acumulado con LUMA y con Power Solar"></svg><div class="p-tot"><div>Con LUMA<b id="pTl"></b></div><div>Con Power Solar<b id="pTs"></b></div></div><p id="pNp3"></p></div></div>
+  <div class="p-pie"><button type="button" id="pAtras">Atrás</button><div id="pPts" aria-hidden="true"><i></i><i></i><i></i></div><button type="button" id="pSigue">Sigue</button></div>
+  <div id="pHoja" role="dialog" aria-modal="true"><div><div class="p-hc"><h3 id="pHt"></h3><button type="button" id="pHx">Cerrar</button></div><div id="pHb"></div></div></div>
+</section>
 
 <div id="propuesta"></div>
 <div id="lfOverlay"><div class="box" id="lfBox"></div></div>
@@ -1441,7 +1517,7 @@ function pintarModo(){
 function plegar(boton, abrir){ boton.setAttribute('aria-expanded', abrir); document.getElementById(boton.getAttribute('aria-controls')).hidden = !abrir; }
 function plegarSegunModo(){ document.querySelectorAll('.plega button').forEach(b=>plegar(b, !esPresencial())); }
 document.querySelectorAll('.plega button').forEach(b=>b.addEventListener('click', ()=>plegar(b, b.getAttribute('aria-expanded') !== 'true')));
-function cerrarPago(){ RAIZ.classList.toggle('cerrado', esPresencial()); pintarModo(); }
+function cerrarPago(){ RAIZ.classList.toggle('cerrado', esPresencial()); pintarModo(); if(window.pintaPres) pintaPres(); }
 function quitarAprobado(){
   if(!aprobado) return;
   aprobado = null;
@@ -1453,7 +1529,7 @@ document.getElementById('modoRow').addEventListener('click', (e)=>{
   if(chip.dataset.m === 'online' && !confirm('¿Cambiar a Online?')) return;
   RAIZ.classList.toggle('presencial', chip.dataset.m === 'presencial');
   try{ localStorage.setItem('ori_modo', chip.dataset.m); }catch(err){}
-  cerrarPago(); plegarSegunModo(); calcular();
+  cerrarPago(); plegarSegunModo(); if(window.montaPres) montaPres(); calcular();
   if(chartProy) chartProy.resize();
 });
 document.getElementById('candado').addEventListener('click', ()=>{
@@ -1666,6 +1742,7 @@ function actualizarComparacion(consumoMensual){
   }
   calcularProyeccion();
   try{ renderMN(); }catch(e){ console.error(e); }
+  if(window.pintaPres) pintaPres();
 }
 
 if(window.Chart){ Chart.defaults.font.family = "'Montserrat','Segoe UI',sans-serif"; Chart.defaults.color = '#566694'; }
@@ -1683,6 +1760,7 @@ document.getElementById('proyYearsRow').addEventListener('click', (e)=>{
 });
 
 function calcularProyeccion(){
+  if(window.pintaPres) setTimeout(pintaPres);
   const facturaActual = parseFloat(document.getElementById('proyFacturaActual').value) || 0;
   const aumentoAnual = (parseFloat(document.getElementById('proyAumento').value) || 0) / 100;
   const pagoFijo = parseFloat(document.getElementById('proyPagoFijo').value) || 0;
@@ -1846,7 +1924,7 @@ function applyData(data){
   const rates = data.rates || {};
   document.getElementById('ratePasado').value = rates.pasado || 0.25;
   document.getElementById('ratePresente').value = rates.presente || 0.34;
-  document.getElementById('rateFuturo').value = rates.futuro || 0.43;
+  document.getElementById('rateFuturo').value = rates.futuro || 0.40;
   document.getElementById('rateSolar').value = rates.solar || 0.17;
   document.getElementById('pagoMinimo').value = rates.pagoMinimo || 89;
 
@@ -1912,7 +1990,7 @@ function applyData(data){
 
 function clearForm(confirmFirst){
   if(confirmFirst && !confirm('¿Empezar una hoja nueva? Se perderá lo que no hayas guardado.')) return;
-  aprobado = null; cerrarPago(); plegarSegunModo();
+  aprobado = null; cerrarPago(); plegarSegunModo(); if(window.resetPres) resetPres();
   document.querySelectorAll('.monthInput').forEach(i=>i.value='');
   document.getElementById('mesInicio').value = mesInicioDefault();
   refreshMonthLabels();
@@ -1920,7 +1998,7 @@ function clearForm(confirmFirst){
   document.getElementById('referencia').value = '';
   document.getElementById('ratePasado').value = 0.25;
   document.getElementById('ratePresente').value = 0.34;
-  document.getElementById('rateFuturo').value = 0.43;
+  document.getElementById('rateFuturo').value = 0.40;
   document.getElementById('rateSolar').value = 0.17;
   document.getElementById('pagoMinimo').value = 89;
 
@@ -2327,6 +2405,88 @@ document.getElementById('ppOpen').addEventListener('click', ()=>{
   const a=document.createElement('a'); a.href=ppUrl; a.download=ppFile.name; a.target='_blank'; a.rel='noopener';
   document.body.appendChild(a); a.click(); a.remove();
 });
+// ===== Presencial: 3 pantallas (Tu consumo, Tu sistema, Mírate esto) y, con el candado abierto, el pago =====
+// No tiene datos propios: lee y escribe los mismos campos de la hoja Online. Los bloques que se reusan (facturas, A/C...) se mudan de sitio y vuelven.
+{
+  const $ = i => document.getElementById(i), num = i => parseFloat(String($(i).value ?? '').replace(/,/g,'')) || 0, leer = i => parseFloat($(i).textContent.replace(/,/g,'')) || 0;
+  let paso = 0, vistas = 0, edita = false, fijos = [], enHoja = [];
+  const muda = (el, a, lista) => { const c = document.createComment(''); el.before(c); a.append(el); lista.push(()=>c.replaceWith(el)); };
+  const RATES = [['ratePasado','Lo que pagabas'],['ratePresente','Lo que pagas hoy'],['rateFuturo','Lo que podrías pagar']];
+  $('pLogo').src = LOGO_PS;
+  $('pBarras').innerHTML = Array.from({length:12}, ()=>'<div><b></b><i></i><span></span></div>').join('');
+  $('pCols').innerHTML = RATES.map(([id,t],i)=>`<div class="p-col"><h3>${t}</h3><div class="p-bar"><div><b></b>al mes</div><div class="p-kw"><button type="button" class="aj" data-aj="${i},-1" aria-label="Bajar un centavo">−</button><button type="button" data-ver="${i}"></button><button type="button" class="aj" data-aj="${i},1" aria-label="Subir un centavo">+</button></div></div></div>`).join('');
+
+  window.pintaPres = function(){
+    if(!esPresencial()) return;
+    const anual = leer('r1'), mes = anual / 12, pant = paso === 2 && aprobado && !RAIZ.classList.contains('cerrado') ? 3 : paso;
+    [0,1,2,3].forEach(k=>$('p'+k).classList.toggle('ver', k === pant));
+    document.querySelectorAll('#pres [data-en]').forEach(b=>{ b.style.display = b.dataset.en.split(' ').includes(String(pant)) ? '' : 'none'; });
+    document.querySelectorAll('#pPts i').forEach((d,k)=>{ d.className = k === paso ? 'on ya' : k < paso ? 'ya' : ''; });
+    $('pAtras').classList.toggle('nada', !paso); $('pSigue').classList.toggle('nada', paso === 2);
+    $('pCand').innerHTML = CANDADO(pant === 3); $('pEdK').textContent = edita ? 'Listo' : 'Editar costos';
+    // 1
+    const ac = recalcAC(), nueva = modoConsumo === 'nueva', L = mnLabels();
+    const M = nueva ? Array(12).fill(num('consumoHogarEstimado')) : [...document.querySelectorAll('.monthInput')].map(i=>parseFloat(i.value) || 0);
+    const V = M.map(v=>v ? v + ac : 0), top = Math.max(...V, 1), im = V.indexOf(top), faltan = V.filter(v=>!v).length;
+    $('pAnual').textContent = fmtK(anual);
+    [...$('pBarras').children].forEach((d,k)=>{ d.children[0].textContent = V[k] ? Math.round(V[k]) : ''; d.children[1].style.setProperty('--h', V[k] / top * 78); d.children[2].textContent = L[k]; d.classList.toggle('max', !nueva && k === im && faltan < 11); });
+    $('pN0').textContent = (nueva ? 'Consumo estimado para una casa nueva.' : faltan === 12 ? 'Vamos a sumar tus últimas 12 facturas.' : faltan ? `Faltan ${faltan} ${faltan === 1 ? 'mes' : 'meses'}.` : `Tu mes más alto fue ${L[im]}, con ${Math.round(top)} kWh.`) + (ac > 0 ? ` Incluye ${Math.round(ac)} kWh al mes de A/C.` : '');
+    // 2
+    const n = num('panelesFinal'), nb = num('bateriasFinal'), prod = leer('produccionAnual'), meta = tieneSistemaExistente ? leer('consumoRemanente') : anual, tope = Math.max(meta, prod, 1);
+    const filas = [['Consumo del año', fmtK(anual) + ' kWh']];
+    if(tieneSistemaExistente) filas.push(['Lo que falta por cubrir', fmtK(meta) + ' kWh']);
+    filas.push(['÷ 1,650 horas de sol', $('r2').textContent + ' kW'], [`÷ ${num('panelWatts') || 420}W cada placa`, $('r3').textContent + ' placas'], ['Consumo por día', $('r4').textContent + ' kWh'], ['Consumo por mes', fmtK(mes) + ' kWh']);
+    $('pCuenta').innerHTML = filas.map(f=>`<div><span>${f[0]}</span><b>${f[1]}</b></div>`).join('');
+    $('pN1').textContent = n < leer('r3') ? `Con ${n} placas no se cubre todo el consumo. Se necesitan ${leer('r3')}.` : `${sinBateria() ? 'Sin batería' : 'Con batería'} se diseña desde ${panelesMinimo()} placas.`;
+    const G = $('pPlacas'); if(G.children.length !== n){ const cols = n <= 10 ? 5 : n <= 21 ? 7 : n <= 36 ? 10 : n <= 60 ? 14 : 18; while(G.children.length > n) G.lastChild.remove(); while(G.children.length < Math.min(n, 200)) G.append(document.createElement('i')); G.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; G.style.gap = n > 36 ? '5px' : n > 21 ? '8px' : '12px'; }
+    $('pNp').textContent = n; $('pNb').textContent = nb; $('pBat').style.display = llevaBateria ? '' : 'none';
+    $('pLc').textContent = tieneSistemaExistente ? 'Te falta' : 'Consumes';
+    $('pC').textContent = fmtK(meta) + ' kWh'; $('pC').style.setProperty('--w', meta / tope * 100); $('pP').textContent = fmtK(prod) + ' kWh al año'; $('pP').style.setProperty('--w', prod / tope * 100);
+    // 3
+    const T = RATES.map(([id])=>mes * num(id)), mx = Math.max(...T, 1);
+    $('pMes').textContent = fmtK(mes) + ' kWh'; $('pCols').classList.toggle('edita', edita);
+    [...$('pCols').children].forEach((c,k)=>{ c.classList.toggle('sale', k <= vistas || edita); c.classList.toggle('on', k < vistas); c.style.setProperty('--h', Math.max(48, T[k] / mx * 100)); c.querySelector('b').textContent = fmtMoney(T[k]); c.querySelector('[data-ver]').textContent = +(num(RATES[k][0]) * 100).toFixed(1) + '¢ el kilovatio'; });
+    // pago aprobado
+    if(pant === 3){
+      const y = proyYears, f0 = num('proyFacturaActual'), a = num('proyAumento') / 100, S = [0]; let m = f0; for(let k=0;k<y;k++){ S.push(S[k] + m * 12); m *= 1 + a; }
+      const tl = S[y], ts = aprobado.pago * 12 * y, q = Math.max(tl, ts, 1), X = k => (700 * k / y).toFixed(1), Y = v => (292 - 284 * v / q).toFixed(1), pts = S.map((v,k)=>X(k) + ' ' + Y(v)).join('L');
+      $('pPago').textContent = fmtMoney2(aprobado.pago); $('pPlazo').textContent = `al mes, pago fijo por ${aprobado.years} años`; $('pHoy').textContent = fmtMoney(T[1]); $('pFut').textContent = fmtMoney(T[2]);
+      $('pYrs').textContent = `En ${y} años`; $('pTl').textContent = fmtMoney(tl); $('pTs').textContent = fmtMoney(ts);
+      document.querySelector('#pProy svg').innerHTML = `<path d="M${pts}L700 292Z" fill="#fde3d5"/><path d="M0 292L700 ${Y(ts)}V292Z" fill="#cfe0ff"/><path d="M${pts}" fill="none" stroke="#c74608" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="M0 292L700 ${Y(ts)}" fill="none" stroke="#1361e4" stroke-width="7" vector-effect="non-scaling-stroke"/>`;
+      $('pNp3').textContent = `Proyección con un aumento estimado de ${num('proyAumento')}% al año en la luz. No incluye el cargo por cliente de LUMA. No es una garantía.`;
+    }
+  };
+  window.cierraHoja = function(){ enHoja.splice(0).reverse().forEach(f=>f()); $('pHb').innerHTML = ''; $('pHoja').classList.remove('show'); };
+  window.resetPres = function(){ cierraHoja(); paso = vistas = 0; edita = false; pintaPres(); };
+  window.montaPres = function(){
+    cierraHoja(); fijos.splice(0).reverse().forEach(f=>f());
+    if(esPresencial()){ muda($('facturasBlock'), $('pFact'), fijos); muda($('casaNuevaBlock'), $('pFact'), fijos); paso = vistas = 0; edita = false; }
+    pintaPres();
+  };
+  const HOJAS = { ac:['Calculadora de A/C',['#acCuerpo']], mn:['Medición neta',['#mnCuerpo']], proy:['Proyección',['.proy-inputs']], aj:['Ajustes',['#modoRow','#bateriaToggleRow','#modoConsumoRow','#stepExistente','#datosCard']] };
+  function abreHoja(k){
+    cierraHoja(); const [t, q] = HOJAS[k]; $('pHt').textContent = t;
+    q.forEach(x=>{ const el = document.querySelector(x); el.hidden = false; muda(el, $('pHb'), enHoja); });
+    if(k === 'aj') $('pHb').insertAdjacentHTML('beforeend', '<div class="p-acc"><button type="button" class="btn btn-secondary" onclick="clearForm(true)">Nueva</button><button type="button" class="btn btn-primary" onclick="cierraHoja();saveCopy()">Guardar</button></div>');
+    $('pHoja').classList.add('show');
+  }
+  const ir = d => { if(d > 0 && !(leer('r1') > 0)){ showToast('Primero llena el consumo'); return; } paso = Math.max(0, Math.min(2, paso + d)); edita = false; pintaPres(); };
+  $('pSigue').addEventListener('click', ()=>ir(1));
+  $('pAtras').addEventListener('click', ()=>{ if(!RAIZ.classList.contains('cerrado')) return cerrarPago(); ir(-1); });
+  $('pCand').addEventListener('click', ()=>$('candado').click());
+  $('pEdK').addEventListener('click', ()=>{ edita = !edita; pintaPres(); });
+  $('pProp').addEventListener('click', ()=>generarPropuesta());
+  $('pHx').addEventListener('click', cierraHoja); $('pHoja').addEventListener('click', e=>{ if(e.target.id === 'pHoja') cierraHoja(); });
+  $('pres').addEventListener('click', e=>{
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.h) abreHoja(b.dataset.h);
+    if(b.dataset.st){ const [id, d] = b.dataset.st.split(','); stepValue(id, +d); }
+    if(b.dataset.ver && !edita){ const k = +b.dataset.ver; vistas = k < vistas ? k : k + 1; pintaPres(); } // tocar un costo que ya salió lo esconde
+    if(b.dataset.aj){ const [k, d] = b.dataset.aj.split(',').map(Number), el = $(RATES[k][0]); el.value = Math.max(.01, num(RATES[k][0]) + d / 100).toFixed(2); actualizarComparacion(leer('r1') / 12); }
+  });
+  $('pFact').addEventListener('keydown', e=>{ if(e.key !== 'Enter' || !e.target.classList.contains('monthInput')) return; const I = [...document.querySelectorAll('.monthInput')], s = I[I.indexOf(e.target) + 1]; e.preventDefault(); if(s){ s.focus(); s.select(); } else e.target.blur(); });
+  montaPres();
+}
 </script>
 
 </body>

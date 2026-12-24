@@ -78,6 +78,8 @@ Presupuesto: $0.
 
 ## Orientación (`public/orientacion/`) y presentación (`public/presentacion/`)
 - Orientación tiene dos modos (clases en `<html>`, `localStorage ori_modo`, `?modo=presencial` lo activa). `solo-online` = nunca sale frente al cliente (crédito, plazo, Guardadas). `tras-aprobar` = sale solo con el candado abierto (pago, proyección, Propuesta). El Tier no puede salir en Presencial.
+- Presencial son 3 pantallas (`#pres`: Tu consumo, Tu sistema, Mírate esto) y una cuarta con el pago cuando se abre el candado. No tiene datos propios: usa los mismos campos de Online (`pintaPres` se llama desde `calcular()`); las facturas, A/C, medición neta y ajustes se mudan de sitio (`montaPres`, `abreHoja`). En Mírate esto cada costo se revela al tocarlo.
+- Costos del kilovatio por defecto: 25¢ pasado, 34¢ presente, 40¢ futuro (Online y Presencial).
 - `aprobado` {pago, years, sistema} = pago que aprobó Power Financial; sustituye al de la lista y se borra si cambian las placas o baterías.
 - Las dos abren sin señal con su propio `sw.js`. Si cambia un archivo de `presentacion/` o de `orientacion/lib/`, subir `VERSION` en ese `sw.js`.
 
