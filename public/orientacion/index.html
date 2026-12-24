@@ -26,6 +26,8 @@
   .presencial #candado{ display:inline-flex; }
   #candado svg{ width:19px; height:19px; }
   .ap-plazo{ display:flex; gap:8px; margin:0 0 10px; } .ap-plazo .bt-chip{ flex:1; }
+  .ap-tres{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; } .ap-tres button{ height:72px; border:0; border-radius:16px; background:var(--blue); color:#fff; font:900 32px var(--font); cursor:pointer; } .ap-tres button:disabled{ background:var(--tint); color:#9aa7c7; }
+  #lfOverlay .ap-o{ margin:16px 0 8px; font-size:14px; font-weight:700; }
   #apPago{ width:100%; font-size:24px; font-weight:800; text-align:center; margin-bottom:10px; }
   /* Secciones que se abren y cierran */
   .card h2.plega{ margin-bottom:0; } .card h2.plega::before{ flex:none; }
@@ -836,7 +838,7 @@
     <div class="p-card" id="pSis"><div id="pPlacas"></div><div class="p-dos"><div class="p-paso"><button type="button" data-st="panelesFinal,-1" aria-label="Quitar una placa">−</button><div><b id="pNp"></b>placas Tesla</div><button type="button" data-st="panelesFinal,1" aria-label="Añadir una placa">+</button></div><div class="p-paso" id="pBat"><button type="button" data-st="bateriasFinal,-1" aria-label="Quitar una batería">−</button><div><b id="pNb"></b>Powerwall 3</div><button type="button" data-st="bateriasFinal,1" aria-label="Añadir una batería">+</button></div></div>
       <div class="p-vs"><span id="pLc">Consumes</span><i id="pC"></i><span>Produces</span><i class="o" id="pP"></i><small>Producción estimada del primer año.</small></div></div></div>
   <div class="p-pant" id="p2"><div class="p-cab"><h2 class="pt">Mírate esto</h2><div>Con tus mismos <b id="pMes"></b> al mes</div></div><div id="pCols"></div></div>
-  <div class="p-pant" id="p3"><div class="p-pago"><h2 class="pt">Con Power Solar</h2><div><div class="g" id="pPago"></div><div id="pPlazo"></div></div><div><div class="p-fila"><span>LUMA hoy</span><b id="pHoy"></b></div><div class="p-fila"><span>LUMA si sigue subiendo</span><b id="pFut"></b></div></div><p>Pago aprobado en Power Financial.</p></div>
+  <div class="p-pant" id="p3"><div class="p-pago"><h2 class="pt">Con Power Solar</h2><div><div class="g" id="pPago"></div><div id="pPlazo"></div></div><div><div class="p-fila"><span>LUMA hoy</span><b id="pHoy"></b></div><div class="p-fila"><span>LUMA si sigue subiendo</span><b id="pFut"></b></div></div><p id="pNota"></p></div>
     <div class="p-card" id="pProy"><h3 id="pYrs"></h3><svg viewBox="0 0 700 300" preserveAspectRatio="none" role="img" aria-label="Lo acumulado con LUMA y con Power Solar"></svg><div class="p-tot"><div>Con LUMA<b id="pTl"></b></div><div>Con Power Solar<b id="pTs"></b></div></div><p id="pNp3"></p></div></div>
   <div class="p-pie"><button type="button" id="pAtras">Atrás</button><div id="pPts" aria-hidden="true"><i></i><i></i><i></i></div><button type="button" id="pSigue">Sigue</button></div>
   <div id="pHoja" role="dialog" aria-modal="true"><div><div class="p-hc"><h3 id="pHt"></h3><button type="button" id="pHx">Cerrar</button></div><div id="pHb"></div></div></div>
@@ -1497,13 +1499,14 @@ function recalcAC(){
 const PRECIOS_SOLO = {"9":[11340.0,89.1,94.05,99.0],"10":[12600.0,99.0,104.5,110.0],"11":[13860.0,108.72,114.76,120.8],"12":[15120.0,118.62,125.21,131.8],"13":[16380.0,128.52,135.66,142.8],"14":[17640.0,138.41,146.11,153.8],"15":[17640.0,148.32,156.56,164.8],"16":[18816.0,158.22,167.01,175.8],"17":[19992.0,168.12,177.46,186.8],"18":[21168.0,178.02,187.91,197.8],"19":[22344.0,187.92,198.36,208.8],"20":[23520.0,197.82,208.81,219.8],"21":[24696.0,207.72,219.26,230.8],"22":[25872.0,217.62,229.71,241.8],"23":[27048.0,227.52,240.16,252.8],"24":[28224.0,237.42,250.61,263.8],"25":[29400.0,247.32,261.06,274.8],"26":[30576.0,257.22,271.51,285.8],"27":[31752.0,267.12,281.95,296.8],"28":[32928.0,277.02,292.41,307.8],"29":[34104.0,286.92,302.86,318.8],"30":[35280.0,296.82,313.31,329.8],"31":[36456.0,306.54,323.57,340.6],"32":[37632.0,316.44,334.02,351.6],"33":[38808.0,326.33,344.47,362.6],"34":[39984.0,336.24,354.92,373.6],"35":[41160.0,346.14,365.37,384.6],"36":[42336.0,356.04,375.82,395.6]};
 // BAT: placas -> [baterías, Net EPC lease, Net EPC loan, [pago 15 años T1,T2,T3], [pago 25 años T1,T2,T3]]
 const PRECIOS_BAT = {"10":[1,21420.0,26500.0,[197.6,205.5,213.41],[167.6,175.5,183.41]],"11":[1,23100.0,27759.99,[215.0,224.57,232.22],[185.0,194.57,202.22]],"12":[1,25704.0,29020.0,[224.0,234.01,242.2],[194.0,204.01,212.2]],"13":[1,27846.0,30280.0,[247.0,257.95,266.93],[217.0,227.96,236.93]],"14":[1,28224.0,31540.0,[258.0,269.56,279.2],[228.0,239.56,249.19]],"15":[1,29610.0,31539.99,[274.0,286.26,295.69],[244.0,256.26,265.69]],"16":[1,31584.0,32715.99,[286.0,298.83,308.92],[256.0,268.83,278.92]],"17":[1,33558.0,33892.0,[304.0,317.67,328.41],[274.0,287.67,298.41]],"18":[1,35154.0,35067.99,[316.0,331.24,340.76],[286.0,301.23,310.76]],"19":[1,37107.0,36244.0,[331.01,346.85,357.1],[301.0,316.83,327.08]],"20":[1,39060.0,37420.0,[350.0,366.73,377.55],[320.0,336.73,347.55]],"21":[1,42336.0,38596.0,[360.0,377.46,392.0],[330.0,347.46,362.0]],"22":[2,44352.0,52371.99,[369.0,387.92,402.11],[339.0,357.92,372.11]],"23":[2,46368.0,53547.99,[385.0,404.79,419.63],[355.0,374.79,389.63]],"24":[2,48384.0,54723.99,[399.0,418.43,435.92],[369.0,388.43,405.92]],"25":[2,50400.0,55900.0,[415.0,436.05,454.23],[385.0,406.05,424.23]],"26":[2,52416.0,57076.0,[432.24,454.16,473.09],[402.23,424.16,443.09]],"27":[2,54432.0,58252.0,[445.0,466.51,486.07],[415.0,436.51,456.07]],"28":[2,56448.0,59427.99,[465.0,488.2,508.51],[435.0,458.21,478.51]],"29":[2,58464.0,60604.0,[477.0,500.97,521.95],[447.0,470.97,491.95]],"30":[2,60480.0,61780.0,[489.0,513.54,535.16],[459.0,483.55,505.16]],"31":[2,62496.0,62955.99,[504.0,529.16,551.42],[474.0,499.17,521.42]],"32":[2,64512.0,64131.99,[522.0,547.86,570.84],[492.0,517.86,540.84]],"33":[2,66528.0,65308.0,[538.0,564.67,588.39],[508.0,534.67,558.39]],"34":[2,68544.0,66483.99,[549.0,577.26,602.59],[519.0,547.26,572.59]],"35":[2,70560.0,67659.99,[564.0,592.95,621.9],[534.0,562.95,591.9]],"36":[2,72576.0,68836.0,[582.0,611.83,641.65],[552.0,581.83,611.65]],"37":[2,74592.0,70012.0,[597.0,627.52,659.98],[567.0,597.51,629.98]],"38":[2,76608.0,71187.99,[608.0,639.14,675.14],[578.0,609.14,645.14]],"39":[2,78624.0,72364.0,[619.0,650.89,687.75],[589.0,620.89,657.75]],"40":[2,80640.0,73540.0,[627.0,660.47,700.81],[597.0,630.46,670.8]],"41":[2,82656.0,74715.99,[635.0,669.04,713.79],[605.0,639.04,683.79]],"42":[2,84672.0,75892.0,[651.0,685.9,731.76],[621.0,655.9,701.76]],"43":[2,86688.0,77067.99,[662.0,697.54,744.92],[632.0,667.54,714.92]],"44":[2,88704.0,78244.0,[672.0,708.16,757.02],[642.0,678.16,727.02]],"45":[2,90720.0,79419.99,[687.17,724.16,774.15],[657.17,694.16,744.15]],"46":[3,94668.0,92996.0,[697.0,734.61,785.09],[667.0,704.61,755.09]],"47":[3,96726.0,94171.99,[707.0,745.25,797.23],[677.0,715.25,767.23]],"48":[3,98784.0,95347.99,[716.0,754.87,807.36],[686.0,724.87,777.35]],"49":[3,100842.0,96524.0,[731.0,770.7,824.29],[701.0,740.7,794.29]],"50":[3,102900.0,97700.0,[744.0,785.31,840.39],[714.0,755.31,810.39]],"51":[3,104958.0,98876.0,[756.26,798.16,854.66],[726.26,768.16,824.66]],"52":[3,107016.0,100052.01,[777.01,819.86,877.64],[747.01,789.86,847.64]],"53":[3,109074.0,101227.99,[787.0,830.38,888.56],[757.0,800.39,858.56]],"54":[3,111132.0,102404.01,[801.98,846.01,905.69],[771.98,816.01,875.69]],"55":[3,113190.0,103580.0,[816.28,861.12,921.91],[786.28,831.12,891.91]],"56":[3,115248.0,104756.01,[829.82,876.28,937.58],[799.82,846.29,907.58]],"57":[3,117306.0,105932.01,[844.35,891.44,954.24],[814.35,861.45,924.24]],"58":[3,119364.0,107107.99,[858.64,906.56,970.45],[828.64,876.56,940.45]],"59":[3,121422.0,108283.99,[873.18,921.72,986.12],[843.17,891.72,956.12]],"60":[3,123480.0,109460.0,[887.71,936.88,1002.79],[857.71,906.88,972.79]],"61":[3,125538.0,110635.99,[901.26,952.05,1018.47],[871.26,922.05,988.47]],"62":[3,127596.0,111812.01,[915.55,967.17,1034.67],[885.54,937.17,1004.67]],"63":[3,129654.0,112988.01,[930.07,982.32,1051.33],[900.07,952.32,1021.33]],"64":[3,131712.0,114164.01,[944.6,997.48,1067.0],[914.6,967.48,1037.01]],"65":[3,133770.0,115339.98,[958.89,1012.6,1083.21],[928.89,982.6,1053.21]],"66":[3,135828.0,116516.0,[973.42,1027.76,1099.88],[943.42,997.76,1069.88]],"67":[3,137886.0,117692.0,[986.97,1042.92,1116.54],[956.98,1012.92,1086.54]],"68":[3,139944.0,118868.0,[1001.26,1058.04,1132.75],[971.26,1028.04,1102.75]],"69":[3,142002.0,120043.99,[1015.79,1072.21,1148.42],[985.79,1042.21,1118.42]],"70":[3,144060.0,121219.99,[1030.33,1087.36,1165.08],[1000.33,1057.36,1135.08]]};
+const PRECIOS_MES = 'diciembre 2026'; // cambiarlo junto con las dos listas de arriba
 const SOLO_MIN = 9, SOLO_MAX = 36, BAT_MIN = 10, BAT_MAX = 70;
 
 let ficoTier = 1;
 let leaseYears = 25;
 
 // ===== Presencial / Online y pago aprobado =====
-// aprobado: { pago, years, sistema } = lo que aprobó Power Financial. Sustituye al pago de la lista hasta que cambie el sistema.
+// aprobado: { pago, years, sistema, lista } = lo que aprobó Power Financial o, si trae `lista` (mes), un estimado sacado de la lista con los botones 1-2-3. Sustituye al pago de la lista hasta que cambie el sistema.
 let aprobado = null;
 const RAIZ = document.documentElement;
 const esPresencial = () => RAIZ.classList.contains('presencial');
@@ -1535,27 +1538,43 @@ document.getElementById('modoRow').addEventListener('click', (e)=>{
 document.getElementById('candado').addEventListener('click', ()=>{
   if(!RAIZ.classList.contains('cerrado')) return cerrarPago();
   if(!(parseFloat(document.getElementById('consumoMensual').textContent) > 0)){ showToast('Primero llena el consumo'); return; }
-  const solo15 = sinBateria();
+  const solo15 = sinBateria(), n = parseInt(document.getElementById('panelesFinal').value) || 0, nb = solo15 ? 0 : parseInt(document.getElementById('bateriasFinal').value) || 0;
   let years = aprobado ? aprobado.years : 25; if(solo15) years = 15;
-  lfBox(`<h3>Pago aprobado</h3><p>El pago mensual y el plazo, según Power Financial.</p>
-    <input type="number" id="apPago" inputmode="decimal" step="0.01" placeholder="$ al mes" aria-label="Pago mensual aprobado" value="${aprobado ? aprobado.pago : ''}">
+  const hay = !!pagoLista(1, years), manual = aprobado && !aprobado.lista ? aprobado.pago : '';
+  lfBox(`<h3>Pago mensual</h3><p>${n} placas Tesla${nb ? ` + ${nb} Powerwall 3` : ', sin batería'}</p>
     <div class="ap-plazo"><button type="button" class="bt-chip" data-y="15">15 años</button><button type="button" class="bt-chip${solo15 ? ' off' : ''}" data-y="25">25 años</button></div>
+    <div class="ap-tres">${[1,2,3].map(t=>`<button type="button" data-t="${t}"${hay ? '' : ' disabled'}>${t}</button>`).join('')}</div>
+    <p class="ap-o">${hay ? 'O escribe el pago aprobado' : 'Este sistema no está en la lista. Escribe el pago aprobado.'}</p>
+    <input type="number" id="apPago" inputmode="decimal" step="0.01" placeholder="$ al mes" aria-label="Pago mensual aprobado" value="${manual}">
     <button class="btn btn-primary" id="apVer" type="button">Mostrar</button><button class="btn btn-ghost" id="apNo" type="button">Cancelar</button>`);
   const chips = document.querySelectorAll('.ap-plazo .bt-chip');
   const marcar = () => chips.forEach(c=>c.classList.toggle('active', +c.dataset.y === years));
-  chips.forEach(c=>c.addEventListener('click', ()=>{ years = +c.dataset.y; marcar(); })); marcar();
+  chips.forEach(c=>c.addEventListener('click', ()=>{ if(c.classList.contains('off')) return; years = +c.dataset.y; marcar(); })); marcar();
   document.getElementById('apNo').addEventListener('click', lfCerrar);
-  document.getElementById('apVer').addEventListener('click', ()=>{
-    const pago = parseFloat(document.getElementById('apPago').value);
-    if(!(pago > 0)){ showToast('Escribe el pago aprobado'); return; }
-    aprobado = { pago, years, sistema: sistemaActual() };
+  const mostrar = (pago, lista) => {
+    aprobado = { pago, years, sistema: sistemaActual(), lista };
     const p = document.getElementById('proyPagoFijo'); p.value = pago.toFixed(2); p.dataset.userEdited = 'true';
     proyYears = years;
     document.querySelectorAll('#proyYearsRow .bt-chip').forEach(c=>c.classList.toggle('active', +c.dataset.years === years));
     RAIZ.classList.remove('cerrado'); pintarModo(); lfCerrar(); calcular();
     if(chartProy) chartProy.resize();
+  };
+  document.querySelectorAll('.ap-tres button').forEach(b=>b.addEventListener('click', ()=>mostrar(pagoLista(+b.dataset.t, years), PRECIOS_MES)));
+  document.getElementById('apVer').addEventListener('click', ()=>{
+    const pago = parseFloat(document.getElementById('apPago').value);
+    if(!(pago > 0)){ showToast('Escribe el pago aprobado'); return; }
+    mostrar(pago, '');
   });
 });
+// Pago de la lista para las placas y baterías diseñadas (no para el consumo). null si esa combinación no está en la lista.
+function pagoLista(t, years){
+  const n = parseInt(document.getElementById('panelesFinal').value) || 0;
+  if((parseFloat(document.getElementById('panelWatts').value) || 420) !== 420) return null;
+  if(sinBateria()) return PRECIOS_SOLO[n] ? PRECIOS_SOLO[n][t] : null;
+  const f = PRECIOS_BAT[n];
+  return f && f[0] === (parseInt(document.getElementById('bateriasFinal').value) || 0) ? (years === 15 ? f[3] : f[4])[t-1] : null;
+}
+const notaPago = () => aprobado.lista ? `Pago estimado según la lista de ${aprobado.lista}. Sujeto a aprobación de crédito.` : 'Pago aprobado en Power Financial.';
 
 document.getElementById('ficoRow').addEventListener('click', (e)=>{
   const chip = e.target.closest('.bt-chip[data-fico]');
@@ -1705,7 +1724,7 @@ function actualizarComparacion(consumoMensual){
   document.getElementById('rateSolarRow').style.display = real ? 'none' : '';
   document.getElementById('pagoMinimoRow').style.display = real ? 'none' : '';
   document.getElementById('pagoFuenteNote').textContent = esAprobado
-    ? `Pago aprobado en Power Financial: ${fmtMoney2(tSolar)} por ${years} años. Toca un crédito o un plazo para volver a la lista.`
+    ? `${notaPago()} ${fmtMoney2(tSolar)} por ${years} años. Toca un crédito o un plazo para volver a la lista.`
     : real
     ? `Pago fijo oficial: ${paneles} placas Tesla 420W${baterias ? ' + ' + baterias + (baterias === 1 ? ' batería' : ' baterías') : ' sin batería'}, Tier ${ficoTier}, ${years} años.`
     : `Fuera de la lista oficial (${!sinBateria() ? BAT_MIN + '–' + BAT_MAX + ' placas con batería' : SOLO_MIN + '–' + SOLO_MAX + ' placas sin batería'}): estimado por $/kWh con pago mínimo.`;
@@ -2450,7 +2469,7 @@ document.getElementById('ppOpen').addEventListener('click', ()=>{
     if(pant === 3){
       const y = proyYears, f0 = num('proyFacturaActual'), a = num('proyAumento') / 100, S = [0]; let m = f0; for(let k=0;k<y;k++){ S.push(S[k] + m * 12); m *= 1 + a; }
       const tl = S[y], ts = aprobado.pago * 12 * y, q = Math.max(tl, ts, 1), X = k => (700 * k / y).toFixed(1), Y = v => (292 - 284 * v / q).toFixed(1), pts = S.map((v,k)=>X(k) + ' ' + Y(v)).join('L');
-      $('pPago').textContent = fmtMoney2(aprobado.pago); $('pPlazo').textContent = `al mes, pago fijo por ${aprobado.years} años`; $('pHoy').textContent = fmtMoney(T[1]); $('pFut').textContent = fmtMoney(T[2]);
+      $('pPago').textContent = fmtMoney2(aprobado.pago); $('pNota').textContent = notaPago(); $('pPlazo').textContent = `al mes, pago fijo por ${aprobado.years} años`; $('pHoy').textContent = fmtMoney(T[1]); $('pFut').textContent = fmtMoney(T[2]);
       $('pYrs').textContent = `En ${y} años`; $('pTl').textContent = fmtMoney(tl); $('pTs').textContent = fmtMoney(ts);
       document.querySelector('#pProy svg').innerHTML = `<path d="M${pts}L700 292Z" fill="#fde3d5"/><path d="M0 292L700 ${Y(ts)}V292Z" fill="#cfe0ff"/><path d="M${pts}" fill="none" stroke="#c74608" stroke-width="7" vector-effect="non-scaling-stroke"/><path d="M0 292L700 ${Y(ts)}" fill="none" stroke="#1361e4" stroke-width="7" vector-effect="non-scaling-stroke"/>`;
       $('pNp3').textContent = `Proyección con un aumento estimado de ${num('proyAumento')}% al año en la luz. No incluye el cargo por cliente de LUMA. No es una garantía.`;
