@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Los 5 problemas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/presentacion/manifest.webmanifest">
+<meta name="theme-color" content="#0738A9"><meta name="robots" content="noindex"><link rel="icon" href="/icons/presentacion-192.png">
+<style>
+@font-face{font-family:Montserrat;font-weight:500 900;font-display:swap;src:url(montserrat.woff2) format('woff2')}
+:root{color-scheme:light;--az:#1361e4;--hon:#032d97;--nar:#f96b21;--tinta:#0f2e7a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;font:600 18px/1.4 Montserrat,Arial,sans-serif;color:#fff;background:linear-gradient(var(--az),var(--hon)) fixed;display:flex;flex-direction:column;overflow-x:clip;-webkit-user-select:none;user-select:none}
+h1,h2,p{margin:0}h1{font-weight:900;font-size:clamp(26px,4vw,54px);line-height:1.05;text-transform:uppercase;text-wrap:balance}
+button,.btn{font:700 15px/1.1 Montserrat,Arial,sans-serif;color:#fff;background:#ffffff24;border:0;border-radius:99px;min-height:44px;padding:10px 18px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible{outline:4px solid #fff;outline-offset:-4px}
+header,nav{flex:none;display:flex;align-items:center;gap:10px;padding:8px max(16px,3vw)}
+#logo{background:none;padding:0;border-radius:6px;margin-right:auto}#logo img{height:44px;display:block}
+main{flex:1 0 auto;display:flex;flex-direction:column;cursor:pointer;touch-action:pan-y;position:relative;overflow:hidden}
+#esc{flex:1 1 260px;min-height:240px;position:relative;overflow:hidden;background:#123}
+#esc>*{position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}#esc>.ver{opacity:1;visibility:visible}
+#esc svg text{font:900 34px Montserrat,Arial;fill:#0f2e7a;text-anchor:middle}#esc svg .ap{opacity:0;transition:opacity .45s}#esc svg .ap.si{opacity:1}
+.l{fill:none;stroke:#fff;stroke-width:13;stroke-linecap:round;stroke-dasharray:1 30;animation:c .9s linear infinite}@keyframes c{to{stroke-dashoffset:-31}}
+#banda{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 4vw;padding:16px max(16px,3vw);min-height:184px}
+#banda p{font-size:clamp(17px,1.7vw,22px);margin-top:8px}#banda small{display:block;font-size:14px;font-weight:500;margin-top:6px;opacity:.9}
+#der{display:grid;gap:14px;justify-items:end}#sw{background:#fff;color:var(--tinta);font-size:19px;font-weight:800;min-height:56px;padding-inline:30px}
+#datos{display:flex;gap:clamp(18px,3vw,44px)}#datos div{font-size:15px;width:min-content;min-width:128px;line-height:1.25}#datos b{display:block;font-weight:900;font-size:clamp(20px,2.5vw,34px);line-height:1.1;white-space:nowrap}
+nav{justify-content:space-between;background:#021f6b;padding-block:4px}#pts{display:flex;gap:14px}#pts i{width:14px;height:14px;border-radius:9px;background:#ffffff50;transition:.3s}#pts .on{background:var(--nar);width:40px}#pts .ya{background:var(--nar)}
+#sol{position:absolute;left:50%;top:100%;width:130vw;aspect-ratio:1;border-radius:50%;background:var(--nar);transform:translate(-50%,-27vh);transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.lleno{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px;padding:16px}
+#portada img{width:min(46vw,470px)}#portada{padding-bottom:30vh}#portada p{font-size:22px}
+#final{gap:clamp(12px,2.6vh,26px)}#cinco{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;width:100%;max-width:1340px}
+#final figure{margin:0;background:#fff;color:var(--tinta);border-radius:22px;overflow:hidden;text-align:left;font-size:16px;line-height:1.25}
+#final img{display:block;width:100%;aspect-ratio:.93;max-height:46vh;object-fit:cover}#final figcaption{padding:14px 14px 18px}#final b{display:block;font-weight:900;font-size:clamp(17px,1.8vw,23px);line-height:1.1;margin-bottom:5px}
+#pregunta{gap:5vh;padding-bottom:12vh}#pregunta h1{font-size:clamp(36px,7vw,100px);max-width:14ch}#pregunta .btn{background:var(--tinta);font-size:19px;min-height:58px;padding-inline:36px}
+#placa{background:linear-gradient(#dfe3e9,#fff);color:#17191d;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:0;padding:2.2vh 4vw}
+#placa>img{height:100%;filter:drop-shadow(0 18px 16px #0004);position:relative}
+#placa::before{content:"420W";position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:33vw;letter-spacing:-.04em;color:#fff;line-height:1}
+#placa div{position:relative;display:grid;gap:clamp(16px,5vh,60px)}#placa p{font-size:clamp(14px,1.5vw,19px);line-height:1.25;border-bottom:3px solid var(--az);padding:0 0 10px}#placa p b{display:block;font-weight:900;font-size:clamp(24px,3.7vw,50px);line-height:1.05;color:#1c449b}
+#placa img+div{text-align:right}#placa small{display:block;font-size:max(13px,.8em);font-weight:500}
+@media(max-aspect-ratio:1/1){#esc{flex:none;aspect-ratio:2.75;min-height:0}#esc:has(#placa.ver){aspect-ratio:1.25}#banda{flex:1;align-content:center}#cinco{grid-template-columns:1fr 1fr}#placa>img{height:min(100%,56vw)}}
+@media(max-width:900px){#banda{grid-template-columns:minmax(0,1fr)}#der{justify-items:start}}
+@media(max-width:600px){#datos{justify-content:space-between;gap:10px}#datos div{font-size:13px;min-width:0}#datos b{font-size:17px}#full{display:none}#esc:has(#placa.ver){aspect-ratio:.95}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><button id="logo" aria-label="Power Solar"><img src="img/logo.png" alt=""></button><button id="full" hidden>Pantalla completa</button><button id="abre">Ver el libro</button></header>
+<main id="m"><div id="sol"></div>
+<section class="lleno" id="portada"><img src="img/logo.png" alt="Power Solar"><h1>Toma control de tu energía</h1><p>Toca para empezar</p></section>
+<div id="esc" hidden>
+<svg id="fac" viewBox="0 285 1800 610" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Facturas de luz cada vez más grandes frente a una casa"></svg>
+<div id="placa"><div><p><b>420W</b>de potencia por placa</p><p><b>Tecnología Tesla</b>Ensamblada en Estados Unidos</p></div><img src="img/placa.webp" alt="Placa solar Tesla"><div><p><b>18 zonas</b>de potencia<small>3 veces más que otras placas</small></p><p><b>25 años</b>de garantía del fabricante</p></div></div>
+<svg id="como" viewBox="0 140 1800 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="El sol da en las placas y la electricidad baja a la casa"><defs><radialGradient id="gs"><stop stop-color="#fff"/><stop offset=".28" stop-color="#ffe680"/><stop offset=".42" stop-color="#ffc52e" stop-opacity=".75"/><stop offset="1" stop-color="#ffc52e" stop-opacity="0"/></radialGradient></defs><image href="img/dia.jpg" width="1800" height="900"/><circle cx="520" cy="255" r="190" fill="url(#gs)"/><g style="--k:1"><path class="l" style="stroke:#ffcf33" d="M500 320L470 455M545 325L600 440M600 305L760 440M640 285L880 445"/></g><path class="l" style="stroke:#ff6a13;stroke-width:16" d="M560 515L445 610M760 515L925 615"/></svg>
+<canvas id="vto" width="1280" height="640" style="object-fit:cover;object-position:50% 45%" role="img" aria-label="La casa con placas aguanta el viento de un huracán"></canvas>
+<svg id="techo" viewBox="0 60 807 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Anclaje Unirac instalado en un techo"><image href="img/unirac.jpg" width="807" height="538"/></svg>
+<svg id="pw" viewBox="0 150 1800 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Tesla Powerwall 3 frente a la casa de noche"><image href="img/oscura.jpg" width="1800" height="900"/><image id="pL" class="ap" href="img/noche.jpg" width="1800" height="900"/><image id="pB" class="ap" href="img/bateria.webp" x="1240" y="185" width="400" height="570"/></svg>
+<svg id="net" viewBox="0 140 1800 640" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Energía entre las placas, la casa y LUMA"><image href="img/dia.jpg" width="1800" height="900"/><image id="nN" class="ap" style="transition-duration:2.2s" href="img/noche.jpg" width="1800" height="900"/><g id="nD" class="ap"><path class="l" d="M600 520L470 625"/><path class="l" d="M860 420C980 300 1080 270 1170 285"/></g><g id="nO" class="ap"><path class="l" d="M1200 380C1120 520 1050 600 960 640"/></g><g id="nT"></g></svg>
+<div id="mph" style="inset:auto 4vw 1vh auto;width:auto;height:auto;font-weight:900;font-size:clamp(48px,9vw,128px);line-height:1;text-shadow:0 3px 14px #0008"></div></div>
+<div id="banda" hidden><div aria-live="polite"><h1 id="t"></h1><p id="s"></p><small id="n"></small></div><div id="der"><div id="datos"></div><button id="sw" hidden></button></div></div>
+<section class="lleno" id="final" hidden><h1>5 problemas resueltos</h1><div id="cinco"></div></section>
+<section class="lleno" id="pregunta" hidden><h1>¿Esto suena igual o mejor que LUMA?</h1><a class="btn" href="https://team-rhino-e3495.web.app/orientacion/" target="_blank" rel="noopener">Ahora, tu factura de LUMA</a></section>
+</main>
+<nav><button id="atras">Atrás</button><div id="pts" aria-hidden="true"></div><button id="sigue">Sigue</button></nav>
+<style>dialog{border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#021f6b;color:#fff}dialog[open]{display:flex;flex-direction:column}
+.barra{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px}#hojas{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+#hojas img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}</style>
+<dialog id="libro" aria-label="Libro de Power Solar"><div class="barra"><button id="ant">Anterior</button><b id="hoja"></b><button id="sig">Siguiente</button><button id="cierra">Cerrar</button></div><div id="hojas" tabindex="0"></div></dialog>
+<script>{
+const $=i=>document.getElementById(i),on=(i,e,f)=>$(i).addEventListener(e,f),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const NC='Es crédito en tu factura, no efectivo. El cargo por cliente de LUMA se queda.',NE='Ejemplo estimado de un día con 9 placas, sin contar la batería. '+NC;
+// e: problema, v: ilustración, d: datos
+const P=[
+{e:0,v:'portada'},
+{e:1,v:'fac',t:'La luz sigue subiendo'},
+{e:1,v:'placa',t:'Únicos con el sistema Tesla completo',s:'Placa, inversor y Powerwall 3. Solo Power Solar en Puerto Rico.'},
+{e:1,v:'como',t:'Tu techo produce tu luz',s:'El sol da en la placa, la placa hace electricidad y tu casa la usa.'},
+{e:1,v:'net',m:'dia',t:'De día, lo que sobra se guarda',n:'Es crédito en tu factura, no efectivo.'},
+{e:1,v:'net',m:'noc',t:'De noche, usas lo que guardaste',n:'Es crédito en tu factura, no efectivo.'},
+{e:2,v:'vto',f:0,t:'Vivimos en una isla tropical',s:'Cada año hay temporada de huracanes.'},
+{e:2,v:'vto',f:1,t:'Tus placas se quedan ahí',s:'Anclaje Unirac, en aluminio',d:[['155 mph','María, al entrar a Puerto Rico'],['180 mph','para lo que está diseñado']]},
+{e:3,v:'techo',t:'10 años de garantía',s:'En la instalación, incluyendo filtraciones'},
+{e:4,v:'pw'},
+{e:5,v:'net',m:'dia',x:1,t:'Medición neta: de día',s:'Por ejemplo, produces 17, usas 6 y guardas 11.',n:NE},
+{e:5,v:'net',m:'noc',x:1,t:'Medición neta: de noche',s:'Usas 10 de los 11 que guardaste. Te sobra 1.',n:NE},
+{e:6,v:'final'},
+{e:6,v:'pregunta'}];
+let i=0,bat=1,tm=[];
+
+const pill=(x,y,w,h,t,o)=>`<rect x="${x-w/2}" y="${y}" width="${w}" height="${h}" rx="${Math.min(h/2,30)}" fill="${o?'#f96b21':'#fff'}"/>`+t.map((l,k)=>`<text x="${x}" y="${y+(t.length>1?[42,90][k]:h/2+12)}" style="${o?'fill:#fff;':''}${k?'font-size:46px':t.length>1?'font-size:28px;font-weight:800':''}">${l}</text>`).join('');
+$('fac').innerHTML=[0,1,2,3,4,5].map(k=>`<image ${k?'class="ap"':''} data-k="${k}" href="img/fac${k}.jpg" width="1800" height="900"/>`).join('')+`<g class="ap" data-k="1">${pill(209,668,250,54,['Hace 5 años'])}</g><g class="ap" data-k="5">${pill(1220,352,130,54,['Hoy'],1)}</g>`;
+function facturas(){const G=[...$('fac').querySelectorAll('.ap')];G.forEach(g=>g.classList.remove('si'));for(let k=1;k<6;k++)tm.push(setTimeout(()=>G.forEach(g=>g.dataset.k==k&&g.classList.add('si')),quieto?0:350+k*520))}
+
+const N=22,F=[];let fv=0,meta=0,raf=0,ult=0;
+const carga=()=>{if(F.length)return;for(let k=0;k<N;k++){const g=new Image;g.src=`img/v${String(k).padStart(2,'0')}.jpg`;g.onload=()=>{if(P[i].v=='vto'&&!raf)raf=requestAnimationFrame(viento)};F.push(g)}};
+function viento(T){raf=0;if(P[i].v!='vto')return;const dt=Math.min(60,T-ult||16);ult=T;
+ const d=meta-fv;fv=quieto?meta:Math.abs(d)<dt/4600?meta:fv+Math.sign(d)*dt/(d>0?4600:900);
+ const w=quieto||fv<.9?0:(Math.sin(T/330)*.5+Math.sin(T/190)*.3-.8)*1.5,q=Math.max(0,Math.min(N-1,fv*(N-1)+w)),a=Math.floor(q),b=Math.min(N-1,a+1),c=$('vto').getContext('2d');
+ const ok=g=>g?.complete&&g.naturalWidth;c.globalAlpha=1;if(ok(F[a]))c.drawImage(F[a],0,0,1280,640);if(q>a&&ok(F[b])){c.globalAlpha=q-a;c.drawImage(F[b],0,0,1280,640)}
+ c.lineCap='round';c.strokeStyle='#fff';for(let k=0;k<fv*70;k++){const L=70+fv*200,s=(.7+k%5*.22)*fv,x=((k*k*131+k*517+T*s*1.5)%1700)-350,y=(k*83)%640;c.globalAlpha=(.1+.28*fv)*(.5+k%3*.25);c.lineWidth=1+k%3;c.beginPath();c.moveTo(x,y);c.lineTo(x+L,y+L*.09);c.stroke()}
+ const V=Math.round(fv*180);$('mph').innerHTML=V?V+'<span style="font-size:.38em"> mph</span>':'';
+ if(fv!=meta||fv&&!quieto)raf=requestAnimationFrame(viento)}
+
+function bateria(){$('pL').classList.toggle('si',!!bat);$('pB').classList.toggle('si',!!bat);$('sw').textContent=bat?'Quitar la batería':'Poner la batería';
+ $('t').textContent=bat?'Se va la luz y tu casa sigue prendida':'Sin batería, te quedas a oscuras';$('s').textContent=bat?'Tesla Powerwall 3':'Las placas solas no dan respaldo en un apagón.';$('n').textContent=bat?'Cuánto dura depende de lo que tengas prendido.':'';
+ datos(bat?[['14 kWh','de almacenamiento'],['13.5 kWh','utilizables'],['Sola','prende sin tocar nada']]:[])}
+const datos=d=>$('datos').innerHTML=(d||[]).map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
+function neta(s){const n=s.m=='noc',x=s.x;$('nN').classList.toggle('si',n);$('nD').classList.toggle('si',!n);$('nO').classList.toggle('si',n);const h=x?112:62;
+ $('nT').innerHTML=(n?'':pill(690,x?296:340,x?300:230,h,x?['Placas producen','17 kWh']:['Tus placas']))+pill(n?800:400,x?640:650,x?270:190,h,x?['Tu casa usa',n?'10 kWh':'6 kWh']:['Tu casa'])+pill(1330,x?250:275,x?330:290,h,x?[n?'Te queda de crédito':'Crédito en LUMA',n?'1 kWh':'11 kWh']:['Crédito LUMA'],1)}
+
+// Muestra siempre el ancho completo de la ilustración, sea cual sea la forma de la pantalla
+function ajusta(){const w=$('esc').clientWidth,h=$('esc').clientHeight;if(!w||!h)return;const H=Math.min(900,1800*h/w);
+ for(const e of['fac','como','pw','net'])$(e).setAttribute('viewBox',`0 ${Math.max(0,Math.min(900-H,e=='fac'?895-H:485-H/2))} 1800 ${H}`)}
+const ro=new ResizeObserver(ajusta);ro.observe($('esc'));
+function pinta(){const s=P[i],esc=!['portada','final','pregunta'].includes(s.v);tm.forEach(clearTimeout);tm=[];
+ $('portada').hidden=s.v!='portada';$('final').hidden=s.v!='final';$('pregunta').hidden=s.v!='pregunta';$('esc').hidden=$('banda').hidden=!esc;$('sol').style.transform=`translate(-50%,${i?s.v=='final'?'-9vh':s.v=='pregunta'?'-30vh':'12vh':'-27vh'})`;$('sw').hidden=s.v!='pw';
+ if(esc){for(const e of $('esc').children)e.classList.toggle('ver',e.id==s.v||e.id=='mph'&&s.v=='vto');$('t').textContent=s.t||'';$('s').textContent=s.s||'';$('n').textContent=s.n||'';datos(s.d)}
+ if(s.v=='fac')facturas();if(s.v=='pw')bateria();if(s.v=='net')neta(s);if(i>0)carga();
+ if(s.v=='vto'){meta=s.f;if(!s.f)fv=0;ult=0;if(!raf)raf=requestAnimationFrame(viento)}
+ $('pts').innerHTML=[1,2,3,4,5].map(k=>`<i class="${k==s.e?'on':k<s.e?'ya':''}"></i>`).join('');
+ $('logo').style.visibility=i?'':'hidden';$('atras').style.visibility=i?'':'hidden';$('sigue').textContent=s.v=='pregunta'?'Otra vez':'Sigue';}
+const va=d=>{if(i+d<0||i+d>=P.length)return;i+=d;if(P[i].v=='pw')bat=1;pinta();scrollTo(0,0)};
+let x0=null;
+on('m','pointerdown',e=>{x0=e.clientX});
+on('m','click',e=>{if(e.target.closest('a,button'))return;const d=x0==null?0:e.clientX-x0;x0=null;if(Math.abs(d)>50)return va(d<0?1:-1);va(e.clientX<innerWidth*.2&&i?-1:1)});
+on('sw','click',()=>{bat^=1;bateria()});
+on('sigue','click',()=>{if(i==P.length-1){i=0;pinta()}else va(1)});on('atras','click',()=>va(-1));
+addEventListener('keydown',e=>{if($('libro').open)return;if(e.key=='ArrowRight')va(1);if(e.key=='ArrowLeft')va(-1)});
+if(document.fullscreenEnabled&&!matchMedia('(display-mode:fullscreen)').matches){$('full').hidden=false;on('full','click',()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true}));document.addEventListener('fullscreenchange',()=>$('full').textContent=document.fullscreenElement?'Salir':'Pantalla completa')}
+$('cinco').innerHTML=[['Aumentos','Placas Tesla de 420W','aumentos'],['Huracanes','Anclaje Unirac, 180 mph','huracanes'],['Instalación','10 años de garantía, con filtraciones','instalacion'],['Apagones','Tesla Powerwall 3','apagones'],['Medición neta','De día guardas crédito, de noche lo usas','medicion']]
+.map(([a,b,c])=>`<figure><img src="img/c-${c}.jpg" alt=""><figcaption><b>${a}</b>${b}</figcaption></figure>`).join('');
+
+const L=[[3,'La compañía'],[5,'Cerca de ti'],[8,'Powerwall 3 y la app'],[10,'Casas instaladas'],[15,'El proceso'],[18,'Sellado de techo']],hs=$('hojas');
+hs.innerHTML=L.map(([n,t])=>`<img loading="lazy" src="img/libro-${n}.jpg" alt="${t}">`).join('');
+const pg=()=>Math.min(L.length-1,Math.max(0,Math.round(hs.scrollLeft/(hs.clientWidth||1)))),mv=d=>hs.scrollTo({left:(pg()+d)*hs.clientWidth,behavior:'smooth'}),tit=()=>$('hoja').textContent=L[pg()][1];
+on('abre','click',()=>{$('libro').showModal();tit()});on('cierra','click',()=>$('libro').close());on('ant','click',()=>mv(-1));on('sig','click',()=>mv(1));hs.addEventListener('scroll',tit);
+pinta();
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/presentacion/sw.js',{scope:'/presentacion/'}).catch(()=>{});</script></body></html>
