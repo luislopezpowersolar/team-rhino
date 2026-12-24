@@ -27,6 +27,13 @@
   #candado svg{ width:19px; height:19px; }
   .ap-plazo{ display:flex; gap:8px; margin:0 0 10px; } .ap-plazo .bt-chip{ flex:1; }
   #apPago{ width:100%; font-size:24px; font-weight:800; text-align:center; margin-bottom:10px; }
+  /* Secciones que se abren y cierran */
+  .card h2.plega{ margin-bottom:0; } .card h2.plega::before{ flex:none; }
+  .plega button{ flex:1; display:flex; align-items:center; gap:10px; min-height:44px; padding:0; border:0; background:none; color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit; text-align:left; cursor:pointer; }
+  .plega em{ margin-left:auto; font-style:normal; font-weight:800; font-size:13px; letter-spacing:0; text-transform:none; color:var(--orange-d); }
+  .plega svg{ width:24px; height:24px; flex:none; transition:transform .2s; } .plega em:empty{ display:none; } .plega span:only-of-type + svg, .plega em:empty + svg{ margin-left:auto; }
+  .plega [aria-expanded=true] svg{ transform:rotate(180deg); }
+  .plega-cuerpo{ padding-top:12px; } .plega-cuerpo[hidden]{ display:none; }
   .lf-btns{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   :root{
     --blue:#1361E4; --blue-2:#0738A9; --blue-3:#032D97;
@@ -556,12 +563,14 @@
   </div>
 
   <div class="card">
-    <h2>Calculadora de A/C</h2>
+    <h2 class="plega"><button type="button" aria-expanded="true" aria-controls="acCuerpo"><span>Calculadora de A/C</span><em id="acResumen"></em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+    <div class="plega-cuerpo" id="acCuerpo">
     <div id="acRows"></div>
     <button type="button" class="btn btn-ghost" style="width:100%; margin-top:4px;" onclick="addACRow()">+ Añadir A/C</button>
     <div class="result-box highlight" style="margin-top:12px;">
       <div class="val" id="acTotalMensual">0</div>
       <div class="unit">kWh/mes añadidos por A/C</div>
+    </div>
     </div>
   </div>
 
@@ -725,11 +734,13 @@
   </div>
 
   <div class="card" id="mnCard">
-    <h2>Medición neta</h2>
+    <h2 class="plega"><button type="button" aria-expanded="true" aria-controls="mnCuerpo"><span>Medición neta</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h2>
+    <div class="plega-cuerpo" id="mnCuerpo">
     <div id="mnBody" class="mn"></div>
     <div id="mnActions" style="display:none">
       <label class="mn-opt tras-aprobar"><input type="checkbox" id="mnIncluir" checked> Incluir en la propuesta (página 3)</label>
       <button type="button" class="btn btn-secondary" style="width:100%;margin-top:8px" onclick="generarPropuesta('mn')">Hoja de medición neta (PDF)</button>
+    </div>
     </div>
   </div>
 
@@ -1426,6 +1437,10 @@ function pintarModo(){
   document.querySelectorAll('#modoRow .bt-chip').forEach(c=>c.classList.toggle('active', (c.dataset.m === 'presencial') === esPresencial()));
   document.getElementById('candado').innerHTML = CANDADO(!RAIZ.classList.contains('cerrado'));
 }
+// A/C y medición neta: en Presencial empiezan cerradas; en Online, abiertas.
+function plegar(boton, abrir){ boton.setAttribute('aria-expanded', abrir); document.getElementById(boton.getAttribute('aria-controls')).hidden = !abrir; }
+function plegarSegunModo(){ document.querySelectorAll('.plega button').forEach(b=>plegar(b, !esPresencial())); }
+document.querySelectorAll('.plega button').forEach(b=>b.addEventListener('click', ()=>plegar(b, b.getAttribute('aria-expanded') !== 'true')));
 function cerrarPago(){ RAIZ.classList.toggle('cerrado', esPresencial()); pintarModo(); }
 function quitarAprobado(){
   if(!aprobado) return;
@@ -1438,7 +1453,7 @@ document.getElementById('modoRow').addEventListener('click', (e)=>{
   if(chip.dataset.m === 'online' && !confirm('¿Cambiar a Online?')) return;
   RAIZ.classList.toggle('presencial', chip.dataset.m === 'presencial');
   try{ localStorage.setItem('ori_modo', chip.dataset.m); }catch(err){}
-  cerrarPago(); calcular();
+  cerrarPago(); plegarSegunModo(); calcular();
   if(chartProy) chartProy.resize();
 });
 document.getElementById('candado').addEventListener('click', ()=>{
@@ -1524,6 +1539,7 @@ function calcular(){
 
   const acMensual = recalcAC();
   const acAnual = acMensual * 12;
+  document.getElementById('acResumen').textContent = acMensual > 0 ? '+' + Math.round(acMensual).toLocaleString('es-PR') + ' kWh/mes' : ''; // que no se olvide si está cerrada
 
   const panelWatts = parseFloat(document.getElementById('panelWatts').value) || 420;
 
@@ -1632,7 +1648,7 @@ function actualizarComparacion(consumoMensual){
   const ahorro = tPresente - tSolar;
   if(consumoMensual > 0){
     document.getElementById('deltaNote').textContent =
-      `Con el aumento aprobado, la factura sube ${fmtMoney(aumento)} más al mes. Con Power Solar, el cliente paga ${real ? fmtMoney2(tSolar) : fmtMoney(tSolar)} fijo${ahorro > 0 ? ` — un ahorro de ${fmtMoney(ahorro)} al mes desde hoy` : ''}.`;
+      `${aumento > 0 ? `Si la luz sigue subiendo, la factura podría subir ${fmtMoney(aumento)} más al mes. ` : ''}Con Power Solar, el cliente paga ${real ? fmtMoney2(tSolar) : fmtMoney(tSolar)} fijo${ahorro > 0 ? ` — un ahorro de ${fmtMoney(ahorro)} al mes desde hoy` : ''}.`;
   } else {
     document.getElementById('deltaNote').textContent = '';
   }
@@ -1896,7 +1912,7 @@ function applyData(data){
 
 function clearForm(confirmFirst){
   if(confirmFirst && !confirm('¿Empezar una hoja nueva? Se perderá lo que no hayas guardado.')) return;
-  aprobado = null; cerrarPago();
+  aprobado = null; cerrarPago(); plegarSegunModo();
   document.querySelectorAll('.monthInput').forEach(i=>i.value='');
   document.getElementById('mesInicio').value = mesInicioDefault();
   refreshMonthLabels();
@@ -2037,6 +2053,7 @@ function closeSaved(){
 }
 
 pintarModo();
+plegarSegunModo();
 renderACRows();
 syncPlazoChips();
 calcular();
