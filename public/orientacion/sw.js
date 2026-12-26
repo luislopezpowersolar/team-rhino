@@ -1,8 +1,8 @@
 // Hoja de orientación sin señal.
 // La página: primero internet (para tener siempre la versión nueva); si no hay o tarda más de 3 segundos, la copia guardada.
 // Lo demás (letra, gráfica, PDF): sale de la copia guardada. Si cambia algo en lib/, subir el número de VERSION.
-const VERSION = 'orientacion-1';
-const ARCHIVOS = ['./', 'manifest.webmanifest', 'lib/chart.umd.js', 'lib/html2canvas.min.js', 'lib/jspdf.umd.min.js', 'lib/montserrat.woff2'];
+const VERSION = 'orientacion-2';
+const ARCHIVOS = ['./', 'manifest.webmanifest', 'lib/chart.umd.js', 'lib/html2canvas.min.js', 'lib/jspdf.umd.min.js', 'lib/montserrat.woff2', 'lib/power-financial.webp'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

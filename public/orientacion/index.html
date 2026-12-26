@@ -455,6 +455,20 @@
     .edita .p-kw{ flex-wrap:wrap; justify-content:center; } .edita .p-kw button:not(.aj){ order:-1; flex:1 1 100%; } .p-bar{ height:86px; } .edita .p-bar{ min-height:150px; } .p-kw button{ white-space:normal; line-height:1.1; }
   }
   @media (prefers-reduced-motion:reduce){ #pres *{ transition:none !important; animation:none !important; } }
+  /* ===== Tabla LUMA y Power Financial (Presencial): se escribe con el S Pen ===== */
+  #tb{ display:none; position:fixed; inset:0; z-index:80; background:#fff; color:var(--navy); flex-direction:column; font-weight:700; touch-action:none; overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .presencial #tb.show{ display:flex; }
+  #tb nav{ flex:none; height:calc(60px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) 12px 0; display:flex; align-items:center; gap:10px; background:#021f6b; }
+  #tb nav button{ flex:none; height:44px; padding:0 16px; border:0; border-radius:99px; background:#17388c; color:#fff; font:700 15px var(--font); cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  #tb nav .c{ width:44px; padding:0; background:var(--k); border:4px solid #021f6b; box-shadow:0 0 0 2px #6f86bf; } #tb nav [aria-pressed=true]{ background:#fff; color:var(--navy); } #tb nav .c[aria-pressed=true]{ background:var(--k); box-shadow:0 0 0 4px #fff; } #tb nav i{ flex:1; }
+  #tbS{ position:relative; flex:1; min-height:0; overflow:hidden; } #tbS canvas{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+  #tbS .v,#tbS .h{ position:absolute; background:var(--navy); } #tbS .v{ left:calc(50% - 1px); top:12px; bottom:12px; width:3px; } #tbS .h{ left:16px; right:16px; height:3px; }
+  /* Medidas en unidades (--k): el tamaño es el mismo vertical y horizontal */
+  .tb-t{ position:absolute; display:flex; align-items:center; font-weight:800; font-size:calc(22px*var(--k)); line-height:1.15; } .tb-t.big{ font-size:calc(40px*var(--k)); font-weight:900; } .tb-t.cen{ justify-content:center; text-align:center; } .tb-t.cen:not(.big){ font-size:calc(28px*var(--k)); }
+  .tb-t:not(.ya) > *{ display:none; } .tb-t.sig::before{ content:""; width:62%; height:10px; border-radius:9px; background:#edf1f8; } .tb-t img{ height:100%; }
+  .tb-g{ position:absolute; display:none; align-items:center; justify-content:center; } .tb-g.ya{ display:flex; } #tbHoy{ color:#e4e8f0; font-weight:600; font-size:calc(38px*var(--k)); } #tbCara{ border:2px dashed #b9c2d3; border-radius:50%; }
+  .p-top #pTab{ background:var(--orange); }
+  @media (max-width:640px){ #tb nav{ gap:6px; padding-inline:8px; } #tb nav button{ padding:0 9px; font-size:12px; } #tb nav .c{ width:34px; height:34px; } }
 </style>
 <link rel="manifest" href="/orientacion/manifest.webmanifest">
 <link rel="icon" type="image/png" href="/icons/orientacion-192.png">
@@ -832,7 +846,7 @@
 </div>
 
 <section id="pres" aria-label="Orientación presencial">
-  <div class="p-top"><img id="pLogo" alt="Power Solar"><button type="button" data-h="ac" data-en="0 1">A/C</button><button type="button" id="pProp" data-en="3">Propuesta</button><button type="button" id="pEdP" data-h="proy" data-en="3">Editar</button><button type="button" data-h="mn" data-en="0 1 2">Medición neta</button><button type="button" id="pEdK" data-en="2">Editar costos</button><button type="button" data-h="aj" data-en="0 1 2 3">Ajustes</button><button type="button" id="pCand" data-en="2 3" aria-label="Opciones"></button></div>
+  <div class="p-top"><img id="pLogo" alt="Power Solar"><button type="button" data-h="ac" data-en="0 1">A/C</button><button type="button" id="pProp" data-en="3">Propuesta</button><button type="button" id="pEdP" data-h="proy" data-en="3">Editar</button><button type="button" data-h="mn" data-en="0 1 2">Medición neta</button><button type="button" id="pTab" data-en="2">Tabla</button><button type="button" id="pEdK" data-en="2">Editar costos</button><button type="button" data-h="aj" data-en="0 1 2 3">Ajustes</button><button type="button" id="pCand" data-en="2 3" aria-label="Opciones"></button></div>
   <div class="p-pant" id="p0"><div class="p-card" id="pFact"></div><div class="p-der"><div class="p-cab"><h2 class="pt">Tu consumo</h2><div><b id="pAnual">0</b>kWh al año</div></div><div id="pBarras"></div><p class="p-nota" id="pN0"></p></div></div>
   <div class="p-pant" id="p1"><div class="p-der"><h2 class="pt">Tu sistema</h2><div id="pCuenta"></div><p class="p-nota" id="pN1"></p></div>
     <div class="p-card" id="pSis"><div id="pPlacas"></div><div class="p-dos"><div class="p-paso"><button type="button" data-st="panelesFinal,-1" aria-label="Quitar una placa">−</button><div><b id="pNp"></b>placas Tesla</div><button type="button" data-st="panelesFinal,1" aria-label="Añadir una placa">+</button></div><div class="p-paso" id="pBat"><button type="button" data-st="bateriasFinal,-1" aria-label="Quitar una batería">−</button><div><b id="pNb"></b>Powerwall 3</div><button type="button" data-st="bateriasFinal,1" aria-label="Añadir una batería">+</button></div></div>
@@ -842,6 +856,11 @@
     <div class="p-card" id="pProy"><h3 id="pYrs"></h3><svg viewBox="0 0 700 300" preserveAspectRatio="none" role="img" aria-label="Lo acumulado con LUMA y con Power Solar"></svg><div class="p-tot"><div>Con LUMA<b id="pTl"></b></div><div>Con Power Solar<b id="pTs"></b></div></div><p id="pNp3"></p></div></div>
   <div class="p-pie"><button type="button" id="pAtras">Atrás</button><div id="pPts" aria-hidden="true"><i></i><i></i><i></i></div><button type="button" id="pSigue">Sigue</button></div>
   <div id="pHoja" role="dialog" aria-modal="true"><div><div class="p-hc"><h3 id="pHt"></h3><button type="button" id="pHx">Cerrar</button></div><div id="pHb"></div></div></div>
+</section>
+
+<section id="tb" aria-label="Tabla LUMA y Power Financial">
+  <nav><button type="button" id="tbX">Volver</button><i></i><button type="button" class="c" style="--k:#111" data-c="#111111" aria-label="Negro"></button><button type="button" class="c" style="--k:#e01b1b" data-c="#e01b1b" aria-label="Rojo"></button><button type="button" class="c" style="--k:#1361e4" data-c="#1361e4" aria-label="Azul"></button><button type="button" data-c="x">Borrador</button><button type="button" id="tbD">Deshacer</button><i></i><button type="button" id="tbN">Borrar todo</button></nav>
+  <div id="tbS"><div class="v"></div><div class="h"></div><div id="tbC"></div><canvas id="tbL"></canvas></div>
 </section>
 
 <div id="propuesta"></div>
@@ -2009,7 +2028,7 @@ function applyData(data){
 
 function clearForm(confirmFirst){
   if(confirmFirst && !confirm('¿Empezar una hoja nueva? Se perderá lo que no hayas guardado.')) return;
-  aprobado = null; cerrarPago(); plegarSegunModo(); if(window.resetPres) resetPres();
+  aprobado = null; cerrarPago(); plegarSegunModo(); if(window.resetPres) resetPres(); if(window.tablaNueva) tablaNueva();
   document.querySelectorAll('.monthInput').forEach(i=>i.value='');
   document.getElementById('mesInicio').value = mesInicioDefault();
   refreshMonthLabels();
@@ -2125,7 +2144,7 @@ async function openSaved(){
       btn.addEventListener('click', async ()=>{
         const r = await storage.get(btn.dataset.key);
         if(r && r.value){
-          applyData(JSON.parse(r.value));
+          applyData(JSON.parse(r.value)); if(window.tablaNueva) tablaNueva();
           closeSaved();
           showToast('Copia abierta');
         }
@@ -2431,11 +2450,20 @@ document.getElementById('ppOpen').addEventListener('click', ()=>{
   let paso = 0, vistas = 0, edita = false, fijos = [], enHoja = [];
   const muda = (el, a, lista) => { const c = document.createComment(''); el.before(c); a.append(el); lista.push(()=>c.replaceWith(el)); };
   const RATES = [['ratePasado','Lo que pagabas'],['ratePresente','Lo que pagas hoy'],['rateFuturo','Lo que podrías pagar']];
+  // Borrador: si el teléfono cierra la app mientras llenas Power Financial, la hoja vuelve donde estaba (hasta 6 horas).
+  let listo = false, tBorr = 0; const CAJAS = ['panelesFinal','bateriasFinal','proyFacturaActual','proyPagoFijo'];
+  function escribeBorrador(){ clearTimeout(tBorr); if(!listo) return; try{
+    if(!esPresencial() || !(leer('r1') > 0)) return localStorage.removeItem('ori_borrador');
+    localStorage.setItem('ori_borrador', JSON.stringify({ ts:Date.now(), d:gatherData(), ed:CAJAS.map(i=>$(i).dataset.userEdited || ''), paso, vistas }));
+  }catch(e){} }
+  function guardaBorrador(){ clearTimeout(tBorr); tBorr = setTimeout(escribeBorrador, 400); }
+  addEventListener('pagehide', escribeBorrador); document.addEventListener('visibilitychange', ()=>{ if(document.hidden) escribeBorrador(); });
   $('pLogo').src = LOGO_PS;
   $('pBarras').innerHTML = Array.from({length:12}, ()=>'<div><b></b><i></i><span></span></div>').join('');
   $('pCols').innerHTML = RATES.map(([id,t],i)=>`<div class="p-col"><h3>${t}</h3><div class="p-bar"><div><b></b>al mes</div><div class="p-kw"><button type="button" class="aj" data-aj="${i},-1" aria-label="Bajar un centavo">−</button><button type="button" data-ver="${i}"></button><button type="button" class="aj" data-aj="${i},1" aria-label="Subir un centavo">+</button></div></div></div>`).join('');
 
   window.pintaPres = function(){
+    guardaBorrador();
     if(!esPresencial()) return;
     const anual = leer('r1'), mes = anual / 12, pant = paso === 2 && aprobado && !RAIZ.classList.contains('cerrado') ? 3 : paso;
     [0,1,2,3].forEach(k=>$('p'+k).classList.toggle('ver', k === pant));
@@ -2505,6 +2533,97 @@ document.getElementById('ppOpen').addEventListener('click', ()=>{
   });
   $('pFact').addEventListener('keydown', e=>{ if(e.key !== 'Enter' || !e.target.classList.contains('monthInput')) return; const I = [...document.querySelectorAll('.monthInput')], s = I[I.indexOf(e.target) + 1]; e.preventDefault(); if(s){ s.focus(); s.select(); } else e.target.blur(); });
   montaPres();
+  let volvio = false;
+  if(esPresencial()) try{
+    const b = JSON.parse(localStorage.getItem('ori_borrador'));
+    if(b && Date.now() - b.ts < 216e5){ applyData(b.d); CAJAS.forEach((i,k)=>{ $(i).dataset.userEdited = b.ed[k]; }); paso = b.paso; vistas = b.vistas; calcular(); pintaPres(); volvio = true; }
+  }catch(e){ console.error(e); }
+  listo = true;
+  window.HAY_BORRADOR = volvio;
+}
+
+// ===== Tabla LUMA y Power Financial =====
+// Hoja de tamaño fijo en unidades: 800 de ancho x 640 de alto, x desde el centro. Los trazos se guardan en esas unidades,
+// así que al girar la tablet no cambian de tamaño ni se separan de las palabras. Se puede escribir en toda la pantalla.
+{
+  const $ = i => document.getElementById(i), S = $('tbS'), cv = $('tbL'), cx = cv.getContext('2d'), KEY = 'ori_tabla';
+  // [contenido, x, y, ancho, alto, clase]. Salen en este orden, uno por toque.
+  const TEMAS = [['LUMA',-310,8,220,70,'big cen'],['Tecnología',-320,160,240,46,'cen'],['Servicio',-320,216,240,46,'cen'],['Cancelaciones',-320,272,240,46,'cen'],['Planta',-320,332,240,46,'cen'],
+    ['',60,6,280,74,'cen'],['Desperfectos técnicos',18,96,290,40],['Servicio técnico',18,138,270,40],['Visita técnica',18,180,270,40],['Seguro de huracanes y terremotos',18,232,270,60],
+    ['Protección: bala perdida, robo, rayo, incendio y vandalismo',18,302,290,84],['787-331-4000',18,396,270,42],['Pago fijo',120,572,160,48,'cen']];
+  const caja = a => `left:calc(50% + ${a[0]}px*var(--k));top:calc(${a[1]}px*var(--k));width:calc(${a[2]}px*var(--k));height:calc(${a[3]}px*var(--k))`;
+  $('tbC').innerHTML = TEMAS.map(t=>`<div class="tb-t ${t[5] || ''}" style="${caja(t.slice(1))}">${t[0] ? `<span>${t[0]}</span>` : '<img src="lib/power-financial.webp" alt="Power Financial">'}</div>`).join('')
+    + `<div class="tb-g" id="tbHoy" style="${caja([-385,90,150,62])}"></div><div class="tb-g" id="tbCara" style="${caja([-122,512,108,108])}"></div>`;
+  const T = [...document.querySelectorAll('.tb-t')], van = () => H.filter(a=>a.k === 'r').length;
+  // Historial: r = salió un tema, s = trazo, e = trazos borrados. Deshacer quita el último.
+  let H = [], color = '#111111', trazo = null, borr = null, toque = null, fin = 0, W = 1, A = 1, k = 1, id = 1;
+  if(window.HAY_BORRADOR) try{ const d = JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(d)){ H = d; id = 1 + Math.max(0, ...H.map(a=>a.i || 0)); } }catch(e){}
+  const guarda = () => { try{ localStorage.setItem(KEY, JSON.stringify(H)); }catch(e){} };
+  if(!H.length) guarda();
+  const vivos = () => { const m = new Set(H.flatMap(a=>a.k === 'e' ? a.l : [])); if(borr) borr.l.forEach(i=>m.add(i)); return H.filter(a=>a.k === 's' && !m.has(a.i)); };
+  function temas(){ const n = van(); T.forEach((e,i)=>{ e.classList.toggle('ya', i < n); e.classList.toggle('sig', i === n); }); $('tbHoy').classList.toggle('ya', n >= 1); $('tbCara').classList.toggle('ya', n >= 5); }
+  const px = p => [W / 2 + p[0] * k, p[1] * k];
+  function tramo(s, i){ // un pedazo de línea suave; con i = largo se cierra la punta
+    const p = s.p, m = j => { const a = px(p[j-1]), b = px(p[j]); return [(a[0]+b[0])/2, (a[1]+b[1])/2]; };
+    cx.strokeStyle = cx.fillStyle = s.c; cx.lineCap = cx.lineJoin = 'round'; cx.lineWidth = Math.max(1.4, 3.2 * k * (.55 + p[Math.min(i, p.length-1)][2] * 1.1)); cx.beginPath();
+    if(i === 0){ cx.arc(...px(p[0]), cx.lineWidth / 2, 0, 7); cx.fill(); return; }
+    if(i === p.length){ cx.moveTo(...m(i-1)); cx.lineTo(...px(p[i-1])); }
+    else if(i === 1){ cx.moveTo(...px(p[0])); cx.lineTo(...m(1)); } else { cx.moveTo(...m(i-1)); cx.quadraticCurveTo(...px(p[i-1]), ...m(i)); }
+    cx.stroke();
+  }
+  const dibuja = s => { s.p.forEach((_,i)=>tramo(s, i)); if(s.p.length > 1) tramo(s, s.p.length); };
+  function pinta(){ cx.clearRect(0, 0, W, A); vivos().forEach(dibuja); if(trazo) trazo.p.forEach((_,i)=>tramo(trazo, i)); }
+  function mide(){
+    if(!S.clientWidth) return;
+    W = S.clientWidth; A = S.clientHeight;
+    // La escala sale del lado corto de la pantalla y del espacio que habrá acostada: da igual en las dos posiciones.
+    const corto = Math.min(screen.width, screen.height), largo = Math.max(screen.width, screen.height), barra = innerHeight - A;
+    let marco = (innerWidth > innerHeight ? corto : largo) - innerHeight; if(marco < 0 || marco > corto * .3) marco = 0;
+    k = Math.min(corto / 800, (corto - marco - barra) / 640, W / 800, A / 640);
+    S.style.setProperty('--k', k); S.querySelector('.h').style.top = 84 * k + 'px';
+    const d = Math.min(devicePixelRatio || 1, 2.5); cv.width = Math.round(W * d); cv.height = Math.round(A * d); cx.setTransform(d, 0, 0, d, 0, 0); pinta();
+  }
+  new ResizeObserver(mide).observe(S);
+  const pt = e => { const r = cv.getBoundingClientRect(), z = v => Math.round(v * 10) / 10; return [z((e.clientX - r.left - W / 2) / k), z((e.clientY - r.top) / k), e.pointerType === 'pen' ? Math.round((e.pressure || .4) * 100) / 100 : .45]; };
+  const quita = q => { let hubo = false; for(const s of vivos()) if(s.p.some(p=>Math.hypot(p[0]-q[0], p[1]-q[1]) < 15)){ borr.l.push(s.i); hubo = true; } if(hubo) pinta(); };
+  const enTema = q => { const t = TEMAS[van()]; return t && q[0] >= t[1] - 20 && q[0] <= t[1] + t[3] + 20 && q[1] >= t[2] - 8 && q[1] <= t[2] + t[4] + 8; };
+  const sale = () => { H.push({k:'r'}); temas(); guarda(); };
+  function termina(){ // cierra lo que esté a medias; también si el sistema cortó el lápiz sin avisar
+    if(borr){ const b = borr; borr = null; if(b.l.length){ H.push({k:'e', l:b.l}); guarda(); } pinta(); }
+    if(trazo){ const s = trazo; trazo = null; fin = Date.now(); const a = s.p[0];
+      if(enTema(a) && s.p.every(p=>Math.hypot(p[0]-a[0], p[1]-a[1]) < 5)){ pinta(); return sale(); } // toque con el lápiz en la rayita
+      if(s.p.length > 1) tramo(s, s.p.length); H.push({k:'s', i:s.i, c:s.c, p:s.p}); guarda(); }
+  }
+  cv.addEventListener('touchstart', e=>e.preventDefault(), {passive:false}); // la palma no mueve, no agranda y no corta el lápiz
+  cv.addEventListener('pointerdown', e=>{
+    e.preventDefault(); const q = pt(e);
+    if(e.pointerType === 'touch'){ toque = trazo || borr || Date.now() - fin < 300 ? null : {id:e.pointerId, q, t:Date.now()}; return; }
+    toque = null; termina(); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    if(color === 'x' || e.buttons & 32){ borr = {l:[], pid:e.pointerId}; return quita(q); }
+    trazo = {i:id++, c:color, p:[q], pid:e.pointerId}; tramo(trazo, 0);
+  });
+  cv.addEventListener('pointermove', e=>{
+    const s = trazo || borr; if(!s || s.pid !== e.pointerId) return;
+    const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; 
+    for(const v of L.length ? L : [e]){ const q = pt(v); if(borr){ quita(q); continue; } const u = trazo.p[trazo.p.length-1]; if(Math.hypot(q[0]-u[0], q[1]-u[1]) < 1.3) continue; trazo.p.push(q); tramo(trazo, trazo.p.length-1); }
+  });
+  const suelta = e => {
+    if(e.pointerType !== 'touch'){ const s = trazo || borr; if(s && s.pid === e.pointerId) termina(); return; }
+    const t = toque; if(!t || t.id !== e.pointerId) return; toque = null; const q = pt(e);
+    if(e.type === 'pointerup' && Date.now() - t.t < 500 && Math.hypot(q[0]-t.q[0], q[1]-t.q[1]) < 18 && enTema(q)) sale();
+  };
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n, suelta));
+  $('tb').addEventListener('contextmenu', e=>e.preventDefault());
+  // Mientras escribes, la mano apoyada no aprieta los botones
+  $('tb').querySelector('nav').addEventListener('click', e=>{ if(e.pointerType === 'touch' && (trazo || borr || Date.now() - fin < 300)) e.stopPropagation(); }, true);
+  const botones = [...document.querySelectorAll('#tb [data-c]')], elige = c => { color = c; botones.forEach(b=>b.setAttribute('aria-pressed', b.dataset.c === c)); };
+  botones.forEach(b=>b.addEventListener('click', ()=>elige(b.dataset.c))); elige(color);
+  window.tablaNueva = () => { trazo = borr = null; H = []; guarda(); elige('#111111'); temas(); pinta(); };
+  $('tbD').addEventListener('click', ()=>{ H.pop(); temas(); pinta(); guarda(); });
+  $('tbN').addEventListener('click', ()=>{ if(confirm('¿Borrar la tabla?')) tablaNueva(); });
+  $('tbX').addEventListener('click', ()=>{ termina(); $('tb').classList.remove('show'); });
+  $('pTab').addEventListener('click', ()=>{ $('tbHoy').textContent = $('totalPresente').textContent; $('tb').classList.add('show'); mide(); });
+  temas();
 }
 </script>
 

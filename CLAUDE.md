@@ -79,6 +79,8 @@ Presupuesto: $0.
 ## Orientación (`public/orientacion/`) y presentación (`public/presentacion/`)
 - Orientación tiene dos modos (clases en `<html>`, `localStorage ori_modo`, `?modo=presencial` lo activa). `solo-online` = nunca sale frente al cliente (crédito, plazo, Guardadas). `tras-aprobar` = sale solo con el candado abierto (pago, proyección, Propuesta). El Tier no puede salir en Presencial.
 - Presencial son 3 pantallas (`#pres`: Tu consumo, Tu sistema, Mírate esto) y una cuarta con el pago cuando se abre el candado. No tiene datos propios: usa los mismos campos de Online (`pintaPres` se llama desde `calcular()`); las facturas, A/C, medición neta y ajustes se mudan de sitio (`montaPres`, `abreHoja`). En Mírate esto cada costo se revela al tocarlo.
+- Tabla LUMA y Power Financial (`#tb`): botón Tabla en Mírate esto, se escribe con el S Pen (`localStorage ori_tabla`; trazos en unidades fijas para que al girar no cambien de tamaño). Se borra con Nueva, Guardar o al abrir una copia. Lo que Luis escribe a mano no se pone impreso (pedido suyo).
+- Borrador (`ori_borrador`): en Presencial la hoja vuelve sola donde estaba si la app se cierra (6 horas).
 - Costos del kilovatio por defecto: 25¢ pasado, 34¢ presente, 40¢ futuro (Online y Presencial).
 - Candado: botones 1, 2, 3 (Tier, sin decir la palabra) = pago de la lista para las placas y baterías diseñadas (`pagoLista`), o el pago escrito a mano. Al cambiar la lista de precios: `PRECIOS_SOLO`, `PRECIOS_BAT` y `PRECIOS_MES`.
 - `aprobado` {pago, years, sistema, lista} = pago que aprobó Power Financial (o estimado de la lista si trae `lista`); sustituye al de la lista y se borra si cambian las placas o baterías.
